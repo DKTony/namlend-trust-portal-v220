@@ -184,8 +184,10 @@ describe('T1 inventory', () => {
     // Convex Auth 0.0.95 adds Auth-owned indexes to the application index baseline.
     // baseline. The dependency-derived inventory is the current E0 fact.
     expect(byType('Index')).toHaveLength(metrics.effectiveIndexCount as number);
-    // 199 includes the 7 loan-agreement indexes (2 templates, 1 settings, 4 agreements).
-    expect(metrics.applicationIndexCount).toBe(199);
+    // 202 = 199 + 3 scan-free sweep indexes: tigerBeetleOutbox.by_status_nextRetryAt,
+    // paymentSchedules.by_status_dueDate, promiseToPay.by_status_promiseDate (2026-12-17).
+    // 199 included the 7 loan-agreement indexes (2 templates, 1 settings, 4 agreements).
+    expect(metrics.applicationIndexCount).toBe(202);
     expect(metrics.authIndexCount).toBe(11);
     expect(byType('Feature')).toHaveLength(32);
     expect(byType('Plan')).toHaveLength(4);

@@ -402,6 +402,54 @@
       ]
     },
     {
+      "id": 50071014431,
+      "workflow": "Secret Detection",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014431",
+      "headSha": "af4629daf6bed2929e33d75ebff7f277ec516bf9",
+      "conclusion": "success",
+      "completedAt": "2026-12-17T14:05:13.000Z",
+      "jobs": [
+        {
+          "id": 154366234512,
+          "name": "Secret Detection",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014431/job/154366234512",
+          "results": {}
+        }
+      ]
+    },
+    {
+      "id": 50071014349,
+      "workflow": "Dependency Review",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014349",
+      "headSha": "af4629daf6bed2929e33d75ebff7f277ec516bf9",
+      "conclusion": "success",
+      "completedAt": "2026-12-17T14:04:42.000Z",
+      "jobs": [
+        {
+          "id": 154366234046,
+          "name": "Dependency Review",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014349/job/154366234046",
+          "results": {}
+        }
+      ]
+    },
+    {
+      "id": 50071014331,
+      "workflow": "CodeQL",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014331",
+      "headSha": "af4629daf6bed2929e33d75ebff7f277ec516bf9",
+      "conclusion": "success",
+      "completedAt": "2026-12-17T14:06:21.000Z",
+      "jobs": [
+        {
+          "id": 154366233878,
+          "name": "CodeQL JavaScript/TypeScript",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50071014331/job/154366233878",
+          "results": {}
+        }
+      ]
+    },
+    {
       "id": 49973208229,
       "workflow": "Secret Detection",
       "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/49973208229",

@@ -7,8 +7,10 @@
  *   - Fetch pending + failed entries whose retry window has elapsed
  *   - POST to TigerBeetle HTTP API when TIGERBEETLE_HTTP_URL is configured
  *   - Otherwise complete the shadow-ledger record in deterministic simulation mode
- *   - On success: mark completed, record shadow transfer
+ *   - On success: mark completed and record shadow transfers in one mutation
  *   - On failure: mark failed with exponential backoff (max 5 retries → dead_letter)
+ *   - Claims carry a lease (claimedAt); a claim left by a crashed run is taken over
+ *     after CLAIM_LEASE_MS — see tigerbeetle/outbox.ts
  */
 
 import { internal } from '../_generated/api';
@@ -39,6 +41,8 @@ interface OutboxEntry {
   payload: Record<string, unknown>;
   status: string;
   retryCount: number;
+  /** Claim token: completion and failure only apply while this claim owns the row. */
+  claimedAt?: number;
 }
 
 interface ProcessedTransfer {
@@ -310,27 +314,14 @@ export const processOutbox = internalAction({
       try {
         const transfersPosted = await processEntry(entry);
 
+        // Completion and the shadow-transfer records commit together, and only while
+        // this run still owns the claim.
         await ctx.runMutation(internal.tigerbeetle.outbox.completeEntry, {
           entryId: entry._id,
           tbTransferIds: transfersPosted.map((transfer) => transfer.id),
+          claimedAt: entry.claimedAt,
+          transfers: transfersPosted,
         });
-
-        // Record shadow transfers
-        for (const transfer of transfersPosted) {
-          const tbId = BigInt(transfer.id);
-          await ctx.runMutation(internal.tigerbeetle.transfers.recordShadowTransfer, {
-            tbTransferIdHigh: Number(tbId >> 64n),
-            tbTransferIdLow: Number(tbId & 0xffffffffffffffffn),
-            amount: transfer.amountCents / 100,
-            tbLedger: 1,
-            tbCode: transfer.code,
-            sourceTable: entry.sourceTable,
-            sourceId: entry.sourceId,
-            outboxId: entry._id,
-            isPosted: true,
-            userData128: entry.sourceId,
-          });
-        }
 
         succeeded++;
         console.log(`[TB outbox] ✅ ${entry._id} (${entry.eventType})`);
@@ -342,6 +333,7 @@ export const processOutbox = internalAction({
         await ctx.runMutation(internal.tigerbeetle.outbox.failEntry, {
           entryId: entry._id,
           errorMessage: msg,
+          claimedAt: entry.claimedAt,
         });
 
         console.error(`[TB outbox] ❌ ${entry._id}: ${msg}`);

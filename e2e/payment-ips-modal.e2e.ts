@@ -147,11 +147,11 @@ test.describe('Payment Page - IPS Modal Trigger', () => {
     await expect(modal.locator('text=/Outstanding Balance/i')).toBeVisible({ timeout: 5000 });
   });
 
-  test('Selecting Card tab and clicking Pay does NOT open IPS modal', async ({ page }) => {
+  test('Selecting Debit order tab and clicking Pay does NOT open IPS modal', async ({ page }) => {
     if (!(await openPaymentPageOrSkip(page))) return;
 
-    // Select the Card tab
-    const cardTab = page.getByRole('tab', { name: /Card/i });
+    // Select the Debit order tab
+    const cardTab = page.getByRole('tab', { name: /Debit order/i });
     await cardTab.click();
     await page.waitForTimeout(500);
 
@@ -165,11 +165,13 @@ test.describe('Payment Page - IPS Modal Trigger', () => {
     await expect(modal).not.toBeVisible();
   });
 
-  test('Switching from Card back to IPS and clicking Pay opens IPS modal', async ({ page }) => {
+  test('Switching from Debit order back to IPS and clicking Pay opens IPS modal', async ({
+    page,
+  }) => {
     if (!(await openPaymentPageOrSkip(page))) return;
 
-    // First select Card
-    const cardTab = page.getByRole('tab', { name: /Card/i });
+    // First select Debit order
+    const cardTab = page.getByRole('tab', { name: /Debit order/i });
     await cardTab.click();
     await page.waitForTimeout(300);
 

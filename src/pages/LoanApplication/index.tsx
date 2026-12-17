@@ -6,8 +6,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useKYCEligibility } from '@/hooks/useKYCEligibility';
 import { useLoanForm } from '@/hooks/useLoanForm';
-import type { Id } from '@/integrations/convex/api';
 import { api } from '@/integrations/convex/api';
+import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { Calculator, DollarSign, FileText, Loader2 } from 'lucide-react';
@@ -43,8 +43,8 @@ export default function LoanApplication() {
     navigate('/dashboard', { state: { tab } });
   };
   const [loading, setLoading] = useState(false);
-  const createLoanMutation = useConvexMutation(api.loans.createLoan);
-  const submitLoanMutation = useConvexMutation(api.loans.submitLoan);
+  // One atomic call: if submission fails, nothing is left behind to retry into a duplicate.
+  const applyForLoanMutation = useConvexMutation(api.loans.applyForLoan);
 
   // KYC eligibility check - gates loan application
   const {
@@ -113,8 +113,9 @@ export default function LoanApplication() {
       const existingDebt = parseFloat(formData.existing_debt || '0');
       const monthlyExpenses = parseFloat(formData.monthly_expenses || '0');
 
-      // Step 1: Create the canonical loan record in the loans table
-      const loanId = (await createLoanMutation({
+      // Creates and submits the loan in one transaction. Submission schedules credit
+      // scoring server-side, which opens the approval request.
+      await applyForLoanMutation({
         principal: loanDetails.amount,
         interestRate: loanDetails.interestRate,
         termMonths: loanDetails.term,
@@ -123,12 +124,7 @@ export default function LoanApplication() {
         monthlyIncome,
         monthlyExpenses,
         existingDebt,
-      })) as Id<'loans'>;
-
-      // Step 2: Transition loan from draft → submitted
-      // This triggers processLoanApplication server-side which creates the approval request
-      // with credit scoring data. No client-side submitForApproval needed.
-      await submitLoanMutation({ loanId });
+      });
 
       toast({
         title: t('toast.submittedTitle'),
@@ -137,36 +133,11 @@ export default function LoanApplication() {
 
       navigate('/dashboard');
     } catch (error) {
-      // Enhanced error handling with specific error types
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const errorName = error instanceof Error ? error.name : 'Error';
-
-      console.error('Error submitting loan application:', {
-        name: errorName,
-        message: errorMessage,
-        userId: user?.id,
-        timestamp: new Date().toISOString(),
-        context: 'loan_application_submit',
-      });
-
-      // Provide specific error messages based on error type
-      let userMessage = t('toast.failedDescription');
-      let title = t('toast.failedTitle');
-
-      if (errorMessage.includes('row-level security')) {
-        title = t('toast.sessionExpiredTitle');
-        userMessage = t('toast.sessionExpiredDescription');
-      } else if (errorMessage.includes('schema cache') || errorMessage.includes('column')) {
-        title = t('toast.systemErrorTitle');
-        userMessage = t('toast.systemErrorDescription');
-      } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-        title = t('toast.connectionErrorTitle');
-        userMessage = t('toast.connectionErrorDescription');
-      }
-
+      // The server's own wording for policy, KYC and validation failures; a generic
+      // message for anything unexpected (which is also safe to retry).
       toast({
-        title,
-        description: userMessage,
+        title: t('toast.failedTitle'),
+        description: userFacingError(error, t('toast.failedDescription')),
         variant: 'destructive',
       });
     } finally {

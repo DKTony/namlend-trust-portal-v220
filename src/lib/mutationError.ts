@@ -20,3 +20,17 @@ export function handleMutationError(error: unknown, fallbackMessage: string): st
   }
   return fallbackMessage;
 }
+
+/**
+ * A message that is safe to show a borrower: the server's own wording for a
+ * `ConvexError` (validation, state and policy errors are written for people), and the
+ * fallback for anything else. Unlike `handleMutationError` it never shows a raw
+ * `Error.message`, which in production is a "[Request ID: …] Server Error" envelope.
+ */
+export function userFacingError(error: unknown, fallbackMessage: string): string {
+  if (error instanceof ConvexError) {
+    const message = (error.data as { message?: unknown } | undefined)?.message;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return fallbackMessage;
+}

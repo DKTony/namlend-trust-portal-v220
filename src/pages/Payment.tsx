@@ -1,12 +1,12 @@
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { IPSPaymentModal } from '@/components/ips';
+import { PaymentInstructionReceipt } from '@/components/payments/PaymentInstructionReceipt';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import { ThemedInput } from '@/components/ui/ThemedInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -20,12 +20,17 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useEntitlements } from '@/hooks/useEntitlements';
+import {
+  type RepaymentInstruction,
+  useRepaymentInstruction,
+} from '@/hooks/useRepaymentInstruction';
 import { api } from '@/integrations/convex/api';
+import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import type { Id } from '@/types/convex';
 import { formatNAD } from '@/utils/currency';
 import { validatePaymentAmount } from '@/utils/paymentValidation';
-import { useMutation, useQuery } from 'convex/react';
+import { useQuery } from 'convex/react';
 import {
   AlertCircle,
   CheckCircle,
@@ -59,7 +64,6 @@ export default function Payment() {
   const applicationsEnabled = hasFeature('clientApplications');
   // Convex reactive queries
   const rawLoans = useQuery(api.loans.getMyLoans, {});
-  const recordPaymentMutation = useMutation(api.payments.recordPayment);
 
   // Filter to loans that can be repaid via the server-side IPP repayment state machine.
   const activeLoans: Loan[] = (rawLoans ?? [])
@@ -84,7 +88,14 @@ export default function Payment() {
   const [showIPSModal, setShowIPSModal] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const [receipt, setReceipt] = useState<RepaymentInstruction | null>(null);
   const [activeTab] = useState('payments');
+  // Fee and reference come from the server; see useRepaymentInstruction.
+  const { fee: processingFee, submitInstruction } = useRepaymentInstruction(
+    paymentMethod,
+    selectedLoan,
+    paymentAmount
+  );
 
   const handleTabChange = (tab: string) => {
     if (tab === 'payments') return;
@@ -120,28 +131,12 @@ export default function Payment() {
     if (!bankingEnabled && paymentMethod === 'ips') setPaymentMethod('card');
   }, [bankingEnabled, paymentMethod]);
 
-  // Processing fee varies by payment method - IPS has no fee
-  const getProcessingFee = (method: string): number => {
-    switch (method) {
-      case 'ips':
-        return 0; // IPS has no additional fees
-      case 'bank':
-      case 'mobile':
-      case 'card':
-      case 'agent':
-      default:
-        return 25; // NAD 25 processing fee for other methods
-    }
-  };
-  const processingFee = getProcessingFee(paymentMethod);
-
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
 
   const selectedLoanDetails = activeLoans.find((loan) => loan.id === selectedLoan);
-  const currentProcessingFee = getProcessingFee(paymentMethod);
-  const totalAmount = parseFloat(paymentAmount || '0') + currentProcessingFee;
+  const totalAmount = parseFloat(paymentAmount || '0') + (processingFee ?? 0);
   const paymentCeiling = selectedLoanDetails
     ? Math.max(selectedLoanDetails.outstanding_balance, payoffQuote?.payoffQuote ?? 0)
     : NaN;
@@ -151,15 +146,6 @@ export default function Payment() {
     paymentAmount && selectedLoanDetails
       ? validatePaymentAmount(parseFloat(paymentAmount), paymentCeiling)
       : { valid: true as const };
-
-  // Map UI-friendly payment method names to RPC canonical enum values
-  const paymentMethodToRpc: Record<string, string> = {
-    ips: 'ips',
-    bank: 'bank_transfer',
-    mobile: 'mobile_money',
-    card: 'debit_order',
-    agent: 'cash',
-  };
 
   const handlePayment = async () => {
     if (!selectedLoan || !paymentMethod || !paymentAmount) {
@@ -184,37 +170,19 @@ export default function Payment() {
     setLoading(true);
 
     try {
-      const rpcPaymentMethod = paymentMethodToRpc[paymentMethod] || paymentMethod;
-
-      // Use Convex mutation for payment recording with audit trail + TigerBeetle outbox.
-      // The split must sum to `amount` (server-validated): the entered amount goes to
-      // principal, the processing fee is carried explicitly on top.
-      const principalAmount = parseFloat(paymentAmount);
-      const paymentId = await recordPaymentMutation({
-        loanId: selectedLoan as Id<'loans'>,
-        amount: principalAmount + processingFee,
-        principalPaid: principalAmount,
-        feesPaid: processingFee,
-        method: rpcPaymentMethod,
-      });
-
+      const result = await submitInstruction();
+      setReceipt(result);
       toast({
         title: t('toast.initiatedTitle'),
         description: t('toast.initiatedDescription', {
-          reference: paymentId,
-          total: (parseFloat(paymentAmount) + processingFee).toFixed(2),
+          reference: result.referenceNumber,
+          total: formatNAD(result.total),
         }),
       });
-
-      // In a real app, this would redirect to the payment processor
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 2000);
     } catch (error) {
-      console.error('Error processing payment:', error);
       toast({
         title: t('toast.failedTitle'),
-        description: t('toast.failedDescription'),
+        description: userFacingError(error, t('toast.failedDescription')),
         variant: 'destructive',
       });
     } finally {
@@ -293,242 +261,229 @@ export default function Payment() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            <ThemedCard>
-              <div className="mb-6">
-                <h2 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
-                  {t('form.paymentDetails')}
-                </h2>
-                <p className="text-sm text-muted-foreground">{t('form.paymentDetailsSubtitle')}</p>
-              </div>
-
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="loan">{t('form.selectLoan')}</Label>
-                  <Select
-                    value={selectedLoan}
-                    onValueChange={(value) => {
-                      setSelectedLoan(value);
-                      const loan = activeLoans.find((l) => l.id === value);
-                      if (loan) setPaymentAmount(loan.monthly_payment.toString());
-                    }}
-                  >
-                    <SelectTrigger
-                      id="loan"
-                      className={cn(
-                        'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-                        'font-sans text-[#274F35]'
-                      )}
-                    >
-                      <SelectValue placeholder={t('form.selectLoanPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeLoans.map((loan) => (
-                        <SelectItem key={loan.id} value={loan.id}>
-                          {t('form.loanOption', {
-                            amount: formatNAD(loan.amount),
-                            monthly: formatNAD(loan.monthly_payment),
-                          })}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            {receipt ? (
+              <ThemedCard>
+                <PaymentInstructionReceipt
+                  result={receipt}
+                  doneLabel={t('backToDashboard')}
+                  onDone={() => navigate('/dashboard')}
+                  onPayMore={() => setReceipt(null)}
+                />
+              </ThemedCard>
+            ) : (
+              <ThemedCard>
+                <div className="mb-6">
+                  <h2 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
+                    {t('form.paymentDetails')}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {t('form.paymentDetailsSubtitle')}
+                  </p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="amount">{t('form.paymentAmount')}</Label>
-                  <ThemedInput
-                    id="amount"
-                    type="number"
-                    value={paymentAmount}
-                    onChange={(e) => setPaymentAmount(e.target.value)}
-                    placeholder={t('form.enterAmount')}
-                    aria-invalid={!amountValidation.valid}
-                  />
-                  {!amountValidation.valid ? (
-                    <p className="text-sm text-destructive" role="alert">
-                      {amountValidation.message}
-                    </p>
-                  ) : (
-                    selectedLoanDetails && (
-                      <p className="text-xs text-muted-foreground">
-                        Outstanding balance: {formatNAD(selectedLoanDetails.outstanding_balance)}
-                      </p>
-                    )
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{t('form.paymentMethod')}</Label>
-                  <Tabs value={paymentMethod} className="w-full" onValueChange={setPaymentMethod}>
-                    <TabsList
-                      className={cn(
-                        'grid w-full bg-muted/50 p-1 h-auto gap-1',
-                        isMobile ? 'grid-cols-1' : bankingEnabled ? 'grid-cols-3' : 'grid-cols-2'
-                      )}
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="loan">{t('form.selectLoan')}</Label>
+                    <Select
+                      value={selectedLoan}
+                      onValueChange={(value) => {
+                        setSelectedLoan(value);
+                        const loan = activeLoans.find((l) => l.id === value);
+                        if (loan) setPaymentAmount(loan.monthly_payment.toString());
+                      }}
                     >
-                      {bankingEnabled && (
-                        <TabsTrigger value="ips" className="data-[state=active]:bg-background py-3">
-                          <Zap className="h-4 w-4 mr-2" /> {t('methods.ips.label')}
-                        </TabsTrigger>
-                      )}
-                      <TabsTrigger value="card" className="data-[state=active]:bg-background py-3">
-                        <CreditCard className="h-4 w-4 mr-2" /> {t('methods.card.label')}
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="mobile"
-                        className="data-[state=active]:bg-background py-3"
+                      <SelectTrigger
+                        id="loan"
+                        className={cn(
+                          'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
+                          'font-sans text-[#274F35]'
+                        )}
                       >
-                        <Smartphone className="h-4 w-4 mr-2" /> {t('methods.mobile.label')}
-                      </TabsTrigger>
-                    </TabsList>
+                        <SelectValue placeholder={t('form.selectLoanPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeLoans.map((loan) => (
+                          <SelectItem key={loan.id} value={loan.id}>
+                            {t('form.loanOption', {
+                              amount: formatNAD(loan.amount),
+                              monthly: formatNAD(loan.monthly_payment),
+                            })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                    <div className="mt-4">
-                      {bankingEnabled && (
-                        <TabsContent value="ips">
-                          <div className="p-4 rounded-lg bg-blue-50 border border-blue-100">
+                  <div className="space-y-2">
+                    <Label htmlFor="amount">{t('form.paymentAmount')}</Label>
+                    <ThemedInput
+                      id="amount"
+                      type="number"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      placeholder={t('form.enterAmount')}
+                      aria-invalid={!amountValidation.valid}
+                    />
+                    {!amountValidation.valid ? (
+                      <p className="text-sm text-destructive" role="alert">
+                        {amountValidation.message}
+                      </p>
+                    ) : (
+                      selectedLoanDetails && (
+                        <p className="text-xs text-muted-foreground">
+                          Outstanding balance: {formatNAD(selectedLoanDetails.outstanding_balance)}
+                        </p>
+                      )
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>{t('form.paymentMethod')}</Label>
+                    <Tabs value={paymentMethod} className="w-full" onValueChange={setPaymentMethod}>
+                      <TabsList
+                        className={cn(
+                          'grid w-full bg-muted/50 p-1 h-auto gap-1',
+                          isMobile ? 'grid-cols-1' : bankingEnabled ? 'grid-cols-3' : 'grid-cols-2'
+                        )}
+                      >
+                        {bankingEnabled && (
+                          <TabsTrigger
+                            value="ips"
+                            className="data-[state=active]:bg-background py-3"
+                          >
+                            <Zap className="h-4 w-4 mr-2" /> {t('methods.ips.label')}
+                          </TabsTrigger>
+                        )}
+                        <TabsTrigger
+                          value="card"
+                          className="data-[state=active]:bg-background py-3"
+                        >
+                          <CreditCard className="h-4 w-4 mr-2" /> {t('methods.card.label')}
+                        </TabsTrigger>
+                        <TabsTrigger
+                          value="mobile"
+                          className="data-[state=active]:bg-background py-3"
+                        >
+                          <Smartphone className="h-4 w-4 mr-2" /> {t('methods.mobile.label')}
+                        </TabsTrigger>
+                      </TabsList>
+
+                      <div className="mt-4">
+                        {bankingEnabled && (
+                          <TabsContent value="ips">
+                            <div className="p-4 rounded-lg bg-blue-50 border border-blue-100">
+                              <div className="flex items-start gap-3">
+                                <Zap className="h-5 w-5 text-blue-600 mt-0.5" />
+                                <div>
+                                  <h4 className="font-medium text-blue-900">
+                                    {t('methods.ips.title')}
+                                  </h4>
+                                  <p className="text-sm text-blue-700 mt-1">
+                                    {t('methods.ips.description')}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </TabsContent>
+                        )}
+
+                        <TabsContent value="card">
+                          <div className="p-4 rounded-lg bg-muted/50 border border-border">
                             <div className="flex items-start gap-3">
-                              <Zap className="h-5 w-5 text-blue-600 mt-0.5" />
+                              <CreditCard className="h-5 w-5 text-muted-foreground mt-0.5" />
                               <div>
-                                <h4 className="font-medium text-blue-900">
-                                  {t('methods.ips.title')}
+                                <h4 className="font-medium text-foreground">
+                                  {t('methods.card.title')}
                                 </h4>
-                                <p className="text-sm text-blue-700 mt-1">
-                                  {t('methods.ips.description')}
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {t('methods.card.description')}
                                 </p>
                               </div>
                             </div>
                           </div>
                         </TabsContent>
-                      )}
 
-                      <TabsContent value="card">
-                        <div className="p-4 rounded-lg bg-muted/50 border border-border">
-                          <div className="flex items-start gap-3">
-                            <CreditCard className="h-5 w-5 text-muted-foreground mt-0.5" />
-                            <div>
-                              <h4 className="font-medium text-foreground">
-                                {t('methods.card.title')}
-                              </h4>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {t('methods.card.description')}
-                              </p>
+                        <TabsContent value="mobile">
+                          <div className="p-4 rounded-lg bg-muted/50 border border-border">
+                            <div className="flex items-start gap-3">
+                              <Smartphone className="h-5 w-5 text-muted-foreground mt-0.5" />
+                              <div>
+                                <h4 className="font-medium text-foreground">
+                                  {t('methods.mobile.title')}
+                                </h4>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {t('methods.mobile.description')}
+                                </p>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </TabsContent>
-
-                      <TabsContent value="mobile">
-                        <div className="p-4 rounded-lg bg-muted/50 border border-border">
-                          <div className="flex items-start gap-3">
-                            <Smartphone className="h-5 w-5 text-muted-foreground mt-0.5" />
-                            <div>
-                              <h4 className="font-medium text-foreground">
-                                {t('methods.mobile.title')}
-                              </h4>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {t('methods.mobile.description')}
-                              </p>
-                            </div>
+                        </TabsContent>
+                      </div>
+                      <TabsContent value="agent" className="space-y-4">
+                        <div className="flex items-center gap-3 p-4 border rounded-lg border-border bg-card">
+                          <MapPin className="h-8 w-8 text-primary" />
+                          <div>
+                            <h3 className="font-medium text-foreground">
+                              {t('methods.agent.title')}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              {t('methods.agent.description')}
+                            </p>
                           </div>
+                          <Badge variant="secondary">{t('methods.agent.processingTime')}</Badge>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>{t('methods.agent.selectLocation')}</Label>
+                          <Select>
+                            <SelectTrigger className="bg-background border-input text-foreground">
+                              <SelectValue placeholder={t('methods.agent.locationPlaceholder')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="windhoek-cbd">
+                                {t('methods.agent.locations.windhoekCbd')}
+                              </SelectItem>
+                              <SelectItem value="katutura">
+                                {t('methods.agent.locations.katutura')}
+                              </SelectItem>
+                              <SelectItem value="swakopmund">
+                                {t('methods.agent.locations.swakopmund')}
+                              </SelectItem>
+                              <SelectItem value="oshakati">
+                                {t('methods.agent.locations.oshakati')}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                       </TabsContent>
-                    </div>
-                    <TabsContent value="card" className="space-y-4">
-                      <div className="flex items-center gap-3 p-4 border rounded-lg border-border bg-card">
-                        <CreditCard className="h-8 w-8 text-primary" />
-                        <div>
-                          <h3 className="font-medium text-foreground">
-                            {t('methods.card.debitCard')}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {t('methods.card.debitCardDescription')}
-                          </p>
-                        </div>
-                        <Badge variant="default">{t('methods.card.instant')}</Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>{t('methods.card.cardNumber')}</Label>
-                          <Input
-                            placeholder={t('methods.card.cardNumberPlaceholder')}
-                            className="bg-background border-input text-foreground"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>{t('methods.card.expiryDate')}</Label>
-                          <Input
-                            placeholder={t('methods.card.expiryPlaceholder')}
-                            className="bg-background border-input text-foreground"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>{t('methods.card.cvv')}</Label>
-                        <Input
-                          placeholder={t('methods.card.cvvPlaceholder')}
-                          className="w-24 bg-background border-input text-foreground"
-                        />
-                      </div>
-                    </TabsContent>
-
-                    <TabsContent value="agent" className="space-y-4">
-                      <div className="flex items-center gap-3 p-4 border rounded-lg border-border bg-card">
-                        <MapPin className="h-8 w-8 text-primary" />
-                        <div>
-                          <h3 className="font-medium text-foreground">
-                            {t('methods.agent.title')}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {t('methods.agent.description')}
-                          </p>
-                        </div>
-                        <Badge variant="secondary">{t('methods.agent.processingTime')}</Badge>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>{t('methods.agent.selectLocation')}</Label>
-                        <Select>
-                          <SelectTrigger className="bg-background border-input text-foreground">
-                            <SelectValue placeholder={t('methods.agent.locationPlaceholder')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="windhoek-cbd">
-                              {t('methods.agent.locations.windhoekCbd')}
-                            </SelectItem>
-                            <SelectItem value="katutura">
-                              {t('methods.agent.locations.katutura')}
-                            </SelectItem>
-                            <SelectItem value="swakopmund">
-                              {t('methods.agent.locations.swakopmund')}
-                            </SelectItem>
-                            <SelectItem value="oshakati">
-                              {t('methods.agent.locations.oshakati')}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </TabsContent>
-                  </Tabs>
-                </div>
-
-                <div className="flex items-center gap-2 p-4 bg-blue-50  rounded-lg">
-                  <Shield className="h-5 w-5 text-blue-600 " />
-                  <div className="text-sm">
-                    <p className="font-medium text-blue-800 ">{t('security.title')}</p>
-                    <p className="text-blue-600 ">{t('security.description')}</p>
+                    </Tabs>
                   </div>
-                </div>
 
-                <Button
-                  onClick={handlePayClick}
-                  disabled={loading || !paymentMethod || !paymentAmount || !selectedLoan}
-                  className="w-full"
-                  size="lg"
-                  data-testid="payment-submit-button"
-                >
-                  {loading ? t('processing') : t('payButton', { amount: formatNAD(totalAmount) })}
-                </Button>
-              </div>
-            </ThemedCard>
+                  <div className="flex items-center gap-2 p-4 bg-blue-50  rounded-lg">
+                    <Shield className="h-5 w-5 text-blue-600 " />
+                    <div className="text-sm">
+                      <p className="font-medium text-blue-800 ">{t('security.title')}</p>
+                      <p className="text-blue-600 ">{t('security.description')}</p>
+                    </div>
+                  </div>
+
+                  <Button
+                    onClick={handlePayClick}
+                    disabled={
+                      loading ||
+                      !paymentMethod ||
+                      !paymentAmount ||
+                      !selectedLoan ||
+                      processingFee === undefined
+                    }
+                    className="w-full"
+                    size="lg"
+                    data-testid="payment-submit-button"
+                  >
+                    {loading ? t('processing') : t('payButton', { amount: formatNAD(totalAmount) })}
+                  </Button>
+                </div>
+              </ThemedCard>
+            )}
           </div>
 
           {/* IPS Payment Modal */}
@@ -576,7 +531,9 @@ export default function Payment() {
                     <span className="text-sm text-muted-foreground">
                       {t('summary.processingFee')}
                     </span>
-                    <span className="font-medium">{formatNAD(processingFee)}</span>
+                    <span className="font-medium">
+                      {processingFee === undefined ? '…' : formatNAD(processingFee)}
+                    </span>
                   </div>
                   <div className="border-t pt-3">
                     <div className="flex justify-between">

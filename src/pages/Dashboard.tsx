@@ -17,16 +17,23 @@ import {
 import { ThemedBadge } from '@/components/ui/ThemedBadge';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
-import { LoanStatusTimeline, generateLoanTimeline } from '@/components/workflow/LoanStatusTimeline';
+import { LoanStatusTimeline } from '@/components/workflow/LoanStatusTimeline';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useKYCEligibility } from '@/hooks/useKYCEligibility';
-import { api } from '@/integrations/convex/api';
+import { api, type Id } from '@/integrations/convex/api';
+import {
+  applicationNextStep,
+  applicationStatusLabel,
+  buildApplicationTimeline,
+} from '@/lib/applicationProgress';
+import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { formatNAD } from '@/utils/currency';
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import {
   ArrowUpRight,
   Calendar,
@@ -44,20 +51,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-interface LoanApplication {
-  id: string;
-  amount: number;
-  purpose: string;
-  status: string;
-  submittedAt: string;
-  termMonths: number;
-  interestRate: number;
-  monthlyPayment: number;
-  priority: string;
-  created_at: string;
-  request_data?: any;
-}
-
 export default function Dashboard() {
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -71,7 +64,11 @@ export default function Dashboard() {
   const profile = useQuery(api.users.getMyProfile);
   const rawLoans = useQuery(api.loans.getMyLoans, {});
   const portfolioSummary = useQuery(api.loans.getMyPortfolioSummary, {});
-  const rawApprovals = useQuery(api.approvalWorkflow.getMyApprovalRequests, { status: 'pending' });
+  // Built from the loans themselves so each application follows its loan through
+  // review, approval, agreement and payout.
+  const rawApplications = useQuery(api.loans.getMyApplications, {});
+  const submitDraftMutation = useMutation(api.loans.submitLoan);
+  const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null);
   const rawPayments = useQuery(api.payments.getMyPayments, { limit: 50 });
 
   const loans = rawLoans ?? [];
@@ -79,25 +76,7 @@ export default function Dashboard() {
 
   const activeLoan = loans.find((loan) => ['active', 'disbursed', 'funded'].includes(loan.status));
 
-  // Map approval requests to LoanApplication shape — using Convex schema field names
-  const loanApplications: LoanApplication[] = (rawApprovals ?? [])
-    .filter((req) => req.requestType === 'loan_application')
-    .map((req) => {
-      const data = (req.metadata as Record<string, unknown>) ?? {};
-      return {
-        id: String(req._id),
-        amount: Number(data.amount ?? 0),
-        purpose: String(data.purpose ?? 'Not specified'),
-        status: req.status,
-        submittedAt: new Date(req.createdAt).toISOString(),
-        termMonths: Number(data.term_months ?? data.term ?? 0),
-        interestRate: Number(data.interest_rate ?? 0),
-        monthlyPayment: Number(data.monthly_payment ?? 0),
-        priority: req.priority ?? 'normal',
-        created_at: new Date(req.createdAt).toISOString(),
-        request_data: req.metadata,
-      };
-    });
+  const applications = rawApplications ?? [];
 
   // UI State
   const location = useLocation();
@@ -133,6 +112,12 @@ export default function Dashboard() {
     navigate,
   ]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  // Which loan the payment modal should open on (set by a loan card's button).
+  const [paymentLoanId, setPaymentLoanId] = useState<string | undefined>();
+  const openPaymentModal = (loanId?: string) => {
+    setPaymentLoanId(loanId);
+    setShowPaymentModal(true);
+  };
 
   // Data is loading if any query hasn't returned yet
   const loading =
@@ -227,7 +212,33 @@ export default function Dashboard() {
 
   if (!user) return <Navigate to="/auth" replace />;
 
-  const pendingLoan = loanApplications.find((app) => app.status === 'pending');
+  // The application the overview card reports on: the newest one still in progress.
+  const pendingApplication = applications.find((app) =>
+    ['submitted', 'under_review', 'approved'].includes(app.status)
+  );
+  const pendingSteps = pendingApplication ? buildApplicationTimeline(pendingApplication, t) : [];
+  const pendingProgress = pendingSteps.length
+    ? Math.round((pendingSteps.filter((s) => s.complete).length / pendingSteps.length) * 100)
+    : 0;
+
+  const submitDraft = async (loanId: Id<'loans'>) => {
+    setSubmittingDraftId(loanId);
+    try {
+      await submitDraftMutation({ loanId });
+      toast({
+        title: t('applications.next.submittedTitle'),
+        description: t('applications.next.submittedDescription'),
+      });
+    } catch (error) {
+      toast({
+        title: t('applications.next.submitFailedTitle'),
+        description: userFacingError(error, t('applications.next.submitFailedDescription')),
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmittingDraftId(null);
+    }
+  };
   const activeMenuItem = clientMenuItems.find((item) => item.id === activeTab);
 
   const handleTabChange = (tab: string) => {
@@ -460,23 +471,30 @@ export default function Dashboard() {
                       {t('needFunds.description')}
                     </p>
 
-                    {pendingLoan ? (
-                      <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
-                        <div className="flex justify-between items-center mb-2">
+                    {pendingApplication ? (
+                      <button
+                        type="button"
+                        onClick={() => handleTabChange('applications')}
+                        className="w-full text-left bg-white/10 p-4 rounded-2xl border border-white/10 hover:bg-white/15 transition-colors"
+                      >
+                        <div className="flex justify-between items-center mb-2 gap-3">
                           <span className="text-xs font-bold uppercase text-white/70 tracking-wider">
-                            {t('needFunds.processing')}
+                            {applicationStatusLabel(pendingApplication, t)}
                           </span>
                           <span
                             className="text-white font-bold truncate tabular-nums max-w-[120px] text-right"
-                            title={formatNAD(pendingLoan.amount)}
+                            title={formatNAD(pendingApplication.principal)}
                           >
-                            {formatNAD(pendingLoan.amount)}
+                            {formatNAD(pendingApplication.principal)}
                           </span>
                         </div>
-                        <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
-                          <div className="bg-white h-full w-2/3 animate-pulse"></div>
-                        </div>
-                      </div>
+                        <Progress
+                          value={pendingProgress}
+                          aria-label={t('applications.progressLabel')}
+                          className="h-1.5 bg-white/20"
+                          indicatorClassName="bg-white"
+                        />
+                      </button>
                     ) : hasFeature('clientApplications') ? (
                       <ThemedButton
                         variant="secondary"
@@ -497,7 +515,7 @@ export default function Dashboard() {
                     {hasFeature('clientPayments') && (
                       <ThemedButton
                         variant="ghost"
-                        onClick={() => setShowPaymentModal(true)}
+                        onClick={() => openPaymentModal()}
                         disabled={!activeLoan}
                         className="h-auto p-4 flex flex-col items-center justify-center gap-2 bg-muted hover:bg-muted/80"
                       >
@@ -538,9 +556,23 @@ export default function Dashboard() {
                   const loanKey = loan.id ?? loan._id;
                   const isSettled = loan.status === 'paid_off';
                   const isActive = ['active', 'disbursed', 'funded'].includes(loan.status);
-                  const progressPercent =
-                    (loan.totalPaid ?? 0) > 0 && loan.principal > 0
-                      ? Math.round(((loan.totalPaid ?? 0) / loan.principal) * 100)
+                  // Share of the total repayable that has been paid off. Measured
+                  // against totalRepayment, not principal: payments include interest.
+                  const totalRepayment = loan.totalRepayment ?? loan.principal;
+                  const progressPercent = isSettled
+                    ? 100
+                    : totalRepayment > 0
+                      ? Math.min(
+                          100,
+                          Math.max(
+                            0,
+                            Math.round(
+                              ((totalRepayment - (loan.outstandingBalance ?? totalRepayment)) /
+                                totalRepayment) *
+                                100
+                            )
+                          )
+                        )
                       : 0;
 
                   return (
@@ -556,7 +588,9 @@ export default function Dashboard() {
                           <p className="text-sm text-muted-foreground">{loan.purpose}</p>
                         </div>
                         <ThemedBadge className={isSettled ? 'bg-green-600  text-white' : ''}>
-                          {isSettled ? `✓ ${t('loans.settled')}` : loan.status}
+                          {isSettled
+                            ? `✓ ${t('loans.settled')}`
+                            : t(`status.${loan.status}`, { defaultValue: loan.status })}
                         </ThemedBadge>
                       </div>
 
@@ -574,6 +608,7 @@ export default function Dashboard() {
                             </div>
                             <Progress
                               value={progressPercent}
+                              aria-label={t('loans.paymentProgress')}
                               className={`h-2 ${isSettled ? '[&>div]:bg-green-600 ' : ''}`}
                             />
                             {!isSettled && (loan.outstandingBalance ?? 0) > 0 && (
@@ -634,7 +669,7 @@ export default function Dashboard() {
                             <ThemedButton
                               className="w-full"
                               variant="secondary"
-                              onClick={() => setShowPaymentModal(true)}
+                              onClick={() => openPaymentModal(String(loanKey))}
                             >
                               <DollarSign className="h-4 w-4 mr-2" />
                               {t('loans.makePayment')}
@@ -692,35 +727,85 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-4">
-              {loanApplications.map((application) => (
-                <ThemedCard key={application.id}>
-                  <div className="flex flex-col md:flex-row justify-between md:items-start gap-4 mb-6">
-                    <div>
-                      <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
-                        {formatNAD(application.amount)}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">{application.purpose}</p>
+              {applications.map((application) => {
+                const next = applicationNextStep(application);
+                return (
+                  <ThemedCard key={application.loanId} data-testid="application-card">
+                    <div className="flex flex-col md:flex-row justify-between md:items-start gap-4 mb-6">
+                      <div>
+                        <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                          {formatNAD(application.principal)}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {[
+                            application.loanNumber,
+                            application.purpose,
+                            t('loans.termValue', { months: application.termMonths }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                      <ThemedBadge className="w-fit">
+                        {applicationStatusLabel(application, t)}
+                      </ThemedBadge>
                     </div>
-                    <ThemedBadge className="w-fit">{application.status}</ThemedBadge>
-                  </div>
 
-                  <div className="mt-4 pt-4 border-t border-border">
-                    <LoanStatusTimeline
-                      steps={generateLoanTimeline(
-                        application.status,
-                        application.submittedAt,
-                        application.status === 'under_review'
-                          ? new Date().toISOString()
-                          : undefined,
-                        application.status === 'approved' ? new Date().toISOString() : undefined
+                    <div className="mt-4 pt-4 border-t border-border">
+                      <LoanStatusTimeline
+                        steps={buildApplicationTimeline(application, t)}
+                        orientation={isMobile ? 'vertical' : 'horizontal'}
+                      />
+                    </div>
+
+                    <div
+                      className="mt-4 flex flex-col gap-3 rounded-xl bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                      data-testid="application-next-step"
+                    >
+                      <p className="text-sm text-foreground">
+                        {next.kind === 'wait'
+                          ? t(`applications.next.wait_${next.reason}`)
+                          : next.kind === 'rejected'
+                            ? next.reason
+                              ? t('applications.next.rejectedWithReason', { reason: next.reason })
+                              : t('applications.next.rejected')
+                            : t(`applications.next.${next.kind}`)}
+                      </p>
+                      {next.kind === 'submit_draft' && (
+                        <ThemedButton
+                          className="shrink-0 rounded-full"
+                          disabled={submittingDraftId === application.loanId}
+                          onClick={() => submitDraft(application.loanId)}
+                        >
+                          {submittingDraftId === application.loanId && (
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden />
+                          )}
+                          {t('applications.next.submitDraftAction')}
+                        </ThemedButton>
                       )}
-                      orientation="horizontal"
-                    />
-                  </div>
-                </ThemedCard>
-              ))}
+                      {next.kind === 'accept_agreement' && (
+                        <ThemedButton
+                          className="shrink-0 rounded-full"
+                          onClick={() => navigate(next.href)}
+                        >
+                          {t('applications.next.acceptAgreementAction')}
+                        </ThemedButton>
+                      )}
+                      {next.kind === 'funded' && (
+                        <ThemedButton
+                          variant="secondary"
+                          className="shrink-0 rounded-full"
+                          onClick={() => navigate(`/loans/${application.loanId}`)}
+                        >
+                          {t('applications.next.viewLoanAction')}
+                        </ThemedButton>
+                      )}
+                    </div>
+                  </ThemedCard>
+                );
+              })}
 
-              {loanApplications.length === 0 && (
+              {applications.length === 0 && (
                 <ThemedCard className="text-center py-12">
                   <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
@@ -846,7 +931,7 @@ export default function Dashboard() {
               isOpen={showPaymentModal}
               onClose={() => setShowPaymentModal(false)}
               userId={user?.id || ''}
-              onPaymentSuccess={() => setShowPaymentModal(false)}
+              initialLoanId={paymentLoanId}
             />
           )}
         </>

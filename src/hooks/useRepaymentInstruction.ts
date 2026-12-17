@@ -18,7 +18,13 @@ export type RepaymentInstruction = FunctionReturnType<typeof api.payments.submit
 export function useRepaymentInstruction(uiMethod: string, loanId: string, amount: string) {
   const method = toCanonicalPaymentMethod(uiMethod);
   const isIps = method === 'ips';
-  const quote = useQuery(api.payments.getPaymentFeeQuote, isIps ? 'skip' : { method });
+  // The fee is a percentage of the amount, so the quote is for this exact amount.
+  const parsedAmount = parseFloat(amount);
+  const hasAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
+  const quote = useQuery(
+    api.payments.getPaymentFeeQuote,
+    isIps || !hasAmount ? 'skip' : { method, amount: parsedAmount }
+  );
   const submit = useMutation(api.payments.submitRepayment);
   const attemptKey = useRef<string | null>(null);
 
@@ -38,7 +44,10 @@ export function useRepaymentInstruction(uiMethod: string, loanId: string, amount
     return result;
   }, [submit, loanId, amount, method]);
 
-  /** Undefined while the quote loads. IPS goes over the rail and carries no fee. */
-  const fee: number | undefined = isIps ? 0 : quote?.fee;
+  /**
+   * Undefined while the quote for the current amount loads. IPS goes over the rail and
+   * carries no fee, and there is no fee until an amount is entered.
+   */
+  const fee: number | undefined = isIps || !hasAmount ? 0 : quote?.fee;
   return { method, fee, submitInstruction };
 }

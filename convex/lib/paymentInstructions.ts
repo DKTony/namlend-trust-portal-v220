@@ -32,33 +32,58 @@ export function isInstructionMethod(method: string): method is InstructionMethod
   return (INSTRUCTION_METHODS as readonly string[]).includes(method);
 }
 
-/** Fee used when no PAYMENT_PROCESSING_FEE business rule is seeded (today's N$25). */
-export const DEFAULT_PROCESSING_FEE_NAD = 25;
-
 /**
- * The processing fee, in NAD, for a payment of `amount` by `method`.
- *
- * `configuredFee` is the institution's PAYMENT_PROCESSING_FEE rule (or the default).
- * Today every instruction method carries the same flat fee and IPS carries none —
- * the behaviour both client screens had, now in one place.
+ * Processing fee policy for repayment instructions: a percentage of the payment,
+ * capped. Both values are business rules so an institution can change them without a
+ * deploy; these are the fallbacks when no rule is seeded.
  */
-export function processingFeeFor(method: string, _amount: number, configuredFee: number): number {
-  if (method === 'ips') return 0;
-  return Math.max(0, Math.round(configuredFee * 100) / 100);
+export const DEFAULT_PROCESSING_FEE_PERCENT = 2.5;
+export const DEFAULT_PROCESSING_FEE_CAP_NAD = 50;
+
+export interface ProcessingFeePolicy {
+  /** Percentage of the payment amount, e.g. 2.5 for 2.5%. */
+  percent: number;
+  /** Most the fee can be, in NAD. */
+  capNAD: number;
 }
 
-/** Resolve the fee for a method from business rules. */
+/**
+ * The processing fee, in NAD, added on top of a payment of `amount` by `method`.
+ *
+ * IPS goes over the instant-payment rail and carries no fee. Other methods pay
+ * `percent` of the amount, capped at `capNAD` (2.5% and N$50 by default: N$18.91 on a
+ * N$756.50 instalment, N$50 from N$2,000 up). Worked in whole cents so the fee is
+ * exact to the cent; part-cents round half up. Non-positive or misconfigured inputs
+ * give no fee rather than a negative one.
+ */
+export function processingFeeFor(
+  method: string,
+  amount: number,
+  policy: ProcessingFeePolicy
+): number {
+  if (method === 'ips') return 0;
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const percent = Number.isFinite(policy.percent) ? Math.max(0, policy.percent) : 0;
+  const capCents = Number.isFinite(policy.capNAD)
+    ? Math.max(0, Math.round(policy.capNAD * 100))
+    : 0;
+  const amountCents = Math.round(amount * 100);
+  const feeCents = Math.round((amountCents * percent) / 100);
+  return Math.min(feeCents, capCents) / 100;
+}
+
+/** Resolve the fee for a payment from the institution's business rules. */
 export async function resolveProcessingFee(
   ctx: Ctx,
   method: string,
   amount: number
 ): Promise<number> {
-  const configured = await getNumericRule(
-    ctx,
-    'PAYMENT_PROCESSING_FEE',
-    DEFAULT_PROCESSING_FEE_NAD
-  );
-  return processingFeeFor(method, amount, configured);
+  if (method === 'ips') return 0;
+  const [percent, capNAD] = await Promise.all([
+    getNumericRule(ctx, 'PAYMENT_PROCESSING_FEE_PERCENT', DEFAULT_PROCESSING_FEE_PERCENT),
+    getNumericRule(ctx, 'PAYMENT_PROCESSING_FEE_CAP', DEFAULT_PROCESSING_FEE_CAP_NAD),
+  ]);
+  return processingFeeFor(method, amount, { percent, capNAD });
 }
 
 /**

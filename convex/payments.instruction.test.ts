@@ -2,6 +2,7 @@ import { convexTest } from 'convex-test';
 import { describe, expect, test } from 'vitest';
 import { api } from './_generated/api';
 import type { Id } from './_generated/dataModel';
+import { processingFeeFor } from './lib/paymentInstructions';
 import schema from './schema';
 
 const modules = import.meta.glob('./**/*.*s');
@@ -61,12 +62,12 @@ describe('submitRepayment — borrower payment instructions', () => {
     expect(result).toMatchObject({
       referenceNumber: 'OGFS-2026-000042-P01',
       amount: 500,
-      fee: 25,
-      total: 525,
+      fee: 12.5, // 2.5% of N$500
+      total: 512.5,
       duplicate: false,
     });
     const row = await t.run((ctx) => ctx.db.get(result.paymentId));
-    expect(row).toMatchObject({ amount: 525, feesPaid: 25, status: 'pending' });
+    expect(row).toMatchObject({ amount: 512.5, feesPaid: 12.5, status: 'pending' });
     expect(row?.principalPaid).toBeUndefined(); // split is derived on completion
   });
 
@@ -83,45 +84,46 @@ describe('submitRepayment — borrower payment instructions', () => {
       idempotencyKey: 'attempt-0003',
     });
 
-    expect(retry).toMatchObject({ paymentId: first.paymentId, total: 525, duplicate: true });
+    expect(retry).toMatchObject({ paymentId: first.paymentId, total: 512.5, duplicate: true });
     expect(next.referenceNumber).toBe('OGFS-2026-000042-P02');
     const rows = await t.run((ctx) => ctx.db.query('paymentTransactions').collect());
     expect(rows).toHaveLength(2);
   });
 
-  test('the fee comes from the PAYMENT_PROCESSING_FEE rule, and the quote matches', async () => {
+  test('the fee rate and cap come from business rules, and the quote matches', async () => {
     const t = convexTest(schema, modules);
     const client = await seedClient(t);
     const loanId = await seedLoan(t, client, { loanNumber: undefined });
-    await t.run((ctx) =>
-      ctx.db.insert('businessRules', {
-        ruleCode: 'PAYMENT_PROCESSING_FEE',
-        category: 'payments',
-        displayName: 'Payment processing fee',
-        valueType: 'number',
-        value: '12.5',
-        effectiveFrom: 0,
-        version: 1,
-        createdAt: Date.now(),
-      })
-    );
+    await t.run(async (ctx) => {
+      const rule = (ruleCode: string, value: string) =>
+        ctx.db.insert('businessRules', {
+          ruleCode,
+          category: 'payments',
+          displayName: ruleCode,
+          valueType: 'number',
+          value,
+          effectiveFrom: 0,
+          version: 1,
+          createdAt: Date.now(),
+        });
+      await rule('PAYMENT_PROCESSING_FEE_PERCENT', '1');
+      await rule('PAYMENT_PROCESSING_FEE_CAP', '30');
+    });
+    const quote = (method: string, amount?: number) =>
+      asUser(t, client).query(api.payments.getPaymentFeeQuote, { method, amount });
 
-    const quote = await asUser(t, client).query(api.payments.getPaymentFeeQuote, {
-      method: 'mobile_money',
-    });
-    const ipsQuote = await asUser(t, client).query(api.payments.getPaymentFeeQuote, {
-      method: 'ips',
-    });
+    expect((await quote('mobile_money', 100)).fee).toBe(1);
+    expect((await quote('mobile_money', 5000)).fee).toBe(30); // capped
+    expect((await quote('mobile_money')).fee).toBe(0); // no amount yet
+    expect((await quote('ips', 5000)).fee).toBe(0);
+
     const result = await asUser(t, client).mutation(api.payments.submitRepayment, {
       loanId,
       amount: 100,
       method: 'mobile_money',
       idempotencyKey: 'attempt-0004',
     });
-
-    expect(quote.fee).toBe(12.5);
-    expect(ipsQuote.fee).toBe(0);
-    expect(result).toMatchObject({ fee: 12.5, total: 112.5 });
+    expect(result).toMatchObject({ fee: 1, total: 101 });
     expect(result.referenceNumber).toMatch(/^PAY-[A-Z0-9]{6}-P01$/);
   });
 
@@ -143,5 +145,28 @@ describe('submitRepayment — borrower payment instructions', () => {
     ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
 
     expect(await t.run((ctx) => ctx.db.query('paymentTransactions').collect())).toHaveLength(0);
+  });
+});
+
+describe('processingFeeFor — 2.5% capped at N$50 by default', () => {
+  const policy = { percent: 2.5, capNAD: 50 };
+
+  test('charges the percentage, exact to the cent', () => {
+    expect(processingFeeFor('bank_transfer', 756.5, policy)).toBe(18.91);
+    expect(processingFeeFor('debit_order', 1000, policy)).toBe(25);
+    expect(processingFeeFor('cash', 0.2, policy)).toBe(0.01); // half a cent rounds up
+  });
+
+  test('stops at the cap', () => {
+    expect(processingFeeFor('mobile_money', 2000, policy)).toBe(50);
+    expect(processingFeeFor('mobile_money', 250_000, policy)).toBe(50);
+  });
+
+  test('charges nothing for IPS, no amount, or a misconfigured rule', () => {
+    expect(processingFeeFor('ips', 5000, policy)).toBe(0);
+    expect(processingFeeFor('bank_transfer', 0, policy)).toBe(0);
+    expect(processingFeeFor('bank_transfer', Number.NaN, policy)).toBe(0);
+    expect(processingFeeFor('bank_transfer', 1000, { percent: -2, capNAD: 50 })).toBe(0);
+    expect(processingFeeFor('bank_transfer', 1000, { percent: 2.5, capNAD: -1 })).toBe(0);
   });
 });

@@ -30,6 +30,7 @@ import {
   applicationStatusLabel,
   buildApplicationTimeline,
 } from '@/lib/applicationProgress';
+import { repaymentProgressPercent } from '@/lib/loanProgress';
 import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { formatNAD } from '@/utils/currency';
@@ -556,24 +557,7 @@ export default function Dashboard() {
                   const loanKey = loan.id ?? loan._id;
                   const isSettled = loan.status === 'paid_off';
                   const isActive = ['active', 'disbursed', 'funded'].includes(loan.status);
-                  // Share of the total repayable that has been paid off. Measured
-                  // against totalRepayment, not principal: payments include interest.
-                  const totalRepayment = loan.totalRepayment ?? loan.principal;
-                  const progressPercent = isSettled
-                    ? 100
-                    : totalRepayment > 0
-                      ? Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            Math.round(
-                              ((totalRepayment - (loan.outstandingBalance ?? totalRepayment)) /
-                                totalRepayment) *
-                                100
-                            )
-                          )
-                        )
-                      : 0;
+                  const progressPercent = repaymentProgressPercent(loan);
 
                   return (
                     <ThemedCard

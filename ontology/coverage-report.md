@@ -1,6 +1,6 @@
 # Ontology coverage report
 
-Commit: `79c72f95a50223dfcaa721499a2c0867b87b9371`
+Commit: `2fc94022bd91fd0ec6bf25522191ce06782a7de4`
 
 ## Assurance summary
 
@@ -21,24 +21,24 @@ These mappings are E0 evidence that an executable test is declared. Named passin
 
 | Proof target             | Matching named E0 test declarations | Status  | Evidence                                                                              |
 | ------------------------ | ----------------------------------: | ------- | ------------------------------------------------------------------------------------- |
-| `approve`                |                                   2 | CURRENT | `evidence:06e1f70be2c1d20b`, `evidence:f053257f04808952`                              |
-| `APR_MAX_32`             |                                   2 | CURRENT | `evidence:0129a52634394bd6`, `evidence:596e6d403062a5dc`                              |
-| `collect`                |                                   2 | CURRENT | `evidence:684324e54fe88672`, `evidence:ea9512695bdb1e67`                              |
-| `disburse`               |                                   2 | CURRENT | `evidence:a12349af8365a54f`, `evidence:ad1208c5f1f89548`                              |
-| `FLAGS_DEFAULT_OFF`      |                                   1 | CURRENT | `evidence:fe17607a84e039ec`                                                           |
-| `KYC`                    |                                   2 | CURRENT | `evidence:73c2ae895dfbd3e0`, `evidence:dedfe0b8a276aa1c`                              |
-| `KYC_REQUIRED`           |                                   2 | CURRENT | `evidence:124f5fda25f2de9f`, `evidence:dedfe0b8a276aa1c`                              |
-| `LEDGER_COMPLETION_ONLY` |                                   1 | CURRENT | `evidence:ee162515d19cd973`                                                           |
-| `LEDGER_IDEMPOTENT`      |                                   1 | CURRENT | `evidence:7c7ca079ad66da0c`                                                           |
-| `LEDGER_REVERSAL`        |                                   1 | CURRENT | `evidence:1530d1af183e22ee`                                                           |
-| `notify`                 |                                   2 | CURRENT | `evidence:d3967cfd746be48c`, `evidence:fd4fdd28243d8d72`                              |
-| `onboard`                |                                   2 | CURRENT | `evidence:ec5ef5fdda5685b7`, `evidence:f1966202cbf7e0af`                              |
-| `originate`              |                                   1 | CURRENT | `evidence:6122d004a677db2b`                                                           |
-| `reconcile`              |                                   2 | CURRENT | `evidence:71e347c1a38329cb`, `evidence:ecbac2fa4811233c`                              |
-| `repay`                  |                                   2 | CURRENT | `evidence:ee162515d19cd973`, `evidence:fefe670f25acc8fc`                              |
-| `ROLE_LANDING`           |                                   2 | CURRENT | `evidence:60e69b6c3ac38155`, `evidence:69134df29a72b82f`                              |
-| `settle`                 |                                   2 | CURRENT | `evidence:0d180f0b56cc09b7`, `evidence:71e347c1a38329cb`                              |
-| `TENANT_ISOLATION`       |                                   3 | CURRENT | `evidence:684324e54fe88672`, `evidence:aef3ac2fea3cebad`, `evidence:dca3c1eeba9bc26d` |
+| `approve`                |                                   2 | CURRENT | `evidence:2381e81097e21fb5`, `evidence:31999e5682bf1760`                              |
+| `APR_MAX_32`             |                                   2 | CURRENT | `evidence:0cd95c52cf8ef7f2`, `evidence:7a1a050a6b3c9c4a`                              |
+| `collect`                |                                   2 | CURRENT | `evidence:5dc1abf4ca599792`, `evidence:8e046de7e009c478`                              |
+| `disburse`               |                                   2 | CURRENT | `evidence:2c707fb76e5cdcae`, `evidence:a49be9ea24dea9f6`                              |
+| `FLAGS_DEFAULT_OFF`      |                                   1 | CURRENT | `evidence:216ec33b88053ff7`                                                           |
+| `KYC`                    |                                   2 | CURRENT | `evidence:81980fd5f506bf46`, `evidence:eecaccf32a3ad0c9`                              |
+| `KYC_REQUIRED`           |                                   2 | CURRENT | `evidence:12af4ca0889247fb`, `evidence:81980fd5f506bf46`                              |
+| `LEDGER_COMPLETION_ONLY` |                                   1 | CURRENT | `evidence:9b9aa663422a4d07`                                                           |
+| `LEDGER_IDEMPOTENT`      |                                   1 | CURRENT | `evidence:a15490800eb8944b`                                                           |
+| `LEDGER_REVERSAL`        |                                   1 | CURRENT | `evidence:eefb68ad87b4a154`                                                           |
+| `notify`                 |                                   2 | CURRENT | `evidence:0891479fa99047af`, `evidence:8d634a1eb350a18c`                              |
+| `onboard`                |                                   2 | CURRENT | `evidence:33494610b576968e`, `evidence:f0531b87852a20d4`                              |
+| `originate`              |                                   1 | CURRENT | `evidence:5919154e419b27c6`                                                           |
+| `reconcile`              |                                   2 | CURRENT | `evidence:8bc87b3f6517be4e`, `evidence:d06d7ad4c39cf802`                              |
+| `repay`                  |                                   2 | CURRENT | `evidence:59088286d908f822`, `evidence:9b9aa663422a4d07`                              |
+| `ROLE_LANDING`           |                                   2 | CURRENT | `evidence:59bf3a3fbf878bc5`, `evidence:8b730a3e326eb426`                              |
+| `settle`                 |                                   2 | CURRENT | `evidence:ab466f14bd61a160`, `evidence:d06d7ad4c39cf802`                              |
+| `TENANT_ISOLATION`       |                                   3 | CURRENT | `evidence:25e3186b51c8af0b`, `evidence:8e046de7e009c478`, `evidence:f2da832b5f951330` |
 
 ## Table connectivity
 

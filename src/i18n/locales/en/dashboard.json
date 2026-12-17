@@ -28,7 +28,7 @@
   "needFunds": {
     "title": "Need Funds?",
     "description": "Get approved in minutes with our AI-powered risk assessment.",
-    "processing": "Processing",
+    "processing": "Your application",
     "applyNow": "Apply Now"
   },
   "quickActions": {
@@ -57,11 +57,50 @@
   "applications": {
     "title": "Applications",
     "newApplication": "New Application",
-    "noPendingTitle": "No pending applications",
-    "startApplication": "Start Application"
+    "noPendingTitle": "No applications in progress",
+    "startApplication": "Start Application",
+    "progressLabel": "Application progress",
+    "stages": {
+      "submitted": "Submitted",
+      "review": "Review",
+      "notApproved": "Your application was not approved",
+      "approved": "Approved",
+      "agreement": "Agreement signed",
+      "funded": "Funds sent"
+    },
+    "next": {
+      "submit_draft": "This application hasn't been submitted yet. Submit it when your documents are verified.",
+      "submitDraftAction": "Submit application",
+      "submittedTitle": "Application submitted",
+      "submittedDescription": "We're reviewing it now and will notify you of the decision.",
+      "submitFailedTitle": "Couldn't submit application",
+      "submitFailedDescription": "Please try again in a moment.",
+      "wait_review": "We're reviewing your application. We'll notify you when there's a decision.",
+      "wait_agreement_or_payout": "You're approved. We'll notify you when your loan agreement or payout is ready.",
+      "wait_payout": "Agreement signed. We're preparing your payout and will notify you when the funds are sent.",
+      "accept_agreement": "Your loan agreement is ready. Review and sign it so we can send your funds.",
+      "acceptAgreementAction": "Review and sign",
+      "rejected": "This application was not approved. You can apply again at any time.",
+      "rejectedWithReason": "Not approved: {{reason}}. You can apply again at any time.",
+      "funded": "Your funds have been sent. Track repayments on the loan.",
+      "viewLoanAction": "View loan"
+    }
   },
   "payments": {
     "title": "Payment History",
     "noPayments": "No payments found."
+  },
+  "status": {
+    "draft": "Not submitted",
+    "submitted": "Submitted",
+    "under_review": "In review",
+    "approved": "Approved",
+    "agreementReady": "Agreement ready to sign",
+    "rejected": "Not approved",
+    "funded": "Funds sent",
+    "active": "Active",
+    "paid_off": "Paid off",
+    "defaulted": "In arrears",
+    "written_off": "Written off"
   }
 }

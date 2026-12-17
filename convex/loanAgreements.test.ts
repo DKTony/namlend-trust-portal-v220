@@ -551,6 +551,45 @@ describe('D/E — delivery and acceptance', () => {
       as(t, w.officer).mutation(api.loanAgreements.cancel, { agreementId: id, reason: 'x' })
     ).rejects.toMatchObject({ data: { code: 'INVALID_STATE' } });
   });
+
+  test("the borrower's application tracker follows the loan through approval and acceptance", async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    await configure(t, w);
+    const client = as(t, w.borrower);
+    const tracked = async () => (await client.query(api.loans.getMyApplications, {}))[0];
+
+    expect(await tracked()).toMatchObject({ status: 'under_review', agreement: null });
+
+    // A draft agreement is staff-only: the tracker must not offer it yet.
+    await as(t, w.officer).mutation(api.loans.approveLoan, { loanId: w.loanId });
+    await settle(t);
+    expect(await tracked()).toMatchObject({ status: 'approved', agreement: null });
+    expect((await tracked()).approvedAt).toEqual(expect.any(Number));
+
+    const { agreement } = await as(t, w.officer).query(api.loanAgreements.getWorkspace, {
+      loanId: w.loanId,
+    });
+    await as(t, w.officer).mutation(api.loanAgreements.finalize, { agreementId: agreement!._id });
+    await settle(t);
+    await as(t, w.officer).mutation(api.loanAgreements.send, { agreementId: agreement!._id });
+    await settle(t);
+    expect((await tracked()).agreement).toMatchObject({ status: 'sent', canAccept: true });
+
+    await client.mutation(api.loanAgreements.accept, {
+      agreementId: agreement!._id,
+      typedName: 'Ndapewa Test Shilongo',
+      idNumberLast4: '2345',
+      placeOfSigning: 'Windhoek',
+      agreed: true,
+    });
+    await settle(t);
+    expect((await tracked()).agreement).toMatchObject({
+      status: 'archived',
+      canAccept: false,
+      acceptedAt: expect.any(Number),
+    });
+  });
 });
 
 describe('F — data consistency', () => {

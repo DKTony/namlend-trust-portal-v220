@@ -9,6 +9,8 @@
  */
 
 import { ConvexError, v } from 'convex/values';
+import { GenericMutationCtx } from 'convex/server';
+import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { internalMutation, mutation, query } from './_generated/server';
 import { fromCents, toCents } from './lib/amortization';
 import { scheduleAuditEntry, scheduleAuditLog } from './lib/audit';
@@ -19,8 +21,14 @@ import {
   assertStaff,
 } from './lib/auth';
 import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
+import { assertCallerClientFeatureEnabled } from './lib/entitlements';
 import { enqueueOutboxIdempotent } from './lib/outbox';
 import { computePayoffQuoteNAD, decomposePaidAmount } from './lib/paymentAllocation';
+import {
+  formatPaymentReference,
+  isInstructionMethod,
+  resolveProcessingFee,
+} from './lib/paymentInstructions';
 import { emitRelationship } from './lib/relationshipEmitter';
 import { applyCompletedRepayment } from './lib/repaymentApplication';
 import { buildRepaymentReversalPayloadFromCents } from './lib/repaymentOutbox';
@@ -180,6 +188,190 @@ export const getOverduePayments = query({
 // ---------------------------------------------------------------------------
 
 /**
+ * Insert a pending payment and emit its audit log, domain event and ontology edge.
+ * Shared by every path that records a payment instruction so they stay identical.
+ * Ledger posting happens later, on completion.
+ */
+async function insertPendingPayment(
+  ctx: GenericMutationCtx<DataModel>,
+  loan: Doc<'loans'>,
+  fields: {
+    amount: number;
+    principalPaid?: number;
+    interestPaid?: number;
+    feesPaid?: number;
+    method: string;
+    referenceNumber?: string;
+    externalTransactionId?: string;
+    metadata?: Record<string, unknown>;
+  }
+): Promise<Id<'paymentTransactions'>> {
+  const now = Date.now();
+  const paymentId = await ctx.db.insert('paymentTransactions', {
+    loanId: loan._id,
+    userId: loan.userId,
+    institutionId: await resolveWriteInstitution(ctx, { loanId: loan._id }),
+    ...fields,
+    status: 'pending',
+    paymentDate: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  scheduleAuditLog(ctx, 'payment', paymentId, 'RECORD', 'none', 'pending');
+  emitDomainEvent(ctx, DOMAIN_EVENTS.PAYMENT_RECORDED, 'paymentTransactions', paymentId, {
+    loanId: loan._id,
+    amount: fields.amount,
+    method: fields.method,
+  });
+
+  // Ontology: loan → repaid_via → payment
+  emitRelationship(
+    ctx,
+    { type: 'loans', id: loan._id },
+    { type: 'paymentTransactions', id: paymentId },
+    'repaid_via'
+  );
+
+  return paymentId;
+}
+
+/** The processing fee a borrower will be charged for a method — shown before they pay. */
+export const getPaymentFeeQuote = query({
+  args: { method: v.string(), amount: v.optional(v.number()) },
+  handler: async (ctx, { method, amount }) => {
+    await assertAuthenticated(ctx);
+    return { fee: await resolveProcessingFee(ctx, method, amount ?? 0) };
+  },
+});
+
+/**
+ * Borrower-facing: record a repayment instruction (EFT, mobile money, debit order or
+ * cash) and return what they need to complete it — the server-issued reference and
+ * the total including the processing fee. The fee and reference are decided here,
+ * never by the client.
+ *
+ * Retry-safe: the client sends one `idempotencyKey` per payment attempt, and a repeat
+ * with the same key returns the original instruction instead of recording another.
+ */
+export const submitRepayment = mutation({
+  args: {
+    loanId: v.id('loans'),
+    /** Amount to apply to the loan, in NAD, excluding the processing fee. */
+    amount: v.number(),
+    method: v.string(),
+    idempotencyKey: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await assertAuthenticated(ctx);
+    await assertCallerClientFeatureEnabled(ctx, 'clientPayments');
+    const loan = await ctx.db.get(args.loanId);
+    if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    await assertOwnerOrTenantStaff(ctx, loan.userId, loan.institutionId);
+
+    if (!['active', 'funded'].includes(loan.status)) {
+      throw new ConvexError({
+        code: 'INVALID_STATE',
+        message: 'Payments can only be made on a loan that has been paid out.',
+      });
+    }
+    if (!isInstructionMethod(args.method)) {
+      throw new ConvexError({
+        code: 'VALIDATION_ERROR',
+        message:
+          args.method === 'ips'
+            ? 'Instant (IPS) payments are made through the instant payment flow.'
+            : `Unsupported payment method '${args.method}'.`,
+      });
+    }
+    const idempotencyKey = args.idempotencyKey.trim();
+    if (idempotencyKey.length < 8 || idempotencyKey.length > 100) {
+      throw new ConvexError({ code: 'VALIDATION_ERROR', message: 'Invalid payment attempt key.' });
+    }
+
+    const loanPayments = await ctx.db
+      .query('paymentTransactions')
+      .withIndex('by_loanId', (q) => q.eq('loanId', loan._id))
+      .collect();
+
+    // A retry of an attempt that already went through returns the original.
+    const original = loanPayments.find(
+      (p) =>
+        (p.metadata as { idempotencyKey?: string } | undefined)?.idempotencyKey === idempotencyKey
+    );
+    if (original) {
+      const fee = original.feesPaid ?? 0;
+      return {
+        paymentId: original._id,
+        referenceNumber: original.referenceNumber ?? '',
+        amount: fromCents(toCents(original.amount) - toCents(fee)),
+        fee,
+        total: original.amount,
+        method: original.method,
+        duplicate: true,
+      };
+    }
+
+    const amountCents = toCents(args.amount);
+    if (!Number.isFinite(args.amount) || amountCents <= 0) {
+      throw new ConvexError({
+        code: 'VALIDATION_ERROR',
+        message: 'Payment amount must be greater than N$0.00.',
+      });
+    }
+    // Same ceiling the payment screens show: the larger of the balance and the payoff
+    // quote (balance plus interest already due).
+    const outstanding = loan.outstandingBalance ?? loan.principal ?? 0;
+    const schedule = await ctx.db
+      .query('paymentSchedules')
+      .withIndex('by_loanId', (q) => q.eq('loanId', loan._id))
+      .collect();
+    const ceiling = Math.max(outstanding, computePayoffQuoteNAD(schedule, outstanding, Date.now()));
+    if (amountCents > toCents(ceiling)) {
+      throw new ConvexError({
+        code: 'VALIDATION_ERROR',
+        message: `Payment cannot exceed your outstanding balance of N$${ceiling.toFixed(2)}.`,
+      });
+    }
+
+    const amount = fromCents(amountCents);
+    const fee = await resolveProcessingFee(ctx, args.method, amount);
+    const total = fromCents(amountCents + toCents(fee));
+
+    let sequence = loanPayments.length + 1;
+    let referenceNumber = formatPaymentReference(loan, sequence);
+    // Skip past a reference another path already used (e.g. an imported row).
+    while (
+      await ctx.db
+        .query('paymentTransactions')
+        .withIndex('by_referenceNumber', (q) => q.eq('referenceNumber', referenceNumber))
+        .first()
+    ) {
+      sequence += 1;
+      referenceNumber = formatPaymentReference(loan, sequence);
+    }
+
+    const paymentId = await insertPendingPayment(ctx, loan, {
+      amount: total,
+      feesPaid: fee,
+      method: args.method,
+      referenceNumber,
+      metadata: { idempotencyKey, source: 'client_instruction' },
+    });
+
+    return {
+      paymentId,
+      referenceNumber,
+      amount,
+      fee,
+      total,
+      method: args.method,
+      duplicate: false,
+    };
+  },
+});
+
+/**
  * Record a new payment against a loan.
  * Replaces `record_payment` RPC.
  * Creates pending operational state. Ledger posting occurs on completion.
@@ -243,40 +435,15 @@ export const recordPayment = mutation({
       if (existing) return existing._id;
     }
 
-    const now = Date.now();
-    const paymentId = await ctx.db.insert('paymentTransactions', {
-      loanId: args.loanId,
-      userId: loan.userId,
-      institutionId: await resolveWriteInstitution(ctx, { loanId: args.loanId }),
+    return insertPendingPayment(ctx, loan, {
       amount: args.amount,
       principalPaid: args.principalPaid,
       interestPaid: args.interestPaid,
       feesPaid: args.feesPaid,
       method: args.method,
-      status: 'pending',
       referenceNumber: args.referenceNumber,
       externalTransactionId: args.externalTransactionId,
-      paymentDate: now,
-      createdAt: now,
-      updatedAt: now,
     });
-
-    scheduleAuditLog(ctx, 'payment', paymentId, 'RECORD', 'none', 'pending');
-    emitDomainEvent(ctx, DOMAIN_EVENTS.PAYMENT_RECORDED, 'paymentTransactions', paymentId, {
-      loanId: args.loanId,
-      amount: args.amount,
-      method: args.method,
-    });
-
-    // Ontology: loan → repaid_via → payment
-    emitRelationship(
-      ctx,
-      { type: 'loans', id: args.loanId },
-      { type: 'paymentTransactions', id: paymentId },
-      'repaid_via'
-    );
-
-    return paymentId;
   },
 });
 

@@ -24,18 +24,9 @@
       "description": "Secure bank-to-bank transfer. Instant clearing and zero fees."
     },
     "card": {
-      "label": "Card",
-      "title": "Debit/Credit Card",
-      "description": "Pay securely with your Visa or Mastercard. Small processing fee applies.",
-      "debitCard": "Debit Card",
-      "debitCardDescription": "Pay using your Visa or Mastercard debit card",
-      "instant": "Instant",
-      "cardNumber": "Card Number",
-      "cardNumberPlaceholder": "1234 5678 9012 3456",
-      "expiryDate": "Expiry Date",
-      "expiryPlaceholder": "MM/YY",
-      "cvv": "CVV",
-      "cvvPlaceholder": "123"
+      "label": "Debit order",
+      "title": "Debit order",
+      "description": "We collect the payment from your registered bank account by debit order. A processing fee applies."
     },
     "mobile": {
       "label": "Mobile",
@@ -84,8 +75,8 @@
   "toast": {
     "missingInfoTitle": "Missing Information",
     "missingInfoDescription": "Please fill in all required fields.",
-    "initiatedTitle": "Payment Initiated",
-    "initiatedDescription": "Payment {{reference}} initiated. Total: N${{total}}",
+    "initiatedTitle": "Payment instruction recorded",
+    "initiatedDescription": "Quote reference {{reference}} when you pay {{total}}.",
     "failedTitle": "Payment Failed",
     "failedDescription": "Failed to process your payment. Please try again.",
     "successTitle": "Payment Successful",

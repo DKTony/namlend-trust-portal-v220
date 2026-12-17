@@ -1,3 +1,5 @@
+import { IPSPaymentModal } from '@/components/ips';
+import { PaymentInstructionReceipt } from '@/components/payments/PaymentInstructionReceipt';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -20,12 +22,15 @@ import { ThemedButton } from '@/components/ui/ThemedButton';
 import { toast } from '@/hooks/use-toast';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { useFetchActiveLoans } from '@/hooks/useFetchActiveLoans';
-import type { Id } from '@/integrations/convex/api';
-import { api } from '@/integrations/convex/api';
+import {
+  type RepaymentInstruction,
+  useRepaymentInstruction,
+} from '@/hooks/useRepaymentInstruction';
+import { userFacingError } from '@/lib/mutationError';
+import { PAYMENT_COMPLETION_STEPS } from '@/lib/paymentMethods';
 import { cn } from '@/lib/utils';
 import { formatNAD } from '@/utils/currency';
 import { validatePaymentAmount } from '@/utils/paymentValidation';
-import { useMutation as useConvexMutation } from 'convex/react';
 import {
   ArrowRight,
   Building2,
@@ -40,79 +45,84 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-// Inline type (previously from paymentService)
-interface ProcessPaymentResult {
-  success: boolean;
-  error?: string;
-  amount_applied?: number;
-  amount_paid?: number;
-  loan_settled?: boolean;
-  new_balance?: number;
-  new_outstanding?: number;
-  payment_id?: string;
-  reference_number?: string;
-  overpayment?: number;
-}
 
-// Non-IPS methods record a pending payment INSTRUCTION that staff confirm
-// once the money arrives — no card/account details are collected here (they
-// were previously gathered but never sent anywhere, which was both misleading
-// and a PCI risk for card data).
+// Non-IPS methods record a pending payment INSTRUCTION that staff confirm once the
+// money arrives — no card/account details are collected here. IPS is handed to
+// IPSPaymentModal, which initiates the transfer over the rail.
 
 interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   userId: string;
-  onPaymentSuccess: () => void;
+  /** Called once a payment has been recorded or an IPS payment completed. */
+  onPaymentSuccess?: () => void;
+  /** Preselect this loan when the modal opens (e.g. "Make payment" on a loan card). */
+  initialLoanId?: string;
 }
+
+const METHODS = [
+  { id: 'ips', icon: Zap, label: 'IPP Instant', highlight: true },
+  { id: 'bank', icon: Building2, label: 'Bank EFT', highlight: false },
+  { id: 'mobile', icon: Smartphone, label: 'Mobile', highlight: false },
+  { id: 'card', icon: CreditCard, label: 'Debit order', highlight: false },
+  { id: 'agent', icon: MapPin, label: 'Agent', highlight: false },
+] as const;
 
 export default function PaymentModal({
   isOpen,
   onClose,
   userId,
   onPaymentSuccess,
+  initialLoanId,
 }: PaymentModalProps) {
   const { hasFeature } = useEntitlements();
   const bankingEnabled = hasFeature('clientBanking');
-  // Use custom hook for loan fetching - replaces ~90 lines of duplicated logic
   const {
     loans: activeLoans,
     isLoading: fetchingDetails,
     selectedLoan: selectedLoanDetails,
     setSelectedLoanId,
-    refetch: fetchActiveLoans,
   } = useFetchActiveLoans({ userId, enabled: isOpen });
 
-  const recordPaymentMutation = useConvexMutation(api.payments.recordPayment);
-
-  const [paymentMethod, setPaymentMethod] = useState('bank');
+  const [paymentMethod, setPaymentMethod] = useState<string>('bank');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [loading, setLoading] = useState(false);
-  const [processingFee] = useState(25);
-  const [paymentResult, setPaymentResult] = useState<ProcessPaymentResult | null>(null);
-  const [showSuccessScreen, setShowSuccessScreen] = useState(false);
+  const [receipt, setReceipt] = useState<RepaymentInstruction | null>(null);
+  const [showIPSModal, setShowIPSModal] = useState(false);
+
+  const selectedLoan = selectedLoanDetails?.id || '';
+  const { method, fee, submitInstruction } = useRepaymentInstruction(
+    paymentMethod,
+    selectedLoan,
+    paymentAmount
+  );
+  const amountValue = parseFloat(paymentAmount || '0');
+  const totalAmount = amountValue + (fee ?? 0);
+  const completion = PAYMENT_COMPLETION_STEPS[method];
+
+  // Preselect the loan the borrower came from; otherwise auto-select a sole loan.
+  useEffect(() => {
+    if (!isOpen || selectedLoan || activeLoans.length === 0) return;
+    const preferred = activeLoans.find((loan) => loan.id === initialLoanId);
+    if (preferred) setSelectedLoanId(preferred.id);
+    else if (activeLoans.length === 1) setSelectedLoanId(activeLoans[0].id);
+  }, [isOpen, initialLoanId, activeLoans, selectedLoan, setSelectedLoanId]);
 
   // Sync payment amount when selected loan changes
   useEffect(() => {
     if (selectedLoanDetails?.next_payment_amount != null) {
       setPaymentAmount(selectedLoanDetails.next_payment_amount.toString());
     }
-  }, [selectedLoanDetails]);
+  }, [selectedLoanDetails?.id, selectedLoanDetails?.next_payment_amount]);
 
-  // Reset state when modal opens
+  // Reset the result when the modal opens
   useEffect(() => {
-    if (isOpen) {
-      setShowSuccessScreen(false);
-      setPaymentResult(null);
-    }
+    if (isOpen) setReceipt(null);
   }, [isOpen]);
 
   useEffect(() => {
     if (!bankingEnabled && paymentMethod === 'ips') setPaymentMethod('bank');
   }, [bankingEnabled, paymentMethod]);
-
-  const selectedLoan = selectedLoanDetails?.id || '';
-  const totalAmount = parseFloat(paymentAmount || '0') + processingFee;
 
   const handlePayment = async () => {
     if (!selectedLoan || !paymentMethod || !paymentAmount) {
@@ -125,7 +135,7 @@ export default function PaymentModal({
     }
 
     const amountValidation = validatePaymentAmount(
-      parseFloat(paymentAmount),
+      amountValue,
       selectedLoanDetails?.outstanding_balance ?? NaN
     );
     if (!amountValidation.valid) {
@@ -137,56 +147,25 @@ export default function PaymentModal({
       return;
     }
 
+    // IPS moves the money over the rail; it must not be recorded as an instruction.
+    if (paymentMethod === 'ips') {
+      setShowIPSModal(true);
+      return;
+    }
+
     setLoading(true);
-
-    // Normalize method to UI-supported enums
-    const normalizeMethod = (m: string) => {
-      if (m === 'ips') return 'ips';
-      if (m === 'bank') return 'bank_transfer';
-      if (m === 'mobile') return 'mobile_money';
-      if (m === 'card') return 'debit_order';
-      if (m === 'agent') return 'cash';
-      return 'bank_transfer';
-    };
-
     try {
-      const amount = parseFloat(paymentAmount);
-      const normalizedMethod = normalizeMethod(paymentMethod);
-      // One reference for both the backend record and the user's receipt —
-      // this is the number they quote when making the transfer.
-      const referenceNumber = `PAY-${Date.now()}`;
-
-      await recordPaymentMutation({
-        loanId: selectedLoan as Id<'loans'>,
-        amount,
-        method: normalizedMethod,
-        referenceNumber,
-      });
-
-      const outstandingAfter = (selectedLoanDetails?.outstanding_balance ?? 0) - amount;
-      const result: ProcessPaymentResult = {
-        success: true,
-        amount_applied: amount,
-        amount_paid: amount,
-        loan_settled: false,
-        new_balance: Math.max(0, outstandingAfter),
-        new_outstanding: Math.max(0, outstandingAfter),
-        reference_number: referenceNumber,
-      };
-
-      setPaymentResult(result);
-      setShowSuccessScreen(true);
+      const result = await submitInstruction();
+      setReceipt(result);
       toast({
-        title: 'Payment Submitted',
-        description: `${formatNAD(amount)} submitted — your balance will update once confirmed.`,
+        title: 'Payment instruction recorded',
+        description: `Quote reference ${result.referenceNumber} when you pay ${formatNAD(result.total)}.`,
       });
-
-      onPaymentSuccess();
+      onPaymentSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
       toast({
         title: 'Payment Failed',
-        description: errorMessage,
+        description: userFacingError(error, "We couldn't record your payment. Please try again."),
         variant: 'destructive',
       });
     } finally {
@@ -198,86 +177,13 @@ export default function PaymentModal({
     setSelectedLoanId('');
     setPaymentMethod('bank');
     setPaymentAmount('');
-    setPaymentResult(null);
-    setShowSuccessScreen(false);
+    setReceipt(null);
   };
 
   const handleClose = () => {
     resetForm();
     onClose();
   };
-
-  // Success Screen Component
-  const SuccessScreen = () => (
-    <div className="flex flex-col items-center justify-center py-10 space-y-8 animate-in fade-in zoom-in duration-300">
-      <div className="relative">
-        <div className="absolute inset-0 bg-green-500/20 blur-xl rounded-full" />
-        <div className="h-24 w-24 rounded-full bg-zinc-900 border-2 border-green-500/30 flex items-center justify-center relative z-10 shadow-lg shadow-green-500/10">
-          <CheckCircle2 className="h-10 w-10 text-green-500" />
-        </div>
-      </div>
-
-      <div className="text-center space-y-2">
-        <h3 className="text-2xl font-bold text-foreground tracking-tight">Payment Submitted</h3>
-        <p className="text-muted-foreground max-w-xs mx-auto text-sm">
-          Your payment is being processed. Your balance will update once confirmed by our team.
-        </p>
-      </div>
-
-      <div className="w-full max-w-sm bg-muted/50 rounded-2xl border border-border p-6 space-y-4">
-        <div className="flex justify-between items-center pb-4 border-b border-border">
-          <span className="text-sm text-muted-foreground">Amount Paid</span>
-          <span className="text-lg font-bold text-foreground">
-            {formatNAD(paymentResult?.amount_paid || 0)}
-          </span>
-        </div>
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Applied to Principal</span>
-            <span className="text-foreground">{formatNAD(paymentResult?.amount_applied || 0)}</span>
-          </div>
-          {(paymentResult?.overpayment || 0) > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-orange-500">Overpayment Credit</span>
-              <span className="text-orange-400 font-medium">
-                {formatNAD(paymentResult?.overpayment || 0)}
-              </span>
-            </div>
-          )}
-          {!paymentResult?.loan_settled && (
-            <div className="flex justify-between text-sm pt-2">
-              <span className="text-muted-foreground">Remaining Balance</span>
-              <span className="text-blue-400 font-medium">
-                {formatNAD(paymentResult?.new_outstanding || 0)}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex gap-3 w-full max-w-sm">
-        <ThemedButton
-          variant="outline"
-          className="flex-1 bg-transparent border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={handleClose}
-        >
-          Done
-        </ThemedButton>
-        {!paymentResult?.loan_settled && (
-          <ThemedButton
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-            onClick={() => {
-              setShowSuccessScreen(false);
-              setPaymentResult(null);
-              fetchActiveLoans();
-            }}
-          >
-            Pay More
-          </ThemedButton>
-        )}
-      </div>
-    </div>
-  );
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -287,7 +193,7 @@ export default function PaymentModal({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                <Wallet className="h-5 w-5 text-blue-500" />
+                <Wallet className="h-5 w-5 text-blue-500" aria-hidden />
               </div>
               <div>
                 <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
@@ -301,18 +207,24 @@ export default function PaymentModal({
           </div>
         </DialogHeader>
 
-        {showSuccessScreen ? (
-          <div className="flex-1 overflow-y-auto">
-            <SuccessScreen />
+        {receipt ? (
+          <div className="flex-1 overflow-y-auto px-6">
+            <PaymentInstructionReceipt
+              result={receipt}
+              onDone={handleClose}
+              onPayMore={() => setReceipt(null)}
+            />
           </div>
         ) : fetchingDetails ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-muted-foreground">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-4" />
-            <p className="text-sm">Loading loan details...</p>
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-4" aria-hidden />
+            <p className="text-sm" role="status">
+              Loading loan details...
+            </p>
           </div>
         ) : activeLoans.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-muted-foreground border-2 border-dashed border-border m-6 rounded-2xl">
-            <CheckCircle2 className="h-12 w-12 text-muted-foreground mb-4" />
+            <CheckCircle2 className="h-12 w-12 text-muted-foreground mb-4" aria-hidden />
             <h3 className="text-lg font-bold text-foreground mb-1">All Caught Up!</h3>
             <p className="text-sm max-w-xs text-center">
               You don't have any active loans requiring payment at this time.
@@ -324,16 +236,15 @@ export default function PaymentModal({
             <div className="p-6 space-y-6 border-b md:border-b-0 md:border-r border-border">
               {/* Loan Selector */}
               <div className="space-y-3">
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                <Label
+                  htmlFor="payment-loan"
+                  className="text-xs text-muted-foreground uppercase tracking-wider font-semibold"
+                >
                   Select Loan
                 </Label>
-                <Select
-                  value={selectedLoan}
-                  onValueChange={(value) => {
-                    setSelectedLoanId(value);
-                  }}
-                >
+                <Select value={selectedLoan} onValueChange={(value) => setSelectedLoanId(value)}>
                   <SelectTrigger
+                    id="payment-loan"
                     data-testid="payment-loan-select"
                     className="bg-secondary border-transparent h-12 text-foreground"
                   >
@@ -359,11 +270,11 @@ export default function PaymentModal({
               {/* Balance Card */}
               {selectedLoanDetails && (
                 <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 p-5 group shadow-lg shadow-black/40 text-white">
-                  <div className="absolute top-0 right-0 p-3 opacity-10">
+                  <div className="absolute top-0 right-0 p-3 opacity-10" aria-hidden>
                     <Receipt className="h-24 w-24 text-white transform rotate-12" />
                   </div>
                   <div className="relative z-10">
-                    <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1">
+                    <p className="text-xs text-zinc-400 uppercase tracking-wider mb-1">
                       Outstanding Balance
                     </p>
                     <div className="flex items-baseline gap-2 mb-4">
@@ -372,13 +283,14 @@ export default function PaymentModal({
                       </span>
                       <Badge
                         variant="secondary"
-                        className="bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 border-0 text-[10px]"
+                        className="bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border-0 text-[10px]"
                       >
                         {selectedLoanDetails.progress_percent ?? 0}% Paid
                       </Badge>
                     </div>
                     <Progress
                       value={selectedLoanDetails.progress_percent ?? 0}
+                      aria-label="Repayment progress"
                       className="h-1.5 bg-zinc-800 mb-4"
                       indicatorClassName="bg-blue-500"
                     />
@@ -403,7 +315,7 @@ export default function PaymentModal({
                       </span>
                       <span>
                         Amt:{' '}
-                        <span className="text-blue-400">
+                        <span className="text-blue-300">
                           {formatNAD(selectedLoanDetails.next_payment_amount ?? 0)}
                         </span>
                       </span>
@@ -414,15 +326,23 @@ export default function PaymentModal({
 
               {/* Amount Input */}
               <div className="space-y-3">
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                <Label
+                  htmlFor="payment-amount"
+                  className="text-xs text-muted-foreground uppercase tracking-wider font-semibold"
+                >
                   Payment Amount
                 </Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">
+                  <span
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold"
+                    aria-hidden
+                  >
                     N$
                   </span>
                   <Input
+                    id="payment-amount"
                     type="number"
+                    inputMode="decimal"
                     data-testid="payment-amount-input"
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
@@ -447,7 +367,7 @@ export default function PaymentModal({
                       <ThemedButton
                         variant="outline"
                         size="sm"
-                        className="flex-1 bg-secondary border-transparent text-blue-500 hover:text-blue-600 hover:bg-blue-500/10 text-xs h-8"
+                        className="flex-1 bg-secondary border-transparent text-blue-600 hover:text-blue-700 hover:bg-blue-500/10 text-xs h-8"
                         onClick={() =>
                           setPaymentAmount(selectedLoanDetails.outstanding_balance.toString())
                         }
@@ -463,46 +383,45 @@ export default function PaymentModal({
             {/* Right Panel: Method & Action */}
             <div className="p-6 bg-muted/30 space-y-6 flex flex-col h-full">
               <div className="space-y-3 flex-1">
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                <p
+                  id="payment-method-label"
+                  className="text-xs text-muted-foreground uppercase tracking-wider font-semibold"
+                >
                   Payment Method
-                </Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      { id: 'ips', icon: Zap, label: 'IPP Instant', highlight: true },
-                      { id: 'bank', icon: Building2, label: 'Bank EFT', highlight: false },
-                      { id: 'mobile', icon: Smartphone, label: 'Mobile', highlight: false },
-                      { id: 'card', icon: CreditCard, label: 'Card', highlight: false },
-                      { id: 'agent', icon: MapPin, label: 'Agent', highlight: false },
-                    ] as const
-                  )
-                    .filter((method) => method.id !== 'ips' || bankingEnabled)
-                    .map((method) => (
-                      <button
-                        key={method.id}
-                        data-testid={`payment-method-${method.id}`}
-                        onClick={() => setPaymentMethod(method.id)}
-                        className={cn(
-                          'flex flex-col items-center justify-center gap-2 p-3 rounded-xl border transition-all duration-200 relative',
-                          paymentMethod === method.id
-                            ? 'bg-blue-500/10 border-blue-500/50 text-blue-600 '
-                            : method.highlight
-                              ? 'bg-green-500/5 border-green-500/30 text-green-600  hover:bg-green-500/10'
-                              : 'bg-card border-border text-muted-foreground hover:bg-accent hover:text-foreground'
-                        )}
-                      >
-                        <method.icon className="h-5 w-5" />
-                        <span className="text-xs font-medium">{method.label}</span>
-                      </button>
-                    ))}
+                </p>
+                <div
+                  className="grid grid-cols-3 gap-2"
+                  role="group"
+                  aria-labelledby="payment-method-label"
+                >
+                  {METHODS.filter((m) => m.id !== 'ips' || bankingEnabled).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      data-testid={`payment-method-${m.id}`}
+                      aria-pressed={paymentMethod === m.id}
+                      onClick={() => setPaymentMethod(m.id)}
+                      className={cn(
+                        'flex flex-col items-center justify-center gap-2 p-3 rounded-xl border transition-all duration-200 relative',
+                        paymentMethod === m.id
+                          ? 'bg-blue-500/10 border-blue-500/50 text-blue-700'
+                          : m.highlight
+                            ? 'bg-green-500/5 border-green-500/30 text-green-700 hover:bg-green-500/10'
+                            : 'bg-card border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                      )}
+                    >
+                      <m.icon className="h-5 w-5" aria-hidden />
+                      <span className="text-xs font-medium">{m.label}</span>
+                    </button>
+                  ))}
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-border">
-                  {paymentMethod === 'ips' && (
+                  {paymentMethod === 'ips' ? (
                     <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
                       <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg">
-                        <div className="flex items-center gap-2 text-green-600  text-sm font-medium mb-1">
-                          <Zap className="h-4 w-4" />
+                        <div className="flex items-center gap-2 text-green-700 text-sm font-medium mb-1">
+                          <Zap className="h-4 w-4" aria-hidden />
                           <span>Instant Payment</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -510,55 +429,24 @@ export default function PaymentModal({
                         </p>
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" />
+                        <CheckCircle2 className="h-3 w-3 text-green-600" aria-hidden />
                         <span>No additional fees</span>
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" />
+                        <CheckCircle2 className="h-3 w-3 text-green-600" aria-hidden />
                         <span>Secure bank-to-bank transfer</span>
                       </div>
                     </div>
-                  )}
-                  {paymentMethod === 'bank' && (
-                    <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                      <p className="font-medium text-foreground">Bank transfer (EFT)</p>
-                      <p className="text-muted-foreground">
-                        Submitting records your payment instruction. Transfer the amount to OG
-                        Financial Services — FNB Namibia, acc 555 0123 4567, branch 280172 — using
-                        the reference number shown after you submit. Your balance updates once the
-                        transfer is confirmed.
-                      </p>
-                    </div>
-                  )}
-                  {paymentMethod === 'mobile' && (
-                    <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                      <p className="font-medium text-foreground">Mobile money</p>
-                      <p className="text-muted-foreground">
-                        Submitting records your payment instruction. Send the amount via MTC Maris
-                        or FNB eWallet to 081 555 0100 (OG Financial Services) quoting the reference
-                        number shown after you submit.
-                      </p>
-                    </div>
-                  )}
-                  {paymentMethod === 'card' && (
-                    <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                      <p className="font-medium text-foreground">Debit order</p>
-                      <p className="text-muted-foreground">
-                        Submitting records a debit-order instruction against your registered bank
-                        account. No card details are required — the collection is confirmed by our
-                        team before your balance updates.
-                      </p>
-                    </div>
-                  )}
-                  {paymentMethod === 'agent' && (
-                    <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                      <p className="font-medium text-foreground">Cash at an agent</p>
-                      <p className="text-muted-foreground">
-                        Submitting records your payment instruction. Pay cash at any OG Financial
-                        Services agent (Windhoek CBD · Katutura) quoting the reference number shown
-                        after you submit.
-                      </p>
-                    </div>
+                  ) : (
+                    completion && (
+                      <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
+                        <p className="font-medium text-foreground">{completion.title}</p>
+                        <p className="text-muted-foreground">
+                          Submitting records your payment instruction and gives you a reference.{' '}
+                          {completion.howTo} Your balance updates once the payment is confirmed.
+                        </p>
+                      </div>
+                    )
                   )}
                 </div>
               </div>
@@ -567,13 +455,13 @@ export default function PaymentModal({
               <div className="space-y-4 pt-4 border-t border-border mt-auto">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-muted-foreground">Amount</span>
-                  <span className="text-foreground">
-                    {formatNAD(parseFloat(paymentAmount || '0'))}
-                  </span>
+                  <span className="text-foreground">{formatNAD(amountValue)}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Fee</span>
-                  <span className="text-foreground">{formatNAD(processingFee)}</span>
+                  <span className="text-muted-foreground">Processing fee</span>
+                  <span className="text-foreground" data-testid="payment-fee">
+                    {fee === undefined ? '…' : formatNAD(fee)}
+                  </span>
                 </div>
                 <div className="flex justify-between items-center text-lg font-bold">
                   <span className="text-foreground">Total</span>
@@ -583,25 +471,50 @@ export default function PaymentModal({
                 <ThemedButton
                   data-testid="payment-confirm-button"
                   onClick={handlePayment}
-                  disabled={loading || !paymentAmount || !selectedLoan}
+                  disabled={loading || !paymentAmount || !selectedLoan || fee === undefined}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white h-12 text-lg font-medium shadow-lg shadow-blue-900/20"
                 >
                   {loading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                      <span className="sr-only">Recording payment</span>
+                    </>
                   ) : (
                     <span className="flex items-center gap-2">
-                      Confirm Payment <ArrowRight className="h-4 w-4" />
+                      Confirm Payment <ArrowRight className="h-4 w-4" aria-hidden />
                     </span>
                   )}
                 </ThemedButton>
 
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <Shield className="h-3 w-3" />
+                  <Shield className="h-3 w-3" aria-hidden />
                   <span>256-bit SSL Encrypted</span>
                 </div>
               </div>
             </div>
           </div>
+        )}
+
+        {bankingEnabled && selectedLoanDetails && (
+          <IPSPaymentModal
+            isOpen={showIPSModal}
+            onClose={() => setShowIPSModal(false)}
+            loanId={selectedLoan}
+            outstandingBalance={selectedLoanDetails.outstanding_balance}
+            monthlyPayment={selectedLoanDetails.monthly_payment}
+            onSuccess={() => {
+              setShowIPSModal(false);
+              toast({
+                title: 'Payment Successful',
+                description: 'Your IPS payment has been processed successfully.',
+              });
+              onPaymentSuccess?.();
+              handleClose();
+            }}
+            onError={(error) => {
+              toast({ title: 'Payment Failed', description: error, variant: 'destructive' });
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>

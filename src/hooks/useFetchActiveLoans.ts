@@ -1,6 +1,7 @@
 import { api } from '@/integrations/convex/api';
 import { useQuery } from 'convex/react';
 import { useMemo, useState } from 'react';
+import { repaymentProgressPercent } from '@/lib/loanProgress';
 
 /**
  * Loan with detailed balance information for payment UI
@@ -69,8 +70,7 @@ export function useFetchActiveLoans({
         const outstandingBalance = l.outstandingBalance ?? l.principal ?? 0;
         const isSettled =
           l.status === 'settled' || l.status === 'paid_off' || outstandingBalance <= 0;
-        const progressPercent =
-          totalRepayment > 0 ? Math.round((totalPaid / totalRepayment) * 100) : 0;
+        const progressPercent = repaymentProgressPercent(l);
 
         return {
           id: l._id,

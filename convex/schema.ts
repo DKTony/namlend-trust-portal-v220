@@ -770,7 +770,9 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index('by_loanId', ['loanId'])
-    .index('by_status', ['status']),
+    .index('by_status', ['status'])
+    // The nightly overdue sweep reads only `scheduled` rows already past due.
+    .index('by_status_dueDate', ['status', 'dueDate']),
 
   /** Client payment-reschedule requests (self-service portal → staff review). */
   rescheduleRequests: defineTable({
@@ -1733,6 +1735,10 @@ export default defineSchema({
     ),
     retryCount: v.number(),
     nextRetryAt: v.optional(v.number()),
+    // When the current worker claimed the row (set together with status
+    // 'processing'). A claim older than CLAIM_LEASE_MS belongs to a worker that
+    // died mid-batch and is taken over — see tigerbeetle/outbox.ts.
+    claimedAt: v.optional(v.number()),
     processedAt: v.optional(v.number()),
     tbTransferIds: v.optional(v.array(v.string())),
     lastError: v.optional(v.string()),
@@ -1743,6 +1749,9 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index('by_status', ['status'])
+    // Lets the worker read only failed rows whose backoff has elapsed, so rows
+    // still waiting can't crowd out rows that are due.
+    .index('by_status_nextRetryAt', ['status', 'nextRetryAt'])
     .index('by_sourceId', ['sourceId'])
     .index('by_idempotencyKey', ['idempotencyKey']),
 
@@ -2029,7 +2038,10 @@ export default defineSchema({
     createdBy: v.id('users'),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index('by_loanId', ['loanId']),
+  })
+    .index('by_loanId', ['loanId'])
+    // The nightly sweep reads only `pending` promises already past their date.
+    .index('by_status_promiseDate', ['status', 'promiseDate']),
 
   // ==========================================================================
   // SYSTEM CONFIGURATION

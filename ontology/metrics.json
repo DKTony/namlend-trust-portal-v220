@@ -3,12 +3,12 @@
   "applicationTableCount": 92,
   "authIndexCount": 11,
   "authTableCount": 7,
-  "commitSha": "2d626528827de71f1a9220933bd6e35b62132f42",
+  "commitSha": "2955a100f6eb4efaabd3f5e33c457fcf98bd6bf5",
   "componentCount": 298,
   "conflictCount": 11,
   "effectiveIndexCount": 213,
   "effectiveTableCount": 99,
-  "extractedAt": "2026-12-20T06:12:01.459Z",
+  "extractedAt": "2026-12-20T10:14:16.377Z",
   "featureCount": 32,
   "functionCount": 542,
   "gapCount": 151,
@@ -16,7 +16,7 @@
   "gatedFeatureCount": 10,
   "planCount": 4,
   "routeCount": 44,
-  "schemaEvidence": "evidence:55906e3fb15e418d",
+  "schemaEvidence": "evidence:7b782cf0ff6d45d1",
   "schemaVersion": "1.0.0",
   "testCount": 1115
 }

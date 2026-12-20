@@ -6,7 +6,7 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { cn } from '@/lib/utils';
-import React, { useState } from 'react';
+import React from 'react';
 import ThemedSidebar, { MenuItem } from './ThemedSidebar';
 
 interface DashboardLayoutProps {
@@ -37,7 +37,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const { user, signOut } = useAuth();
   const layout = useAdaptiveLayout();
   const { hasFeature } = useEntitlements();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const displayTitle = title || (variant === 'admin' ? 'Admin Dashboard' : 'Dashboard');
   const finalUserName =
@@ -64,14 +63,14 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     <header
       className={cn(
         'border-b px-4 py-3 sm:px-5 flex min-h-16 items-center justify-between gap-3 backdrop-blur-md sticky top-0 z-20',
-        layout.isCompact && 'pl-14',
+        layout.isCompact && 'pl-16',
         'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
         'rounded-none border-x-0 border-t-0'
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
         <h1
-          className={cn('truncate text-base font-semibold sm:text-xl', 'font-sans text-[#274F35]')}
+          className={cn('truncate text-base font-semibold sm:text-xl', 'font-sans text-foreground')}
         >
           {displayTitle}
         </h1>
@@ -92,14 +91,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
   const bottomNavigation =
     variant === 'client' && !hideBottomNav && bottomItems.length > 0 ? (
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 px-2 pb-safe pt-2 backdrop-blur-xl md:hidden">
-        <div
-          className="mx-auto grid max-w-md gap-1"
-          style={{
-            gridTemplateColumns: `repeat(${Math.min(bottomItems.length, 5)}, minmax(0, 1fr))`,
-          }}
-        >
-          {bottomItems.slice(0, 5).map((item) => {
+      <nav
+        aria-label="Quick navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 px-2 pb-safe pt-2 backdrop-blur-xl"
+      >
+        <div className="mx-auto flex max-w-md gap-1">
+          {bottomItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.id);
             return (
@@ -108,15 +105,16 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 type="button"
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium transition-colors',
+                  'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current motion-reduce:transition-none',
                   active
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
+                aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
               >
                 <Icon className="h-4 w-4" />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="leading-tight">{item.label}</span>
               </button>
             );
           })}
@@ -129,15 +127,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       className={cn('transition-colors duration-500', 'bg-[#F7FAF6]')}
       sidebar={<ThemedSidebar {...sidebarProps} displayMode="sidebar" />}
       rail={<ThemedSidebar {...sidebarProps} displayMode="rail" />}
-      mobileNavigation={
-        <ThemedSidebar
-          {...sidebarProps}
-          displayMode="drawer"
-          isOpen={sidebarOpen}
-          onOpen={() => setSidebarOpen(true)}
-          onClose={() => setSidebarOpen(false)}
-        />
-      }
+      mobileNavigation={<ThemedSidebar {...sidebarProps} displayMode="drawer" />}
       header={header}
       bottomNavigation={bottomNavigation}
     >

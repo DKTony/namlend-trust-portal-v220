@@ -339,7 +339,7 @@ const UsersList: React.FC<UsersListProps> = ({
 
       {/* Users List */}
       {uniqueUsers.map((user) => (
-        <Card key={user.id} className="hover:shadow-md transition-shadow duration-200">
+        <Card key={user.id}>
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               {/* Selection Checkbox */}

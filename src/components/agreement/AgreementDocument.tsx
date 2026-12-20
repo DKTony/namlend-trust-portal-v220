@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ReceiptText, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatLongDate, formatNad } from '../../../convex/lib/agreement/format';
 import type {
@@ -66,6 +66,13 @@ export function AgreementDocument(props: AgreementDocumentProps) {
 
   const current = pages[page];
   const sectionForPage = [...sections].reverse().find((s) => s.page <= page);
+  // Cost of credit (section C) and the repayment schedule (D) follow each other.
+  const costsPage = sections.find((s) => s.label.startsWith('C.'))?.page;
+  const reviewCosts = () => {
+    if (costsPage === undefined) return;
+    go(costsPage);
+    surface.current?.focus(); // focusing scrolls the pages into view
+  };
 
   /** A merged value, highlighted when missing on a staff draft. */
   const V = ({ k, fallback }: { k: string; fallback?: string }): ReactNode => {
@@ -126,6 +133,19 @@ export function AgreementDocument(props: AgreementDocumentProps) {
             </SelectContent>
           </Select>
         </div>
+        {costsPage !== undefined && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={reviewCosts}
+            aria-pressed={current?.kind === 'transaction'}
+            data-testid="agreement-review-costs"
+          >
+            <ReceiptText className="mr-2 h-4 w-4" aria-hidden />
+            Review costs and schedule
+          </Button>
+        )}
         <div className="flex items-center justify-between gap-1 sm:justify-end">
           <Button
             variant="outline"
@@ -410,67 +430,113 @@ function PageBody({
               The schedule appears once a first repayment date is set. <V k="firstRepaymentDate" />
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[32rem] border-collapse text-[0.92em]">
-                <thead>
-                  <tr className="bg-accent text-left text-accent-foreground">
-                    {[
-                      'Instalment No.',
-                      'Due Date',
-                      'Capital (N$)',
-                      'Interest / Charges (N$)',
-                      'Total Due (N$)',
-                    ].map((h, i) => (
-                      <th
-                        key={h}
-                        scope="col"
-                        className={cn(
-                          'border border-border px-2 py-1.5 font-semibold',
-                          i > 1 && 'text-right'
-                        )}
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.rows.map((r) => (
-                    <tr key={r.installmentNumber}>
-                      <td className="border border-border px-2 py-1.5">{r.installmentNumber}</td>
-                      <td className="border border-border px-2 py-1.5">
-                        {formatLongDate(r.dueDate)}
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
-                        {formatNad(r.principalDue)}
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
-                        {formatNad(r.interestDue)}
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+            <>
+              {/* Phones: one card per instalment, the total due first. The table below is
+                unchanged from 640 px and matches the PDF. */}
+              <ol
+                className="space-y-2 sm:hidden"
+                aria-label="Repayment schedule"
+                data-testid="schedule-cards"
+              >
+                {page.rows.map((r) => (
+                  <li key={r.installmentNumber} className="rounded-md border border-border p-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-semibold">Instalment {r.installmentNumber}</span>
+                      <span className="text-muted-foreground">Due {formatLongDate(r.dueDate)}</span>
+                    </div>
+                    <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+                      <dt className="font-semibold">Total due</dt>
+                      <dd className="text-right font-semibold tabular-nums">
                         {formatNad(r.totalDue)}
-                      </td>
-                    </tr>
-                  ))}
-                  {page.last && (
-                    <tr className="bg-muted font-semibold">
-                      <td className="border border-border px-2 py-1.5" colSpan={2}>
-                        Total
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
-                        {formatNad(props.totals.creditAmount)}
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
-                        {formatNad(props.totals.totalCostOfCredit)}
-                      </td>
-                      <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                      </dd>
+                      <dt className="text-muted-foreground">Capital</dt>
+                      <dd className="text-right tabular-nums">{formatNad(r.principalDue)}</dd>
+                      <dt className="text-muted-foreground">Interest / charges</dt>
+                      <dd className="text-right tabular-nums">{formatNad(r.interestDue)}</dd>
+                    </dl>
+                  </li>
+                ))}
+                {page.last && (
+                  <li className="rounded-md bg-muted p-3">
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+                      <dt className="font-semibold">Total repayable</dt>
+                      <dd className="text-right font-semibold tabular-nums">
                         {formatNad(props.totals.totalAmountRepayable)}
-                      </td>
+                      </dd>
+                      <dt className="text-muted-foreground">Capital</dt>
+                      <dd className="text-right tabular-nums">
+                        {formatNad(props.totals.creditAmount)}
+                      </dd>
+                      <dt className="text-muted-foreground">Cost of credit</dt>
+                      <dd className="text-right tabular-nums">
+                        {formatNad(props.totals.totalCostOfCredit)}
+                      </dd>
+                    </dl>
+                  </li>
+                )}
+              </ol>
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[32rem] border-collapse text-[0.92em]">
+                  <thead>
+                    <tr className="bg-accent text-left text-accent-foreground">
+                      {[
+                        'Instalment No.',
+                        'Due Date',
+                        'Capital (N$)',
+                        'Interest / Charges (N$)',
+                        'Total Due (N$)',
+                      ].map((h, i) => (
+                        <th
+                          key={h}
+                          scope="col"
+                          className={cn(
+                            'border border-border px-2 py-1.5 font-semibold',
+                            i > 1 && 'text-right'
+                          )}
+                        >
+                          {h}
+                        </th>
+                      ))}
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {page.rows.map((r) => (
+                      <tr key={r.installmentNumber}>
+                        <td className="border border-border px-2 py-1.5">{r.installmentNumber}</td>
+                        <td className="border border-border px-2 py-1.5">
+                          {formatLongDate(r.dueDate)}
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(r.principalDue)}
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(r.interestDue)}
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(r.totalDue)}
+                        </td>
+                      </tr>
+                    ))}
+                    {page.last && (
+                      <tr className="bg-muted font-semibold">
+                        <td className="border border-border px-2 py-1.5" colSpan={2}>
+                          Total
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(props.totals.creditAmount)}
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(props.totals.totalCostOfCredit)}
+                        </td>
+                        <td className="border border-border px-2 py-1.5 text-right tabular-nums">
+                          {formatNad(props.totals.totalAmountRepayable)}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </>
       );

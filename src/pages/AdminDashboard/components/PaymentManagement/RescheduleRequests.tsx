@@ -136,7 +136,7 @@ const RescheduleRequests: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {requests.map((req) => (
-            <ThemedCard key={String(req._id)} className="hover:shadow-md transition-shadow">
+            <ThemedCard key={String(req._id)}>
               <div className="space-y-3">
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-2">

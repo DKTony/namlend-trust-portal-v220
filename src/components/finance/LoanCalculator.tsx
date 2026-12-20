@@ -2,20 +2,27 @@ import LandingButton from '@/components/landing/LandingButton';
 import LandingCard from '@/components/landing/LandingCard';
 import { Slider } from '@/components/ui/slider';
 import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
+import { LOAN_AMOUNT_MAX, LOAN_AMOUNT_MIN } from '@/pages/LoanApplication/loanLimits';
+import { formatNAD } from '@/utils/currency';
 import { ArrowRight, Calculator, Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+/** The terms the application offers (LoanDetailsStep), shown as explicit choices. */
+const TERMS = [1, 3, 5] as const;
+const termLabel = (months: number) => `${months} month${months === 1 ? '' : 's'}`;
 
 const LoanCalculator = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loanAmount, setLoanAmount] = useState([5000]);
-  const [loanTerm, setLoanTerm] = useState([3]);
+  const [loanTerm, setLoanTerm] = useState<number>(3);
   const interestRate = 28;
 
   const estimate = useMemo(() => {
     const principal = loanAmount[0];
-    const months = loanTerm[0];
+    const months = loanTerm;
     const monthlyRate = interestRate / 100 / 12;
     const monthly =
       (principal * (monthlyRate * (1 + monthlyRate) ** months)) / ((1 + monthlyRate) ** months - 1);
@@ -23,7 +30,9 @@ const LoanCalculator = () => {
     return { monthly, total, interest: total - principal };
   }, [loanAmount, loanTerm]);
 
-  const apply = () => navigate(user ? '/loan-application' : '/auth');
+  // Signed-out visitors return to the application after signing in. No figures travel in
+  // the URL; the application starts from its own defaults.
+  const apply = () => navigate(user ? '/loan-application' : '/auth?next=/loan-application');
 
   return (
     <section id="loans" className="relative scroll-mt-24 py-20 md:py-28">
@@ -48,49 +57,61 @@ const LoanCalculator = () => {
 
             <div className="space-y-8">
               <div>
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
                   <span className="text-sm font-medium text-[#274F35]">Loan amount</span>
-                  <strong className="text-xl text-[#3F713E]">
-                    N$ {loanAmount[0].toLocaleString()}
+                  <strong className="text-xl tabular-nums text-[#3F713E]">
+                    {formatNAD(loanAmount[0])}
                   </strong>
                 </div>
                 <Slider
                   value={loanAmount}
                   onValueChange={setLoanAmount}
-                  max={50000}
-                  min={1000}
+                  max={LOAN_AMOUNT_MAX}
+                  min={LOAN_AMOUNT_MIN}
                   step={500}
+                  thumbLabel="Loan amount"
+                  thumbValueText={formatNAD(loanAmount[0])}
                 />
-                <div className="mt-3 flex justify-between text-xs text-[#274F35]/50">
-                  <span>N$ 1,000</span>
-                  <span>N$ 50,000</span>
+                <div
+                  className="mt-3 flex justify-between text-xs text-muted-foreground"
+                  aria-hidden
+                >
+                  <span>{formatNAD(LOAN_AMOUNT_MIN)}</span>
+                  <span>{formatNAD(LOAN_AMOUNT_MAX)}</span>
                 </div>
               </div>
               <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-sm font-medium text-[#274F35]">Loan term</span>
-                  <strong className="text-xl text-[#3F713E]">
-                    {loanTerm[0]} month{loanTerm[0] === 1 ? '' : 's'}
-                  </strong>
-                </div>
-                <Slider
-                  value={loanTerm}
-                  onValueChange={(value) => {
-                    const values = [1, 3, 5];
-                    setLoanTerm([
-                      values.reduce((a, b) =>
-                        Math.abs(b - value[0]) < Math.abs(a - value[0]) ? b : a
-                      ),
-                    ]);
-                  }}
-                  max={5}
-                  min={1}
-                  step={1}
-                />
-                <div className="mt-3 flex justify-between text-xs text-[#274F35]/50">
-                  <span>1 month</span>
-                  <span>3 months</span>
-                  <span>5 months</span>
+                <p id="calculator-term-label" className="mb-4 text-sm font-medium text-[#274F35]">
+                  Loan term
+                </p>
+                {/* Native radios sharing a name: arrow keys move between the terms. */}
+                <div
+                  role="radiogroup"
+                  aria-labelledby="calculator-term-label"
+                  className="grid grid-cols-3 gap-2"
+                >
+                  {TERMS.map((months) => (
+                    <label key={months} className="relative">
+                      <input
+                        type="radio"
+                        name="calculator-term"
+                        value={months}
+                        checked={loanTerm === months}
+                        onChange={() => setLoanTerm(months)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        className={cn(
+                          'flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 text-sm font-semibold transition-colors',
+                          'border-input bg-white text-[#274F35] hover:bg-[#EEF5EB]',
+                          'peer-checked:border-[#274F35] peer-checked:bg-[#274F35] peer-checked:text-white',
+                          'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2'
+                        )}
+                      >
+                        {termLabel(months)}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               </div>
               <div className="rounded-2xl border border-[#DCE8D8] bg-[#EEF5EB] p-4">
@@ -112,22 +133,25 @@ const LoanCalculator = () => {
               <span className="rounded bg-white/10 px-2 py-1 text-xs">Indicative</span>
             </div>
             <dl className="space-y-6">
-              <div className="flex items-end justify-between">
+              <div className="flex flex-wrap items-end justify-between gap-x-3">
                 <dt className="text-sm text-white/65">Monthly payment</dt>
-                <dd className="font-mono text-2xl font-bold sm:text-3xl">
-                  N$ {estimate.monthly.toFixed(2)}
+                <dd
+                  className="text-2xl font-bold tabular-nums sm:text-3xl"
+                  data-testid="calculator-monthly"
+                >
+                  {formatNAD(estimate.monthly)}
                 </dd>
               </div>
-              <div className="flex items-end justify-between">
+              <div className="flex flex-wrap items-end justify-between gap-x-3">
                 <dt className="text-sm text-white/65">Total amount</dt>
-                <dd className="font-mono text-2xl font-bold text-white/90">
-                  N$ {estimate.total.toFixed(2)}
+                <dd className="text-2xl font-bold tabular-nums text-white/90">
+                  {formatNAD(estimate.total)}
                 </dd>
               </div>
-              <div className="flex items-end justify-between border-b border-dashed border-white/25 pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-x-3 border-b border-dashed border-white/25 pb-6">
                 <dt className="text-sm text-white/65">Total interest</dt>
-                <dd className="font-mono text-2xl font-bold text-[#DCE8D8]">
-                  N$ {estimate.interest.toFixed(2)}
+                <dd className="text-2xl font-bold tabular-nums text-[#DCE8D8]">
+                  {formatNAD(estimate.interest)}
                 </dd>
               </div>
             </dl>
@@ -135,8 +159,8 @@ const LoanCalculator = () => {
               <LandingButton variant="primary" fullWidth onClick={apply}>
                 Apply now <ArrowRight className="h-5 w-5" />
               </LandingButton>
-              <p className="mt-4 text-center text-xs text-white/55">
-                Estimate only. Approval follows KYC and credit review.
+              <p className="mt-4 text-center text-xs text-primary-foreground">
+                This is an estimate. A loan officer reviews your application after KYC.
               </p>
             </div>
           </div>

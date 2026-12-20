@@ -100,10 +100,7 @@ const ClientPortfolioOverview: React.FC = () => {
         return (
           <ThemedCard
             key={index}
-            className={cn(
-              'hover:shadow-lg transition-all duration-200',
-              card.urgent && 'ring-2 ring-orange-200  shadow-md'
-            )}
+            className={cn(card.urgent && 'ring-2 ring-orange-200  shadow-md')}
           >
             <div className="flex flex-row items-center justify-between space-y-0 pb-2 mb-2">
               <h3

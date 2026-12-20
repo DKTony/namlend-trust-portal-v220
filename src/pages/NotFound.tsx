@@ -1,37 +1,28 @@
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
-import { cn } from '@/lib/utils';
-import { AlertCircle, Home } from 'lucide-react';
-import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Home, SearchX } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
+/** A plain recovery message: what happened and one way back. */
 const NotFound = () => {
-  const location = useLocation();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    console.error('404 Error: User attempted to access non-existent route:', location.pathname);
-  }, [location.pathname]);
-
   return (
-    <div className={cn('min-h-screen flex items-center justify-center p-4', 'bg-[#F7FAF6]')}>
-      <ThemedCard className="max-w-md w-full text-center p-8">
-        <div className="flex justify-center mb-6">
-          <div className="h-24 w-24 rounded-full bg-red-100  flex items-center justify-center">
-            <AlertCircle className="h-12 w-12 text-red-600 " />
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <ThemedCard className="w-full max-w-md p-8 text-center">
+        <div className="mb-6 flex justify-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <SearchX className="h-6 w-6 text-muted-foreground" aria-hidden />
           </div>
         </div>
-
-        <h1 className={cn('text-4xl font-bold mb-2', 'font-sans text-[#274F35]')}>404</h1>
-        <h2 className="text-xl font-semibold mb-4 text-muted-foreground">Page Not Found</h2>
-
-        <p className="text-muted-foreground mb-8">
-          Oops! The page you are looking for doesn't exist or has been moved.
+        <h1 className="mb-2 text-2xl font-bold text-foreground">Page not found</h1>
+        <p className="mb-8 text-muted-foreground">
+          The address may be mistyped, or the page may have moved. Nothing in your account has
+          changed.
         </p>
-
         <ThemedButton onClick={() => navigate('/')} className="w-full gap-2">
-          <Home className="h-4 w-4" />
-          Return to Home
+          <Home className="h-4 w-4" aria-hidden />
+          Go to home page
         </ThemedButton>
       </ThemedCard>
     </div>

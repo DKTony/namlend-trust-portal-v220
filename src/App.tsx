@@ -1,3 +1,4 @@
+import { PageLoading } from '@/components/shared/PageLoading';
 import ErrorBoundary from '@/components/system/ErrorBoundary';
 import { EntitledRoute } from '@/components/system/EntitledRoute';
 import { ProtectedRoute } from '@/components/system/ProtectedRoute';
@@ -88,16 +89,7 @@ const App = () => (
                 <Sonner />
                 <Router>
                   <AuthEventBridge />
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-screen bg-background">
-                        <div className="flex flex-col items-center gap-3">
-                          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                          <p className="text-sm text-muted-foreground">Loading...</p>
-                        </div>
-                      </div>
-                    }
-                  >
+                  <Suspense fallback={<PageLoading fullScreen label="Loading page…" />}>
                     <Routes>
                       <Route path="/" element={<Index />} />
                       <Route path="/auth" element={<Auth />} />

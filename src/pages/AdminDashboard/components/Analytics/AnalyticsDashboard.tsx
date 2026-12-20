@@ -25,7 +25,7 @@ import RiskAnalysis from './RiskAnalysis';
 const ANALYTICS_TABS = ['portfolio', 'performance', 'risk', 'reports', 'compliance'];
 
 const AnalyticsDashboard: React.FC = () => {
-  // Deep-linkable tab (e.g. the admin header Reports button → ?tab=reports)
+  // Deep-linkable tab, e.g. ?tab=reports
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(

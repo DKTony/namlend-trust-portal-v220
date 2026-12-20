@@ -42,9 +42,10 @@ export default function FinancialInfoStep({
           onValueChange={(value) => onFormChange('employment_status', value)}
         >
           <SelectTrigger
+            id="employment"
             data-testid="employment-select"
             className={cn(
-              'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
+              'rounded-xl border border-input bg-white text-[#274F35] placeholder:text-muted-foreground focus:border-[#3F713E] focus:ring-[#3F713E]/20',
               'font-sans text-[#274F35]'
             )}
           >
@@ -86,8 +87,15 @@ export default function FinancialInfoStep({
           </div>
         ) : (
           <div className="space-y-2">
-            <Label>{t('financialStep.monthlyIncome')}</Label>
-            <div className="flex items-center gap-2 p-3 bg-muted rounded-md border border-input">
+            {/* Read-only: income already on file. Styled as information, not as a field. */}
+            <p id="income-on-file" className="text-sm font-medium leading-none">
+              {t('financialStep.monthlyIncome')}
+            </p>
+            <div
+              aria-labelledby="income-on-file"
+              role="group"
+              className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted p-3"
+            >
               <span className="font-medium text-foreground">
                 {formatNAD(userProfile.monthly_income)}
               </span>

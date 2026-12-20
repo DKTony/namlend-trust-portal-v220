@@ -1,9 +1,11 @@
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { ContactLinks } from '@/components/shared/PolicyContact';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedInput } from '@/components/ui/ThemedInput';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { resolvePostLoginRoute } from '@/lib/routing';
+import { DEFAULT_BRANDING } from '@/types/branding';
 import { cn } from '@/lib/utils';
 import { ArrowRight, FileText, Loader2, Lock, Mail, Phone, ShieldCheck, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -24,7 +26,6 @@ export default function Auth() {
     signIn,
     signUp,
     loading,
-    resetPassword,
     updatePassword,
     authReady,
     isLoanOfficer,
@@ -39,6 +40,26 @@ export default function Auth() {
   );
   const [isPasswordReset, setIsPasswordReset] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Client-side validation is shown beside the field it concerns (keyed by input id) rather
+  // than in a toast that disappears. `errorFocus` changes only on a failed submit, so
+  // correcting one field never pulls focus away while the person is typing.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [errorFocus, setErrorFocus] = useState(0);
+  const reportErrors = (errors: Record<string, string>) => {
+    setFieldErrors(errors);
+    setErrorFocus((n) => n + 1);
+  };
+  const clearFieldError = (e: React.FormEvent<HTMLFormElement>) => {
+    const id = (e.target as HTMLElement).id;
+    if (fieldErrors[id]) setFieldErrors(({ [id]: _cleared, ...rest }) => rest);
+  };
+  const errorProps = (id: string) =>
+    fieldErrors[id] ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` } : {};
+  useEffect(() => {
+    if (errorFocus === 0) return;
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errorFocus]);
 
   // Form States
   const [email, setEmail] = useState('');
@@ -58,7 +79,6 @@ export default function Auth() {
   // Password Reset State
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
 
   // Password reset wins over mode=signup/login from the landing CTAs.
   useEffect(() => {
@@ -77,6 +97,7 @@ export default function Auth() {
 
   const switchAuthMode = (mode: AuthMode) => {
     setAuthMode(mode);
+    setFieldErrors({});
     if (mode === 'forgot_password') return;
     setSearchParams(
       (prev) => {
@@ -106,6 +127,11 @@ export default function Auth() {
   // only way to notice. Success returns also carry `oauth=return`, so wait out the
   // code exchange: only conclude failure once auth has settled and no session emerged.
   const oauthFailureChecked = useRef(false);
+  const recoveryHeading = useRef<HTMLHeadingElement>(null);
+  // Moving to recovery replaces the form under the pointer; take focus to its heading.
+  useEffect(() => {
+    if (authMode === 'forgot_password') recoveryHeading.current?.focus();
+  }, [authMode]);
   useEffect(() => {
     if (searchParams.get('oauth') !== 'return' || oauthFailureChecked.current) return;
     if (loading) return; // ConvexAuthProvider still exchanging the code
@@ -137,11 +163,7 @@ export default function Auth() {
     try {
       const emailValidation = emailSchema.safeParse(email.trim());
       if (!emailValidation.success) {
-        toast({
-          title: 'Invalid Email',
-          description: emailValidation.error.issues[0].message,
-          variant: 'destructive',
-        });
+        reportErrors({ 'login-email': emailValidation.error.issues[0].message });
         setIsLoading(false);
         return;
       }
@@ -176,40 +198,24 @@ export default function Auth() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (signupData.password !== signupData.confirmPassword) {
-      toast({
-        title: 'Password Mismatch',
-        description: 'Passwords do not match.',
-        variant: 'destructive',
-      });
+    // All client-side checks at once, so every problem is visible after one submit.
+    const emailCheck = emailSchema.safeParse(signupData.email.trim());
+    const errors: Record<string, string> = {};
+    if (!emailCheck.success) errors['signup-email'] = emailCheck.error.issues[0].message;
+    // Convex Auth's default password policy requires 8+ characters. Check it here so
+    // the user gets a clear message instead of a raw server "Invalid password".
+    if (signupData.password.length < 8) {
+      errors['signup-password'] = 'Use at least 8 characters.';
+    } else if (signupData.password !== signupData.confirmPassword) {
+      errors['signup-confirm-password'] = 'Passwords do not match.';
+    }
+    if (!emailCheck.success || Object.keys(errors).length > 0) {
+      reportErrors(errors);
       return;
     }
 
     setIsLoading(true);
     try {
-      const emailCheck = emailSchema.safeParse(signupData.email.trim());
-      if (!emailCheck.success) {
-        toast({
-          title: 'Invalid Email',
-          description: emailCheck.error.issues[0].message,
-          variant: 'destructive',
-        });
-        setIsLoading(false);
-        return;
-      }
-
-      // Convex Auth's default password policy requires 8+ characters. Check it here so
-      // the user gets a clear message instead of a raw server "Invalid password".
-      if (signupData.password.length < 8) {
-        toast({
-          title: 'Password Too Short',
-          description: 'Please use at least 8 characters.',
-          variant: 'destructive',
-        });
-        setIsLoading(false);
-        return;
-      }
-
       const normalizedSignupEmail = emailCheck.data.toLowerCase();
       const { error } = await signUp(normalizedSignupEmail, signupData.password, {
         full_name: `${signupData.firstName} ${signupData.lastName}`.trim(),
@@ -236,55 +242,14 @@ export default function Auth() {
     }
   };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    try {
-      const emailValidation = emailSchema.safeParse(forgotPasswordEmail.trim());
-      if (!emailValidation.success) {
-        toast({
-          title: 'Invalid Email',
-          description: emailValidation.error.issues[0].message,
-          variant: 'destructive',
-        });
-        setIsLoading(false);
-        return;
-      }
-
-      const { error } = await resetPassword(forgotPasswordEmail.trim().toLowerCase());
-      if (error) {
-        toast({ title: 'Reset Failed', description: error.message, variant: 'destructive' });
-      } else {
-        toast({ title: 'Email Sent', description: 'Check your email for reset instructions.' });
-        switchAuthMode('login');
-      }
-    } catch (error) {
-      toast({
-        title: 'Reset Error',
-        description: 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      toast({
-        title: 'Password Mismatch',
-        description: 'Passwords do not match.',
-        variant: 'destructive',
-      });
+    if (newPassword.length < 8) {
+      reportErrors({ 'reset-new-password': 'Use at least 8 characters.' });
       return;
     }
-    if (newPassword.length < 8) {
-      toast({
-        title: 'Password Too Short',
-        description: 'Please use at least 8 characters.',
-        variant: 'destructive',
-      });
+    if (newPassword !== confirmPassword) {
+      reportErrors({ 'reset-confirm-password': 'Passwords do not match.' });
       return;
     }
 
@@ -313,7 +278,10 @@ export default function Auth() {
   if (loading) {
     return (
       <div className={cn('min-h-screen flex items-center justify-center', 'bg-[#F7FAF6]')}>
-        <Loader2 className={cn('h-8 w-8 animate-spin', 'font-sans text-[#274F35]')} />
+        <Loader2
+          className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-[#274F35]')}
+          aria-label="Loading"
+        />
       </div>
     );
   }
@@ -369,8 +337,8 @@ export default function Auth() {
           </div>
 
           <div className="relative z-10 flex w-fit items-center gap-3 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white/80 backdrop-blur-sm">
-            <ShieldCheck size={18} className="text-[#BBD0AC]" />
-            <span>Bank-Grade Security Encryption</span>
+            <ShieldCheck size={18} className="text-[#BBD0AC]" aria-hidden />
+            <span>Identity verified and credit reviewed before any loan</span>
           </div>
         </div>
 
@@ -416,10 +384,19 @@ export default function Auth() {
                 </>
               ) : (
                 <>
-                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-[#274F35]')}>
-                    Forgot Password?
+                  <h3
+                    ref={recoveryHeading}
+                    tabIndex={-1}
+                    className={cn(
+                      'text-2xl font-bold mb-2 focus:outline-none',
+                      'font-sans text-[#274F35]'
+                    )}
+                  >
+                    Get back into your account
                   </h3>
-                  <p className="text-muted-foreground">We'll send you a reset link.</p>
+                  <p className="text-muted-foreground">
+                    Online password reset is not available yet.
+                  </p>
                 </>
               )}
             </div>
@@ -427,14 +404,24 @@ export default function Auth() {
             {/* Forms */}
             {isPasswordReset ? (
               // PASSWORD RESET FORM
-              <form onSubmit={handlePasswordReset} className="space-y-5">
+              <form
+                onSubmit={handlePasswordReset}
+                className="space-y-5"
+                onChange={clearFieldError}
+                noValidate
+              >
                 <div className="space-y-2">
-                  <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                    New Password
+                  <label
+                    htmlFor="reset-new-password"
+                    className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                  >
+                    New password
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-3 text-muted-foreground z-10" size={20} />
                     <ThemedInput
+                      id="reset-new-password"
+                      {...errorProps('reset-new-password')}
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -443,15 +430,21 @@ export default function Auth() {
                       required
                     />
                   </div>
+                  <FieldError id="reset-new-password" errors={fieldErrors} />
                 </div>
 
                 <div className="space-y-2">
-                  <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                    Confirm Password
+                  <label
+                    htmlFor="reset-confirm-password"
+                    className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                  >
+                    Confirm password
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-3 text-muted-foreground z-10" size={20} />
                     <ThemedInput
+                      id="reset-confirm-password"
+                      {...errorProps('reset-confirm-password')}
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -460,10 +453,11 @@ export default function Auth() {
                       required
                     />
                   </div>
+                  <FieldError id="reset-confirm-password" errors={fieldErrors} />
                 </div>
 
                 <ThemedButton type="submit" disabled={isLoading} className="w-full mt-4">
-                  {isLoading ? <Loader2 className="animate-spin" /> : 'Update Password'}
+                  {isLoading ? <Busy text="Updating password…" /> : 'Update password'}
                 </ThemedButton>
               </form>
             ) : authMode === 'login' ? (
@@ -472,11 +466,16 @@ export default function Auth() {
                 <GoogleSignInButton next={nextParam} className="mb-5" />
                 <form
                   onSubmit={handleLogin}
+                  onChange={clearFieldError}
+                  noValidate
                   className="space-y-5"
                   data-e2e-convex-url={import.meta.env.VITE_CONVEX_URL ?? ''}
                 >
                   <div className="space-y-2">
-                    <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
+                    <label
+                      htmlFor="login-email"
+                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    >
                       Email
                     </label>
                     <div className="relative">
@@ -485,6 +484,8 @@ export default function Auth() {
                         size={20}
                       />
                       <ThemedInput
+                        id="login-email"
+                        {...errorProps('login-email')}
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -494,16 +495,20 @@ export default function Auth() {
                         data-testid="email-input"
                       />
                     </div>
+                    <FieldError id="login-email" errors={fieldErrors} />
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
+                      <label
+                        htmlFor="login-password"
+                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      >
                         Password
                       </label>
                       <button
                         type="button"
-                        onClick={() => setAuthMode('forgot_password')}
+                        onClick={() => switchAuthMode('forgot_password')}
                         className="text-xs text-primary hover:text-primary/80 font-medium"
                       >
                         Forgot password?
@@ -515,6 +520,8 @@ export default function Auth() {
                         size={20}
                       />
                       <ThemedInput
+                        id="login-password"
+                        {...errorProps('login-password')}
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -524,6 +531,7 @@ export default function Auth() {
                         data-testid="password-input"
                       />
                     </div>
+                    <FieldError id="login-password" errors={fieldErrors} />
                   </div>
 
                   <ThemedButton
@@ -533,10 +541,10 @@ export default function Auth() {
                     data-testid="login-button"
                   >
                     {isLoading ? (
-                      <Loader2 className="animate-spin" />
+                      <Busy text="Signing in…" />
                     ) : (
                       <>
-                        Sign In <ArrowRight size={20} />
+                        Sign In <ArrowRight size={20} aria-hidden />
                       </>
                     )}
                   </ThemedButton>
@@ -546,11 +554,19 @@ export default function Auth() {
               // SIGNUP FORM
               <>
                 <GoogleSignInButton next={nextParam} className="mb-4" />
-                <form onSubmit={handleSignup} className="space-y-4">
+                <form
+                  onSubmit={handleSignup}
+                  className="space-y-4"
+                  onChange={clearFieldError}
+                  noValidate
+                >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                        First Name
+                      <label
+                        htmlFor="signup-first-name"
+                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      >
+                        First name
                       </label>
                       <div className="relative">
                         <User
@@ -558,6 +574,8 @@ export default function Auth() {
                           size={18}
                         />
                         <ThemedInput
+                          id="signup-first-name"
+                          {...errorProps('signup-first-name')}
                           value={signupData.firstName}
                           onChange={(e) =>
                             setSignupData({ ...signupData, firstName: e.target.value })
@@ -568,10 +586,14 @@ export default function Auth() {
                           data-testid="signup-first-name-input"
                         />
                       </div>
+                      <FieldError id="signup-first-name" errors={fieldErrors} />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                        Last Name
+                      <label
+                        htmlFor="signup-last-name"
+                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      >
+                        Last name
                       </label>
                       <div className="relative">
                         <User
@@ -579,6 +601,8 @@ export default function Auth() {
                           size={18}
                         />
                         <ThemedInput
+                          id="signup-last-name"
+                          {...errorProps('signup-last-name')}
                           value={signupData.lastName}
                           onChange={(e) =>
                             setSignupData({ ...signupData, lastName: e.target.value })
@@ -589,11 +613,15 @@ export default function Auth() {
                           data-testid="signup-last-name-input"
                         />
                       </div>
+                      <FieldError id="signup-last-name" errors={fieldErrors} />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
+                    <label
+                      htmlFor="signup-email"
+                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    >
                       Email
                     </label>
                     <div className="relative">
@@ -602,6 +630,8 @@ export default function Auth() {
                         size={18}
                       />
                       <ThemedInput
+                        id="signup-email"
+                        {...errorProps('signup-email')}
                         type="email"
                         value={signupData.email}
                         onChange={(e) => setSignupData({ ...signupData, email: e.target.value })}
@@ -611,12 +641,16 @@ export default function Auth() {
                         data-testid="signup-email-input"
                       />
                     </div>
+                    <FieldError id="signup-email" errors={fieldErrors} />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                        Phone
+                      <label
+                        htmlFor="signup-phone"
+                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      >
+                        Phone number
                       </label>
                       <div className="relative">
                         <Phone
@@ -624,6 +658,8 @@ export default function Auth() {
                           size={18}
                         />
                         <ThemedInput
+                          id="signup-phone"
+                          {...errorProps('signup-phone')}
                           value={signupData.phone}
                           onChange={(e) => setSignupData({ ...signupData, phone: e.target.value })}
                           className="pl-10"
@@ -632,10 +668,14 @@ export default function Auth() {
                           data-testid="signup-phone-input"
                         />
                       </div>
+                      <FieldError id="signup-phone" errors={fieldErrors} />
                     </div>
                     <div className="space-y-2">
-                      <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                        ID Number
+                      <label
+                        htmlFor="signup-id-number"
+                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      >
+                        ID number
                       </label>
                       <div className="relative">
                         <FileText
@@ -643,6 +683,8 @@ export default function Auth() {
                           size={18}
                         />
                         <ThemedInput
+                          id="signup-id-number"
+                          {...errorProps('signup-id-number')}
                           value={signupData.idNumber}
                           onChange={(e) =>
                             setSignupData({ ...signupData, idNumber: e.target.value })
@@ -653,11 +695,15 @@ export default function Auth() {
                           data-testid="signup-id-number-input"
                         />
                       </div>
+                      <FieldError id="signup-id-number" errors={fieldErrors} />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
+                    <label
+                      htmlFor="signup-password"
+                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    >
                       Password
                     </label>
                     <div className="relative">
@@ -666,6 +712,8 @@ export default function Auth() {
                         size={18}
                       />
                       <ThemedInput
+                        id="signup-password"
+                        {...errorProps('signup-password')}
                         type="password"
                         value={signupData.password}
                         onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
@@ -675,11 +723,15 @@ export default function Auth() {
                         data-testid="signup-password-input"
                       />
                     </div>
+                    <FieldError id="signup-password" errors={fieldErrors} />
                   </div>
 
                   <div className="space-y-2">
-                    <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                      Confirm Password
+                    <label
+                      htmlFor="signup-confirm-password"
+                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    >
+                      Confirm password
                     </label>
                     <div className="relative">
                       <Lock
@@ -687,6 +739,8 @@ export default function Auth() {
                         size={18}
                       />
                       <ThemedInput
+                        id="signup-confirm-password"
+                        {...errorProps('signup-confirm-password')}
                         type="password"
                         value={signupData.confirmPassword}
                         onChange={(e) =>
@@ -698,6 +752,7 @@ export default function Auth() {
                         data-testid="signup-confirm-password-input"
                       />
                     </div>
+                    <FieldError id="signup-confirm-password" errors={fieldErrors} />
                   </div>
 
                   <ThemedButton
@@ -707,49 +762,35 @@ export default function Auth() {
                     data-testid="signup-submit-button"
                   >
                     {isLoading ? (
-                      <Loader2 className="animate-spin" />
+                      <Busy text="Creating account…" />
                     ) : (
                       <>
-                        Create Account <ArrowRight size={20} />
+                        Create Account <ArrowRight size={20} aria-hidden />
                       </>
                     )}
                   </ThemedButton>
                 </form>
               </>
             ) : (
-              // FORGOT PASSWORD FORM
-              <form onSubmit={handleForgotPassword} className="space-y-5">
-                <div className="space-y-2">
-                  <label className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
-                    Email
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-3 text-muted-foreground z-10" size={20} />
-                    <ThemedInput
-                      type="email"
-                      value={forgotPasswordEmail}
-                      onChange={(e) => setForgotPasswordEmail(e.target.value)}
-                      className="pl-12"
-                      placeholder="name@example.com"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <ThemedButton type="submit" disabled={isLoading} className="w-full mt-4">
-                  {isLoading ? <Loader2 className="animate-spin" /> : 'Send Reset Link'}
+              // Password recovery: no reset provider is configured, so the lender's desk restores access.
+              <div className="space-y-5 text-sm leading-relaxed" data-testid="password-recovery">
+                <p className="text-foreground">
+                  Contact {DEFAULT_BRANDING.general.company_name}. After confirming who you are, the
+                  team will help you sign in again.
+                </p>
+                <ContactLinks contact={DEFAULT_BRANDING.general} subject="Password help" />
+                <p className="text-muted-foreground">
+                  We will never ask for your password. Do not send it, or your ID number, by email.
+                </p>
+                <ThemedButton
+                  type="button"
+                  variant="outline"
+                  onClick={() => switchAuthMode('login')}
+                  className="w-full"
+                >
+                  Back to sign in
                 </ThemedButton>
-
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => switchAuthMode('login')}
-                    className="text-sm text-primary hover:text-primary/80 font-medium"
-                  >
-                    Back to Sign In
-                  </button>
-                </div>
-              </form>
+              </div>
             )}
 
             {/* Footer Links */}
@@ -786,5 +827,23 @@ export default function Auth() {
         </div>
       </div>
     </div>
+  );
+}
+
+function Busy({ text }: { text: string }) {
+  return (
+    <>
+      <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden />
+      {text}
+    </>
+  );
+}
+
+function FieldError({ id, errors }: { id: string; errors: Record<string, string> }) {
+  if (!errors[id]) return null;
+  return (
+    <p id={`${id}-error`} className="text-sm text-destructive">
+      {errors[id]}
+    </p>
   );
 }

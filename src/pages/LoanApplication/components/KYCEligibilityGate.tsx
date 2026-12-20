@@ -42,7 +42,11 @@ export default function KYCEligibilityGate({
                   })}
                 </span>
               </div>
-              <Progress value={verificationProgress} className="h-2 bg-muted" />
+              <Progress
+                value={verificationProgress}
+                aria-label={t('kyc.verificationProgress')}
+                className="h-2 bg-muted"
+              />
 
               {eligibility.missing_required_docs &&
                 eligibility.missing_required_docs.length > 0 && (

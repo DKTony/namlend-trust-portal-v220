@@ -348,7 +348,7 @@ const CommunicationCenter: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {communications.map((comm) => (
-            <ThemedCard key={comm.id} className="hover:shadow-md transition-shadow">
+            <ThemedCard key={comm.id}>
               <div className="flex items-start space-x-4">
                 {/* Communication Type Icon */}
                 <div className="flex-shrink-0">

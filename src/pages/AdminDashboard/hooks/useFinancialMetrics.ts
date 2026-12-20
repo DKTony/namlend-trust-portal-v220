@@ -2,10 +2,12 @@ import { api } from '@/integrations/convex/api';
 import { useQuery } from 'convex/react';
 
 interface FinancialMetrics {
-  totalClients: number;
+  /** Undefined until getClientMetrics resolves (shown as loading, never as 0). */
+  totalClients: number | undefined;
   totalDisbursed: number;
   totalRepayments: number;
-  overduePayments: number;
+  /** Undefined until getRiskMetrics resolves. */
+  overduePayments: number | undefined;
   totalLoans: number;
   pendingAmount: number;
   rejectedAmount: number;
@@ -29,10 +31,10 @@ export const useFinancialMetrics = () => {
 
   const metrics: FinancialMetrics | null = portfolio
     ? {
-        totalClients: clientMetrics?.totalClients ?? 0,
+        totalClients: clientMetrics?.totalClients,
         totalDisbursed: portfolio.portfolio?.totalDisbursed ?? 0,
         totalRepayments: portfolio.portfolio?.totalRepaid ?? 0,
-        overduePayments: risk?.overdueAmount ?? 0,
+        overduePayments: risk?.overdueAmount,
         totalLoans: portfolio.loans?.total ?? 0,
         pendingAmount: 0, // not directly tracked
         rejectedAmount: 0,
@@ -54,6 +56,8 @@ export const useFinancialMetrics = () => {
     metrics,
     revenueData,
     loading,
+    /** The monthly series has its own query; until it resolves, the table shows loading, not "no activity". */
+    trendsLoading: trends === undefined,
     error,
     refetch,
   };

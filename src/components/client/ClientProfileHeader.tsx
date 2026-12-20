@@ -62,6 +62,7 @@ export function ClientProfileHeader({
             </div>
             <Progress
               value={completionPercent}
+              aria-label="Profile completion"
               className="h-2 bg-muted"
               indicatorClassName="bg-blue-500"
             />

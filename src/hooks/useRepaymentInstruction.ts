@@ -23,7 +23,7 @@ export function useRepaymentInstruction(uiMethod: string, loanId: string, amount
   const hasAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
   const quote = useQuery(
     api.payments.getPaymentFeeQuote,
-    isIps || !hasAmount ? 'skip' : { method, amount: parsedAmount }
+    !method || isIps || !hasAmount ? 'skip' : { method, amount: parsedAmount }
   );
   const submit = useMutation(api.payments.submitRepayment);
   const attemptKey = useRef<string | null>(null);

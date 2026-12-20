@@ -387,7 +387,7 @@ test.describe('IPP Full Lifecycle', () => {
     const clientRole = await login(clientPage, false);
     expect(clientRole).toBe('client');
     await clientPage.goto(`${baseURL}/loans/${createdLoanId}`);
-    await expect(clientPage.getByTestId('loan-status')).toContainText(/funded|active/i, {
+    await expect(clientPage.getByTestId('loan-status')).toContainText(/funds sent|active/i, {
       timeout: 20_000,
     });
     await clientPage.getByTestId('ips-history-tab').click();
@@ -463,7 +463,8 @@ test.describe('IPP Full Lifecycle', () => {
       await page.waitForTimeout(300);
     }
 
-    // Click the Pay button to open IPS modal
+    // Choose an amount explicitly. The review must preserve it until the borrower edits it.
+    await page.locator('#amount').fill(LOAN_AMOUNT);
     const payButton = page.getByTestId('payment-submit-button');
     await expect(payButton).toBeVisible({ timeout: 10_000 });
     await expect(payButton).toBeEnabled();
@@ -472,6 +473,7 @@ test.describe('IPP Full Lifecycle', () => {
     // IPS Payment Modal should open
     const ipsModal = page.locator('[data-testid="ips-payment-modal"]');
     await expect(ipsModal).toBeVisible({ timeout: 10_000 });
+    await expect(ipsModal.getByTestId('ips-amount-input')).toHaveValue(LOAN_AMOUNT);
 
     // Step 1: Amount — click "Full Balance" to pay the full outstanding amount
     const fullBalanceBtn = page.getByTestId('ips-full-balance-btn');
@@ -490,27 +492,13 @@ test.describe('IPP Full Lifecycle', () => {
     await continueBtn.click();
     await page.waitForTimeout(1000);
 
+    // Repayment needs a registered, confirmed alias; a typed address cannot be used here.
     const savedAlias = page.getByText(VPA_ADDRESS).first();
-    const hasSavedAlias = await savedAlias.isVisible({ timeout: 5_000 }).catch(() => false);
-
-    if (hasSavedAlias) {
-      await savedAlias.click();
-      await page.waitForTimeout(500);
-    } else {
-      // Fallback to manual entry if the saved alias does not render for this user.
-      const newVpaOption = page.getByText('Use a different address');
-      await expect(newVpaOption).toBeVisible({ timeout: 5_000 });
-      await newVpaOption.click();
-
-      const vpaInput = page.getByTestId('vpa-input');
-      await expect(vpaInput).toBeVisible({ timeout: 5_000 });
-      await vpaInput.fill(VPA_ADDRESS);
-
-      const verifyBtn = page.getByTestId('vpa-verify-button');
-      await expect(verifyBtn).toBeVisible();
-      await verifyBtn.click();
-      await page.waitForTimeout(2000);
-    }
+    await expect(savedAlias, `saved alias ${VPA_ADDRESS} should be offered`).toBeVisible({
+      timeout: 15_000,
+    });
+    await savedAlias.click();
+    await page.waitForTimeout(500);
 
     // Continue to confirmation
     const continueBtn2 = page.getByTestId('ips-continue-btn');
@@ -520,19 +508,22 @@ test.describe('IPP Full Lifecycle', () => {
 
     // Step 3: Confirmation — verify details
     await expect(page.getByText(VPA_ADDRESS)).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText(/collections@namlend/i)).toBeVisible({ timeout: 5_000 });
+    await expect(ipsModal.getByTestId('ips-review-recipient')).toContainText(/before request/i);
+    await expect(ipsModal.getByTestId('lender-verification')).toBeVisible();
 
-    // Click "Pay Now"
+    // Send the reviewed IPS request
     const payNowBtn = page.getByTestId('ips-pay-now-btn');
     await expect(payNowBtn).toBeVisible({ timeout: 5_000 });
     await payNowBtn.click();
 
-    // Wait for processing
-    await expect(page.getByText(/Processing Payment/i)).toBeVisible({ timeout: 5_000 });
-
-    await expect(page.getByText(/Processing Payment/i)).toBeVisible({ timeout: 5_000 });
-    await expect(ipsModal).toBeHidden({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    // An accepted request stays visible while the IPS result is pending.
+    await expect(ipsModal.getByTestId('ips-result-title')).toHaveText(
+      /^(Payment requested|Payment confirmed)$/,
+      { timeout: 30_000 }
+    );
+    await expect(ipsModal.getByTestId('ips-reference')).toHaveText(/\S/);
+    await ipsModal.getByTestId('ips-done-btn').click();
+    await expect(ipsModal).toBeHidden();
 
     console.log(`Phase 4: IPS payment initiated, current URL: ${page.url()}`);
     expect(page.url()).toMatch(/\/(dashboard|payment)/);

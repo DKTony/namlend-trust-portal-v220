@@ -35,6 +35,13 @@ interface ThemedBadgeProps extends Omit<BadgeProps, 'variant'> {
   variant?: 'default' | 'outline' | 'secondary' | 'destructive';
 }
 
+const VARIANT_CLASSES: Record<NonNullable<ThemedBadgeProps['variant']>, string> = {
+  default: 'border-primary/30 bg-primary/10 text-foreground',
+  secondary: 'border-transparent bg-muted text-foreground',
+  outline: 'border-border bg-transparent text-foreground',
+  destructive: 'border-transparent bg-destructive text-destructive-foreground',
+};
+
 export const ThemedBadge: React.FC<ThemedBadgeProps> = ({
   className,
   variant = 'default',
@@ -44,9 +51,8 @@ export const ThemedBadge: React.FC<ThemedBadgeProps> = ({
   return (
     <div
       className={cn(
-        'inline-flex items-center px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-        'rounded-full border border-[#B9CCB3] bg-[#EEF5EB] text-[#274F35]',
-        'rounded-full',
+        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+        VARIANT_CLASSES[variant],
         className
       )}
       {...props}

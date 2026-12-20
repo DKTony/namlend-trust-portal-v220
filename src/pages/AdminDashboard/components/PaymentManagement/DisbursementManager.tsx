@@ -194,7 +194,7 @@ const DisbursementManager: React.FC<Props> = ({ status = 'all', searchTerm = '' 
       {/* Disbursements List */}
       <div className="space-y-4">
         {disbursements?.map((disbursement) => (
-          <Card key={disbursement.id} className="hover:shadow-md transition-shadow duration-200">
+          <Card key={disbursement.id}>
             <CardContent className="p-4 sm:p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 {/* Disbursement Icon */}

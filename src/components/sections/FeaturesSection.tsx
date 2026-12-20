@@ -50,9 +50,9 @@ const FeaturesSection = () => (
         {features.map((feature) => {
           const Icon = feature.icon;
           return (
-            <LandingCard key={feature.title} hoverEffect className="p-6 md:p-8">
-              <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#DCE8D8] bg-[#EEF5EB]">
-                <Icon className="h-7 w-7 text-[#3F713E]" />
+            <LandingCard key={feature.title} className="p-6 md:p-8">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[#EEF5EB]">
+                <Icon className="h-5 w-5 text-[#3F713E]" aria-hidden />
               </div>
               <h3 className="mb-3 text-xl font-bold text-[#274F35]">{feature.title}</h3>
               <p className="leading-relaxed text-[#274F35]/70">{feature.description}</p>

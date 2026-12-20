@@ -64,7 +64,7 @@ const KPIMetrics: React.FC<KPIMetricsProps> = ({ kpiData, loading = false }) => 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {kpiData.map((kpi, index) => (
-        <ThemedCard key={index} className="hover:shadow-lg transition-shadow duration-200">
+        <ThemedCard key={index}>
           <div className="pb-2">
             <h3 className="text-sm font-medium text-muted-foreground">{kpi.title}</h3>
           </div>

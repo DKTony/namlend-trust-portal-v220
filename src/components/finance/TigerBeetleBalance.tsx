@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ThemedCard } from '@/components/ui/ThemedCard';
@@ -55,7 +56,7 @@ export function TigerBeetleBalance({
   }
 
   return (
-    <ThemedCard className={className}>
+    <ThemedCard className={cn('p-0', className)}>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium flex items-center gap-2">

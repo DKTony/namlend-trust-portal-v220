@@ -85,7 +85,12 @@ export function CreditScoreSummary({
           </Badge>
         )}
       </div>
-      <Progress value={scorePercent} className="h-2" />
+      <Progress
+        value={scorePercent}
+        aria-label="Credit score on the 300 to 850 scale"
+        aria-valuetext={`${creditScore} of 850`}
+        className="h-2"
+      />
       <div className="flex justify-between text-xs text-zinc-500">
         <span>300</span>
         <span>850</span>

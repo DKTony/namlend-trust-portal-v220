@@ -16,7 +16,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { buildAuthRedirect, getLandingRoute } from '@/lib/routing';
 import { cn } from '@/lib/utils';
-import { AlertCircle, BarChart3, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import React, { useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
@@ -27,7 +27,6 @@ const AdminLayout: React.FC = () => {
   const location = useLocation();
   // Tenant entitlements drive backoffice nav filtering — inert until the owner enforces.
   const { enforced, hasFeature } = useEntitlements();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   if (!user) {
@@ -36,11 +35,11 @@ const AdminLayout: React.FC = () => {
 
   if (!isAdmin && !isLoanOfficer) {
     return (
-      <div className={cn('flex items-center justify-center min-h-screen', 'bg-[#F7FAF6]')}>
+      <div className={cn('flex items-center justify-center min-h-screen', 'bg-background')}>
         <ThemedCard className="w-96">
           <div className="flex items-center mb-4">
             <AlertCircle className="h-5 w-5 mr-2 text-red-500" />
-            <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>Access Denied</h3>
+            <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>Access Denied</h3>
           </div>
           <p className="text-muted-foreground mb-4">
             You don't have permission to access the admin dashboard.
@@ -71,14 +70,14 @@ const AdminLayout: React.FC = () => {
     <header
       className={cn(
         'border-b px-4 py-3 sm:px-5 flex min-h-16 items-center justify-between gap-3 backdrop-blur-md sticky top-0 z-20',
-        layout.isCompact && 'pl-14',
+        layout.isCompact && 'pl-16',
         'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
         'rounded-none border-x-0 border-t-0'
       )}
     >
       <div className="min-w-0">
         <h1
-          className={cn('truncate text-base font-semibold sm:text-xl', 'font-sans text-[#274F35]')}
+          className={cn('truncate text-base font-semibold sm:text-xl', 'font-sans text-foreground')}
         >
           Admin Dashboard
         </h1>
@@ -93,15 +92,6 @@ const AdminLayout: React.FC = () => {
           <RefreshCw className={cn('h-3.5 w-3.5', !layout.isCompact && 'mr-2')} />
           {!layout.isCompact && 'Refresh'}
         </ThemedButton>
-        <ThemedButton
-          variant="secondary"
-          className="hidden h-9 px-3 text-xs sm:inline-flex"
-          aria-label="Reports"
-          onClick={() => navigate('/admin/analytics?tab=reports')}
-        >
-          <BarChart3 className="mr-2 h-3.5 w-3.5" />
-          Reports
-        </ThemedButton>
         <NotificationBell />
       </div>
     </header>
@@ -109,18 +99,10 @@ const AdminLayout: React.FC = () => {
 
   return (
     <AdaptiveShell
-      className={cn('transition-colors duration-500', 'bg-[#F7FAF6]')}
+      className={cn('transition-colors duration-500', 'bg-background')}
       sidebar={<GroupedSidebar {...sidebarProps} displayMode="sidebar" />}
       rail={<GroupedSidebar {...sidebarProps} displayMode="rail" />}
-      mobileNavigation={
-        <GroupedSidebar
-          {...sidebarProps}
-          displayMode="drawer"
-          isOpen={sidebarOpen}
-          onOpen={() => setSidebarOpen(true)}
-          onClose={() => setSidebarOpen(false)}
-        />
-      }
+      mobileNavigation={<GroupedSidebar {...sidebarProps} displayMode="drawer" />}
       header={header}
     >
       {isAdmin && <SystemHealthDashboard key={`health-${refreshKey}`} />}

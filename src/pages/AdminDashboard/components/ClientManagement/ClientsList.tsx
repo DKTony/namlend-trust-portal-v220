@@ -161,11 +161,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ status, searchTerm, onClientS
   return (
     <div className="space-y-4">
       {clients.map((client) => (
-        <ThemedCard
-          key={client.id}
-          className="hover:shadow-md transition-shadow duration-200 cursor-pointer"
-          onClick={() => onClientSelect(client.id)}
-        >
+        <ThemedCard key={client.id} onClick={() => onClientSelect(client.id)}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {/* Client Avatar */}
             <div className="flex-shrink-0">

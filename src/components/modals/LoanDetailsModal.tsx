@@ -150,7 +150,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
         <div className="p-6 space-y-8">
           {/* Primary Stats - Hero Section */}
           <div className="grid grid-cols-2 gap-4">
-            <ThemedCard className="p-5 relative overflow-hidden group shadow-sm hover:shadow-medium transition-shadow">
+            <ThemedCard className="p-5 relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <DollarSign className="h-4 w-4" />
@@ -161,7 +161,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
               </p>
             </ThemedCard>
 
-            <ThemedCard className="p-5 relative overflow-hidden group shadow-sm hover:shadow-medium transition-shadow">
+            <ThemedCard className="p-5 relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <CreditCard className="h-4 w-4" />

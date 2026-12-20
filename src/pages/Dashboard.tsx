@@ -1,10 +1,10 @@
+import { PaymentStatusGlyph, StatusBadge } from '@/components/shared/StatusBadge';
 import { BankingSection } from '@/components/BankingSection';
 import ClientProfileDashboard from '@/components/ClientProfileDashboard';
 import { SelfServicePortal } from '@/components/dashboards/SelfServicePortal';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import PaymentModal from '@/components/modals/PaymentModal';
 import StatCard from '@/components/shared/StatCard';
-import { HeroCard } from '@/components/ui/HeroCard';
 import { getEnabledClientNavItems, normalizeClientTab } from '@/config/clientNav';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -33,6 +33,7 @@ import {
 import { repaymentProgressPercent } from '@/lib/loanProgress';
 import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
+import { monthlyPaidActivity } from '@/lib/paymentActivity';
 import { formatNAD } from '@/utils/currency';
 import { useMutation, useQuery } from 'convex/react';
 import {
@@ -42,6 +43,7 @@ import {
   CreditCard,
   DollarSign,
   FileText,
+  Gauge,
   Loader2,
   Plus,
   Shield,
@@ -75,7 +77,11 @@ export default function Dashboard() {
   const loans = rawLoans ?? [];
   const payments = useMemo(() => rawPayments ?? [], [rawPayments]);
 
-  const activeLoan = loans.find((loan) => ['active', 'disbursed', 'funded'].includes(loan.status));
+  const activeLoan = loans.find(
+    (loan) =>
+      ['active', 'disbursed', 'funded'].includes(loan.status) &&
+      (loan.outstandingBalance ?? loan.principal) > 0
+  );
 
   const applications = rawApplications ?? [];
 
@@ -138,32 +144,12 @@ export default function Dashboard() {
   // Chart period, driven by the header Select (6 months vs this year)
   const [chartPeriod, setChartPeriod] = useState<'6months' | 'year'>('6months');
 
-  // Monthly payment activity aggregated from real payment history
-  const chartData = useMemo(() => {
-    const now = new Date();
-    const monthCount = chartPeriod === 'year' ? now.getMonth() + 1 : 7;
-    const buckets = Array.from({ length: monthCount }, (_, i) => {
-      const d =
-        chartPeriod === 'year'
-          ? new Date(now.getFullYear(), i, 1)
-          : new Date(now.getFullYear(), now.getMonth() - (monthCount - 1 - i), 1);
-      return {
-        year: d.getFullYear(),
-        month: d.getMonth(),
-        name: d.toLocaleDateString('en-US', { month: 'short' }),
-        amount: 0,
-      };
-    });
-    for (const p of payments) {
-      if (['failed', 'reversed', 'refunded'].includes(p.status)) continue;
-      const ts = p.paymentDate ?? p.paidAt ?? p.createdAt;
-      if (!ts) continue;
-      const d = new Date(ts);
-      const bucket = buckets.find((b) => b.year === d.getFullYear() && b.month === d.getMonth());
-      if (bucket) bucket.amount += p.amount ?? 0;
-    }
-    return buckets;
-  }, [payments, chartPeriod]);
+  // Completed payments per month (pending instructions and failed/reversed payments excluded)
+  const chartData = useMemo(
+    () => monthlyPaidActivity(payments, chartPeriod),
+    [payments, chartPeriod]
+  );
+  const chartTotal = chartData.reduce((sum, b) => sum + Math.round(b.amount * 100), 0) / 100;
   const maxChartAmount = Math.max(...chartData.map((b) => b.amount), 1);
   const hasChartData = chartData.some((b) => b.amount > 0);
 
@@ -205,7 +191,13 @@ export default function Dashboard() {
             </ThemedButton>
           </div>
         ) : (
-          <Loader2 className={cn('h-8 w-8 animate-spin', 'font-sans text-[#274F35]')} />
+          <div role="status" className="flex flex-col items-center gap-3">
+            <Loader2
+              className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-[#274F35]')}
+              aria-hidden
+            />
+            <span className="sr-only">Loading your dashboard</span>
+          </div>
         )}
       </div>
     );
@@ -304,8 +296,8 @@ export default function Dashboard() {
                   if (score >= 580) return 'Fair';
                   return 'Poor';
                 })()}
-                icon={TrendingUp}
-                color="green"
+                icon={Gauge}
+                color="black"
               />
               <StatCard
                 label={t('stats.nextPayment')}
@@ -353,7 +345,11 @@ export default function Dashboard() {
                   <div className="flex items-center gap-4 w-full md:w-auto">
                     {eligibility && (
                       <div className="flex-1 md:w-32">
-                        <Progress value={verificationProgress} className="h-2 bg-muted" />
+                        <Progress
+                          value={verificationProgress}
+                          aria-label={t('kyc.progressLabel')}
+                          className="h-2 bg-muted"
+                        />
                         <p className="text-xs text-muted-foreground mt-1 text-center">
                           {verificationProgress}%
                         </p>
@@ -386,7 +382,7 @@ export default function Dashboard() {
                       <h3 className={cn('font-medium', 'font-sans text-[#274F35]')}>
                         {t('kyc.verificationComplete')}
                       </h3>
-                      <p className="text-sm text-muted-foreground">{t('kyc.readyToApply')}</p>
+                      <p className="text-sm text-muted-foreground">{t('kyc.creditReview')}</p>
                     </div>
                   </div>
                   <ThemedBadge className="bg-green-500/10 text-green-500 border-green-500/20">
@@ -401,14 +397,27 @@ export default function Dashboard() {
               <div className="lg:col-span-2">
                 <ThemedCard className="h-full">
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-2">
-                    <h3 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
-                      {t('chart.title')}
-                    </h3>
+                    <div>
+                      <h3
+                        id="payment-activity-title"
+                        className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}
+                      >
+                        {t('chart.title')}
+                      </h3>
+                      <p className="text-sm text-muted-foreground" data-testid="chart-total">
+                        {rawPayments === undefined
+                          ? t('chart.subtitle')
+                          : t('chart.total', { amount: formatNAD(chartTotal) })}
+                      </p>
+                    </div>
                     <Select
                       value={chartPeriod}
                       onValueChange={(v) => setChartPeriod(v as '6months' | 'year')}
                     >
-                      <SelectTrigger className="w-auto h-8 text-sm font-medium bg-muted border-none text-muted-foreground hover:text-foreground">
+                      <SelectTrigger
+                        aria-label={t('chart.periodLabel')}
+                        className="w-auto h-8 text-sm font-medium bg-muted border-none text-foreground"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -417,26 +426,41 @@ export default function Dashboard() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="h-48 sm:h-64 md:h-72 flex items-end justify-between gap-2 px-4 pb-4 pt-8 bg-gradient-to-b from-transparent to-primary/5 rounded-xl border-b border-l border-border/50">
-                    {hasChartData ? (
-                      chartData.map((item, index) => (
+                  <div
+                    aria-busy={rawPayments === undefined}
+                    className="h-48 sm:h-64 md:h-72 flex items-end justify-between gap-2 px-4 pb-4 pt-8 bg-gradient-to-b from-transparent to-primary/5 rounded-xl border-b border-l border-border/50"
+                  >
+                    {rawPayments === undefined ? (
+                      <div className="flex h-full w-full items-end justify-between gap-2">
+                        {[40, 65, 30, 80, 55, 70].map((h, i) => (
+                          <div
+                            key={i}
+                            className="w-full max-w-[40px] rounded-t-lg bg-muted motion-safe:animate-pulse"
+                            style={{ height: `${h}%` }}
+                          />
+                        ))}
+                      </div>
+                    ) : hasChartData ? (
+                      chartData.map((item) => (
+                        // Decorative: the same figures are in the table below for assistive tech.
                         <div
-                          key={index}
-                          className="flex flex-col items-center gap-2 w-full group cursor-pointer"
+                          key={`${item.year}-${item.month}`}
+                          aria-hidden
+                          className="flex flex-col items-center gap-2 w-full group"
                         >
                           <div className="relative w-full flex items-end justify-center h-32 sm:h-48">
                             <div
-                              className="w-full max-w-[40px] bg-primary/20 rounded-t-lg transition-all duration-300 group-hover:bg-primary/40 relative overflow-hidden"
+                              className="w-full max-w-[40px] bg-primary/20 rounded-t-lg motion-safe:transition-colors group-hover:bg-primary/40 relative overflow-hidden"
                               style={{ height: `${(item.amount / maxChartAmount) * 100}%` }}
                             >
                               <div className="absolute bottom-0 left-0 w-full h-full bg-gradient-to-t from-primary/30 to-transparent" />
                             </div>
-                            <div className="absolute -top-8 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold bg-foreground text-background px-2 py-1 rounded">
+                            <div className="absolute -top-8 whitespace-nowrap opacity-0 group-hover:opacity-100 motion-safe:transition-opacity text-xs font-bold bg-foreground text-background px-2 py-1 rounded">
                               {formatNAD(item.amount)}
                             </div>
                           </div>
                           <span className="text-xs text-muted-foreground font-medium">
-                            {item.name}
+                            {item.label}
                           </span>
                         </div>
                       ))
@@ -452,38 +476,50 @@ export default function Dashboard() {
                       </div>
                     )}
                   </div>
+                  {hasChartData && (
+                    <table className="sr-only" aria-labelledby="payment-activity-title">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t('chart.month')}</th>
+                          <th scope="col">{t('chart.paid')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chartData.map((item) => (
+                          <tr key={`${item.year}-${item.month}`}>
+                            <th scope="row">{item.fullLabel}</th>
+                            <td>{formatNAD(item.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </ThemedCard>
               </div>
 
               {/* Side Action Panel */}
               <div className="space-y-6">
-                <div
-                  className={cn(
-                    'p-8 relative overflow-hidden',
-                    'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
-                    'rounded-2xl',
-                    'bg-primary text-primary-foreground border-none'
-                  )}
-                >
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white blur-[80px] rounded-full opacity-20"></div>
-                  <div className="relative z-10">
-                    <h3 className="text-lg font-bold mb-2">{t('needFunds.title')}</h3>
-                    <p className="text-primary-foreground/80 text-sm mb-6 leading-relaxed">
-                      {t('needFunds.description')}
+                {hasFeature('clientApplications') && rawApplications && (
+                  <div className="rounded-2xl bg-primary p-8 text-primary-foreground shadow-lg">
+                    <h3 className="text-lg font-bold mb-2">
+                      {pendingApplication ? t('needFunds.processing') : t('needFunds.title')}
+                    </h3>
+                    <p className="text-sm mb-6 leading-relaxed">
+                      {pendingApplication ? t('needFunds.track') : t('needFunds.description')}
                     </p>
 
                     {pendingApplication ? (
                       <button
                         type="button"
                         onClick={() => handleTabChange('applications')}
-                        className="w-full text-left bg-white/10 p-4 rounded-2xl border border-white/10 hover:bg-white/15 transition-colors"
+                        className="w-full text-left p-4 rounded-2xl border border-primary-foreground/40 hover:border-primary-foreground"
                       >
-                        <div className="flex justify-between items-center mb-2 gap-3">
-                          <span className="text-xs font-bold uppercase text-white/70 tracking-wider">
+                        <div className="flex flex-wrap justify-between items-center mb-2 gap-3">
+                          <span className="text-xs font-bold uppercase tracking-wider">
                             {applicationStatusLabel(pendingApplication, t)}
                           </span>
                           <span
-                            className="text-white font-bold truncate tabular-nums max-w-[120px] text-right"
+                            className="font-bold tabular-nums text-right"
                             title={formatNAD(pendingApplication.principal)}
                           >
                             {formatNAD(pendingApplication.principal)}
@@ -492,11 +528,11 @@ export default function Dashboard() {
                         <Progress
                           value={pendingProgress}
                           aria-label={t('applications.progressLabel')}
-                          className="h-1.5 bg-white/20"
-                          indicatorClassName="bg-white"
+                          className="h-1.5 bg-primary-foreground/20"
+                          indicatorClassName="bg-primary-foreground"
                         />
                       </button>
-                    ) : hasFeature('clientApplications') ? (
+                    ) : (
                       <ThemedButton
                         variant="secondary"
                         onClick={() => navigate('/loan-application')}
@@ -504,16 +540,16 @@ export default function Dashboard() {
                       >
                         {t('needFunds.applyNow')} <ArrowUpRight size={16} />
                       </ThemedButton>
-                    ) : null}
+                    )}
                   </div>
-                </div>
+                )}
 
                 <ThemedCard>
                   <h3 className={cn('text-lg font-bold mb-4', 'font-sans text-[#274F35]')}>
                     {t('quickActions.title')}
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
-                    {hasFeature('clientPayments') && (
+                    {!entitlementsLoading && hasFeature('clientPayments') && (
                       <ThemedButton
                         variant="ghost"
                         onClick={() => openPaymentModal()}
@@ -558,24 +594,34 @@ export default function Dashboard() {
                   const isSettled = loan.status === 'paid_off';
                   const isActive = ['active', 'disbursed', 'funded'].includes(loan.status);
                   const progressPercent = repaymentProgressPercent(loan);
+                  const outstandingBalance = isSettled
+                    ? 0
+                    : (loan.outstandingBalance ?? loan.principal);
+                  const canPay =
+                    isActive &&
+                    outstandingBalance > 0 &&
+                    !entitlementsLoading &&
+                    hasFeature('clientPayments');
+                  const scheduledTotal =
+                    loan.totalRepayment == null
+                      ? t('loans.unavailable')
+                      : formatNAD(loan.totalRepayment);
 
                   return (
                     <ThemedCard
                       key={loanKey}
-                      className={cn(isSettled ? 'bg-green-50/50  border-green-200 ' : '')}
+                      className={cn('tabular-nums', isSettled && 'border-border bg-muted/50')}
                     >
-                      <div className="flex justify-between items-start mb-4">
+                      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
                             {formatNAD(loan.principal)}
                           </h3>
-                          <p className="text-sm text-muted-foreground">{loan.purpose}</p>
+                          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                            {loan.purpose}
+                          </p>
                         </div>
-                        <ThemedBadge className={isSettled ? 'bg-green-600  text-white' : ''}>
-                          {isSettled
-                            ? `✓ ${t('loans.settled')}`
-                            : t(`status.${loan.status}`, { defaultValue: loan.status })}
-                        </ThemedBadge>
+                        <StatusBadge kind="loan" status={loan.status} />
                       </div>
 
                       <div className="space-y-4">
@@ -593,16 +639,18 @@ export default function Dashboard() {
                             <Progress
                               value={progressPercent}
                               aria-label={t('loans.paymentProgress')}
-                              className={`h-2 ${isSettled ? '[&>div]:bg-green-600 ' : ''}`}
+                              className="h-2"
+                              indicatorClassName="motion-reduce:transition-none"
                             />
-                            {!isSettled && (loan.outstandingBalance ?? 0) > 0 && (
-                              <p className="text-xs text-muted-foreground">
-                                {t('loans.outstanding')}{' '}
-                                <span className="font-semibold text-foreground">
-                                  {formatNAD(loan.outstandingBalance ?? 0)}
-                                </span>
-                              </p>
-                            )}
+                            <p className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
+                              {isSettled ? t('loans.amountDue') : t('loans.outstanding')}
+                              <span
+                                className="font-semibold text-foreground"
+                                data-testid={`loan-card-balance-${loanKey}`}
+                              >
+                                {formatNAD(outstandingBalance)}
+                              </span>
+                            </p>
                           </div>
                         )}
 
@@ -620,26 +668,28 @@ export default function Dashboard() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-muted-foreground text-xs">{t('loans.monthly')}</p>
+                            <p className="text-muted-foreground text-xs">
+                              {isSettled ? t('loans.scheduledTotal') : t('loans.monthly')}
+                            </p>
                             <p className="font-medium text-foreground">
-                              {formatNAD(loan.monthlyPayment ?? 0)}
+                              {isSettled ? scheduledTotal : formatNAD(loan.monthlyPayment ?? 0)}
                             </p>
                           </div>
                           <div>
                             <p className="text-muted-foreground text-xs">
-                              {isSettled ? t('loans.totalPaid') : t('loans.totalDue')}
+                              {isSettled ? t('loans.totalPaid') : t('loans.scheduledTotal')}
                             </p>
                             <p className="font-medium text-foreground">
-                              {formatNAD(
-                                isSettled
-                                  ? (loan.totalPaid ?? 0)
-                                  : (loan.totalRepayment ?? loan.principal)
-                              )}
+                              {isSettled
+                                ? loan.totalPaid == null
+                                  ? t('loans.unavailable')
+                                  : formatNAD(loan.totalPaid)
+                                : scheduledTotal}
                             </p>
                           </div>
                         </div>
 
-                        <div className={cn('grid gap-2', isActive && 'sm:grid-cols-2')}>
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
                           <ThemedButton
                             className="w-full"
                             variant="secondary"
@@ -649,7 +699,7 @@ export default function Dashboard() {
                             <FileText className="h-4 w-4 mr-2" />
                             View details
                           </ThemedButton>
-                          {isActive && hasFeature('clientPayments') && (
+                          {canPay && (
                             <ThemedButton
                               className="w-full"
                               variant="secondary"
@@ -662,12 +712,13 @@ export default function Dashboard() {
                         </div>
 
                         {isSettled && loan.completedAt && (
-                          <p className="text-xs text-green-600  text-center">
+                          <p className="text-center text-sm text-foreground">
                             {t('loans.settledOn', {
                               date: new Date(loan.completedAt).toLocaleDateString('en-ZA', {
                                 day: 'numeric',
                                 month: 'long',
                                 year: 'numeric',
+                                timeZone: 'Africa/Windhoek',
                               }),
                             })}
                           </p>
@@ -822,9 +873,7 @@ export default function Dashboard() {
                       className="flex flex-col gap-3 p-4 hover:bg-muted/50 transition-colors sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-green-100  flex items-center justify-center text-green-600 ">
-                          <DollarSign size={20} />
-                        </div>
+                        <PaymentStatusGlyph status={payment.status} />
                         <div>
                           <p className="font-semibold text-foreground">
                             {formatNAD(payment.amount)}
@@ -836,9 +885,7 @@ export default function Dashboard() {
                           </p>
                         </div>
                       </div>
-                      <ThemedBadge className="border-border text-muted-foreground bg-transparent">
-                        {payment.status}
-                      </ThemedBadge>
+                      <StatusBadge kind="payment" status={payment.status} />
                     </div>
                   ))}
                 </div>
@@ -900,17 +947,9 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {!isMobile && (
-            <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-              <div className="hidden xl:block absolute top-20 right-10 2xl:right-20 opacity-50 2xl:opacity-60 scale-75 2xl:scale-100 z-0 animate-float">
-                <HeroCard />
-              </div>
-            </div>
-          )}
-
           <div className="relative z-10">{renderContent()}</div>
 
-          {hasFeature('clientPayments') && (
+          {!entitlementsLoading && hasFeature('clientPayments') && (
             <PaymentModal
               isOpen={showPaymentModal}
               onClose={() => setShowPaymentModal(false)}

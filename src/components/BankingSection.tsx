@@ -12,9 +12,12 @@ import { PaymentMethodsTab } from '@/components/banking/PaymentMethodsTab';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useIPPOnboarding } from '@/hooks/useIPPOnboarding';
+import { cn } from '@/lib/utils';
 import { Building2, CreditCard, Loader2, RefreshCw, Zap } from 'lucide-react';
+import { useState } from 'react';
 
 export function BankingSection() {
+  const [reloadingBanks, setReloadingBanks] = useState(false);
   const {
     // State
     loading,
@@ -61,45 +64,60 @@ export function BankingSection() {
     handleSubmitAction,
   } = useIPPOnboarding();
 
+  const canReloadBanks = onboardingData?.state === 'DEVICE_BOUND' && sovProviders.length === 0;
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center py-12" role="status">
+        <Loader2 className="h-8 w-8 motion-safe:animate-spin text-primary" aria-hidden />
+        <span className="sr-only">Loading banking</span>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Banking & Payments</h2>
           <p className="text-muted-foreground">Manage your accounts and payment methods</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void fetchOnboardingStatus();
-          }}
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
+        {/* Everything here updates live; the one manual step is asking again for the bank list. */}
+        {canReloadBanks && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={reloadingBanks}
+            onClick={async () => {
+              setReloadingBanks(true);
+              try {
+                await fetchOnboardingStatus();
+              } finally {
+                setReloadingBanks(false);
+              }
+            }}
+          >
+            <RefreshCw
+              className={cn('mr-2 h-4 w-4', reloadingBanks && 'motion-safe:animate-spin')}
+              aria-hidden
+            />
+            {reloadingBanks ? 'Reloading bank list…' : 'Reload bank list'}
+          </Button>
+        )}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="ipp" className="gap-2">
-            <Zap className="h-4 w-4" />
+        <TabsList className="grid h-auto w-full grid-cols-3">
+          <TabsTrigger value="ipp" className="min-h-11 gap-2 whitespace-normal px-1 md:px-3">
+            <Zap className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
             IPP Instant Pay
           </TabsTrigger>
-          <TabsTrigger value="accounts" className="gap-2">
-            <Building2 className="h-4 w-4" />
+          <TabsTrigger value="accounts" className="min-h-11 gap-2 whitespace-normal px-1 md:px-3">
+            <Building2 className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
             Accounts
           </TabsTrigger>
-          <TabsTrigger value="methods" className="gap-2">
-            <CreditCard className="h-4 w-4" />
+          <TabsTrigger value="methods" className="min-h-11 gap-2 whitespace-normal px-1 md:px-3">
+            <CreditCard className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
             Payment Methods
           </TabsTrigger>
         </TabsList>
@@ -123,7 +141,7 @@ export function BankingSection() {
 
         {/* Payment Methods Tab */}
         <TabsContent value="methods" className="space-y-6">
-          <PaymentMethodsTab isReady={isReady} onboardingData={onboardingData} />
+          <PaymentMethodsTab isReady={isReady} />
         </TabsContent>
       </Tabs>
 

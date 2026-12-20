@@ -354,11 +354,7 @@ const SupportTickets: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {tickets.map((ticket) => (
-            <ThemedCard
-              key={ticket.id}
-              className="hover:shadow-md transition-shadow cursor-pointer"
-              onClick={() => setSelectedTicket(ticket.id)}
-            >
+            <ThemedCard key={ticket.id} onClick={() => setSelectedTicket(ticket.id)}>
               <div className="flex flex-col md:flex-row gap-4">
                 {/* Priority Indicator Strip */}
                 <div

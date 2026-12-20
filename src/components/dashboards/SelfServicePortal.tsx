@@ -1,3 +1,4 @@
+import { recordedPaymentMethod } from '@/lib/paymentMethods';
 /**
  * Self-Service Portal Component
  * Allows clients to manage their loans and request services
@@ -31,6 +32,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/integrations/convex/api';
 import { formatNAD } from '@/utils/currency';
 import { useMutation, useQuery as useConvexQuery } from 'convex/react';
+import type { FunctionReturnType } from 'convex/server';
 import type { Id } from '@/integrations/convex/api';
 import {
   AlertCircle,
@@ -60,31 +62,64 @@ interface RescheduleRequest {
 
 interface Loan {
   id: string;
+  number: string;
   amount: number;
   term_months: number;
   interest_rate: number;
-  monthly_payment: number;
-  total_repayment: number;
+  monthly_payment?: number;
+  total_repayment?: number;
   purpose: string;
   status: string;
   created_at: string;
   disbursed_at?: string;
 }
 
-interface Payment {
-  id: string;
-  loan_id: string;
-  amount: number;
-  payment_method: string;
-  status: string;
-  paid_at: string;
-  reference_number: string;
+type Payment = FunctionReturnType<typeof api.payments.getMyPayments>[number];
+const ACTIVITY_LIMIT = 50;
+const activityScope = `The download shows entries for the selected loan from the latest ${ACTIVITY_LIMIT} payment records across your loans.`;
+
+const paymentLabels: Record<Payment['status'], string> = {
+  pending: 'Pending instruction',
+  processing: 'Processing',
+  failed: 'Failed attempt',
+  reversed: 'Reversed',
+  refunded: 'Refunded',
+  completed: 'Completed',
+};
+
+function canDownloadReceipt(payment: Payment) {
+  return payment.status === 'completed';
+}
+
+function paymentReference(payment: Payment) {
+  return payment.referenceNumber || payment._id;
+}
+
+function paymentMethod(payment: Payment) {
+  const method = payment.method || payment.paymentMethod;
+  return recordedPaymentMethod(method)?.label ?? (method || 'Unknown method').replace(/_/g, ' ');
+}
+
+function recordedAt(payment: Payment) {
+  // The payment date can be the original instruction date, even after completion.
+  return new Date(payment.paymentDate ?? payment.paidAt ?? payment.createdAt);
+}
+
+function downloadText(filename: string, contents: string) {
+  const url = URL.createObjectURL(new Blob([contents.trim()], { type: 'text/plain' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function SelfServicePortal() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('statements');
+  const [activeTab, setActiveTab] = useState('activity');
 
   // Reschedule dialog state
   const [showRescheduleDialog, setShowRescheduleDialog] = useState(false);
@@ -96,7 +131,7 @@ export function SelfServicePortal() {
 
   // Convex reactive queries
   const rawLoans = useConvexQuery(api.loans.getMyLoans, {});
-  const rawPayments = useConvexQuery(api.payments.getMyPayments, {});
+  const payments = useConvexQuery(api.payments.getMyPayments, { limit: ACTIVITY_LIMIT });
   const rawRescheduleRequests = useConvexQuery(api.collections.getMyRescheduleRequests, {});
   const requestRescheduleMutation = useMutation(api.collections.requestReschedule);
 
@@ -120,13 +155,14 @@ export function SelfServicePortal() {
 
   const loans: Loan[] = useMemo(() => {
     if (!rawLoans) return [];
-    return rawLoans.map((l: any) => ({
+    return rawLoans.map((l) => ({
       id: String(l._id),
+      number: l.loanNumber || l._id,
       amount: l.principal ?? l.amount ?? 0,
       term_months: l.termMonths ?? 0,
       interest_rate: l.interestRate ?? 0,
-      monthly_payment: l.monthlyPayment ?? 0,
-      total_repayment: l.totalRepayment ?? 0,
+      monthly_payment: l.monthlyPayment,
+      total_repayment: l.totalRepayment,
       purpose: l.purpose ?? '',
       status: l.status ?? 'pending',
       created_at: l.createdAt ? new Date(l.createdAt).toISOString() : '',
@@ -134,128 +170,86 @@ export function SelfServicePortal() {
     }));
   }, [rawLoans]);
 
-  const payments: Payment[] = useMemo(() => {
-    if (!rawPayments) return [];
-    return rawPayments.map((p: any) => ({
-      id: String(p._id),
-      loan_id: String(p.loanId ?? ''),
-      amount: p.amount ?? 0,
-      payment_method: p.method ?? p.paymentMethod ?? 'bank_transfer',
-      status: p.status ?? 'pending',
-      paid_at: new Date(p.paymentDate ?? p.paidAt ?? p.createdAt ?? Date.now()).toISOString(),
-      reference_number: p.referenceNumber ?? String(p._id).slice(0, 8),
-    }));
-  }, [rawPayments]);
-
-  const generateStatement = (loan: Loan) => {
-    // Generate a simple text statement (in production, use PDF library)
-    const loanPayments = payments.filter((p) => p.loan_id === loan.id);
-    const totalPaid = loanPayments.reduce((sum, p) => sum + p.amount, 0);
-
-    const statement = `
+  const downloadActivity = (loan: Loan) => {
+    if (!payments) return;
+    const loanPayments = payments.filter((p) => p.loanId === loan.id);
+    const activity = `
 =====================================
-OG FINANCIAL SERVICES - LOAN STATEMENT
+RECENT LOAN ACTIVITY
 =====================================
 
-Account Holder: ${user?.email}
-Statement Date: ${new Date().toLocaleDateString('en-ZA')}
+Personal reference only. ${activityScope}
+For a complete statement, contact your lender using the details in your loan agreement.
+
+Account Holder: ${user?.email || 'Unavailable'}
+Downloaded: ${new Date().toLocaleDateString('en-ZA')}
 
 LOAN DETAILS
 -------------------------------------
-Loan ID: ${loan.id.substring(0, 8)}...
-Amount: ${formatNAD(loan.amount)}
+Loan: ${loan.number}
+Original Amount: ${formatNAD(loan.amount)}
 Interest Rate: ${loan.interest_rate}% APR
 Term: ${loan.term_months} months
-Monthly Payment: ${formatNAD(loan.monthly_payment)}
-Total Repayment: ${formatNAD(loan.total_repayment)}
+Monthly Payment: ${loan.monthly_payment == null ? 'Unavailable' : formatNAD(loan.monthly_payment)}
+Scheduled Repayment: ${loan.total_repayment == null ? 'Unavailable' : formatNAD(loan.total_repayment)}
 Status: ${loan.status.toUpperCase()}
 Disbursed: ${loan.disbursed_at ? new Date(loan.disbursed_at).toLocaleDateString('en-ZA') : 'N/A'}
 
-PAYMENT HISTORY
+RECENT PAYMENT ACTIVITY
 -------------------------------------
 ${
   loanPayments.length > 0
     ? loanPayments
         .map(
           (p) =>
-            `${new Date(p.paid_at).toLocaleDateString('en-ZA')} - ${formatNAD(p.amount)} - ${p.payment_method} - Ref: ${p.reference_number}`
+            `${recordedAt(p).toLocaleDateString('en-ZA')} - ${paymentLabels[p.status]} - ${formatNAD(p.amount)} - ${paymentMethod(p)} - Ref: ${paymentReference(p)}`
         )
         .join('\n')
-    : 'No payments recorded yet'
+    : 'No entries for this loan in the recent records.'
 }
-
-SUMMARY
--------------------------------------
-Total Paid: ${formatNAD(totalPaid)}
-Remaining: ${formatNAD(loan.total_repayment - totalPaid)}
-
-=====================================
-This is an official statement from OG Financial Services.
-For queries, contact finance@mgholdingsptyltd.com
-=====================================
-    `.trim();
-
-    // Download as text file
-    const blob = new Blob([statement], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `OG_Financial_Statement_${loan.id.substring(0, 8)}_${new Date().toISOString().split('T')[0]}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    toast({
-      title: 'Statement Downloaded',
-      description: 'Your loan statement has been downloaded.',
-    });
+    `;
+    downloadText(
+      `Loan_Activity_${loan.number}_${new Date().toISOString().split('T')[0]}.txt`,
+      activity
+    );
+    toast({ title: 'Loan activity download started' });
   };
 
   const generateReceipt = (payment: Payment) => {
-    const loan = loans.find((l) => l.id === payment.loan_id);
+    if (!canDownloadReceipt(payment)) return;
+    const loan = loans.find((l) => l.id === payment.loanId);
+    const date = recordedAt(payment);
 
     const receipt = `
 =====================================
-OG FINANCIAL SERVICES - PAYMENT RECEIPT
+PAYMENT RECEIPT
 =====================================
 
-Receipt No: ${payment.reference_number}
-Date: ${new Date(payment.paid_at).toLocaleDateString('en-ZA')}
-Time: ${new Date(payment.paid_at).toLocaleTimeString('en-ZA')}
+Recorded: ${date.toLocaleString('en-ZA')}
 
 PAYMENT DETAILS
 -------------------------------------
 Amount: ${formatNAD(payment.amount)}
-Payment Method: ${payment.payment_method.replace('_', ' ').toUpperCase()}
+Included fees: ${payment.feesPaid == null ? 'Unavailable' : formatNAD(payment.feesPaid)}
+Payment Method: ${paymentMethod(payment).toUpperCase()}
 Status: ${payment.status.toUpperCase()}
-Reference: ${payment.reference_number}
+Reference: ${paymentReference(payment)}
 
 LOAN INFORMATION
 -------------------------------------
-Loan ID: ${payment.loan_id.substring(0, 8)}...
+Loan: ${loan?.number ?? payment.loanId}
 Original Amount: ${loan ? formatNAD(loan.amount) : 'N/A'}
 
 =====================================
 Thank you for your payment!
-For queries, contact finance@mgholdingsptyltd.com
+For queries, contact your lender using the details in your loan agreement.
 =====================================
-    `.trim();
-
-    const blob = new Blob([receipt], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `OG_Financial_Receipt_${payment.reference_number}_${new Date(payment.paid_at).toISOString().split('T')[0]}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    toast({
-      title: 'Receipt Downloaded',
-      description: 'Your payment receipt has been downloaded.',
-    });
+    `;
+    downloadText(
+      `Payment_Receipt_${paymentReference(payment)}_${date.toISOString().split('T')[0]}.txt`,
+      receipt
+    );
+    toast({ title: 'Receipt download started' });
   };
 
   const handleRescheduleSubmit = async () => {
@@ -331,8 +325,9 @@ For queries, contact finance@mgholdingsptyltd.com
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div role="status" className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 motion-safe:animate-spin text-muted-foreground" aria-hidden />
+        <span className="sr-only">Loading…</span>
       </div>
     );
   }
@@ -343,33 +338,34 @@ For queries, contact finance@mgholdingsptyltd.com
         <div>
           <h2 className="text-2xl font-bold">Self-Service Portal</h2>
           <p className="text-muted-foreground">
-            Download statements, receipts, and manage your account
+            Review recent activity, download receipts and manage requests.
           </p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="statements">
-            <FileText className="h-4 w-4 mr-2" />
-            Statements
+        <TabsList className="grid w-full grid-cols-3 sm:w-fit">
+          <TabsTrigger value="activity">
+            <FileText className="mr-2 hidden h-4 w-4 sm:block" aria-hidden />
+            Activity
           </TabsTrigger>
           <TabsTrigger value="receipts">
-            <Receipt className="h-4 w-4 mr-2" />
+            <Receipt className="mr-2 hidden h-4 w-4 sm:block" aria-hidden />
             Receipts
           </TabsTrigger>
           <TabsTrigger value="requests">
-            <Calendar className="h-4 w-4 mr-2" />
+            <Calendar className="mr-2 hidden h-4 w-4 sm:block" aria-hidden />
             Requests
           </TabsTrigger>
         </TabsList>
 
-        {/* Statements Tab */}
-        <TabsContent value="statements" className="space-y-4">
-          <ThemedCard>
+        <TabsContent value="activity" className="space-y-4">
+          <ThemedCard className="p-0" hoverEffect={false}>
             <CardHeader>
-              <CardTitle>Loan Statements</CardTitle>
-              <CardDescription>Download statements for your active and past loans</CardDescription>
+              <CardTitle>Recent loan activity</CardTitle>
+              <CardDescription>
+                {activityScope} Contact support for an official statement.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {loans.length === 0 ? (
@@ -377,7 +373,7 @@ For queries, contact finance@mgholdingsptyltd.com
                   <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <h3 className="font-medium mb-2">No Loans Found</h3>
                   <p className="text-sm text-muted-foreground">
-                    Your loan statements will appear here
+                    Your loan activity will appear here.
                   </p>
                 </div>
               ) : (
@@ -385,15 +381,18 @@ For queries, contact finance@mgholdingsptyltd.com
                   {loans.map((loan) => (
                     <div
                       key={loan.id}
-                      className="flex items-center justify-between p-4 border border-border rounded-lg bg-card"
+                      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium text-foreground">{formatNAD(loan.amount)}</h4>
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-medium tabular-nums text-foreground">
+                            {formatNAD(loan.amount)}
+                          </h4>
                           <Badge variant={loan.status === 'active' ? 'default' : 'secondary'}>
                             {loan.status}
                           </Badge>
                         </div>
+                        <p className="text-sm">Loan {loan.number}</p>
                         <p className="text-sm text-muted-foreground">
                           {loan.purpose} • {loan.term_months} months • {loan.interest_rate}% APR
                         </p>
@@ -404,10 +403,13 @@ For queries, contact finance@mgholdingsptyltd.com
                       <ThemedButton
                         variant="outline"
                         size="sm"
-                        onClick={() => generateStatement(loan)}
+                        className="shrink-0"
+                        aria-label={`Download activity for loan ${loan.number}`}
+                        disabled={payments === undefined}
+                        onClick={() => downloadActivity(loan)}
                       >
-                        <Download className="h-4 w-4 mr-2" />
-                        Download
+                        <Download className="h-4 w-4 mr-2" aria-hidden />
+                        Download activity
                       </ThemedButton>
                     </div>
                   ))}
@@ -419,13 +421,20 @@ For queries, contact finance@mgholdingsptyltd.com
 
         {/* Receipts Tab */}
         <TabsContent value="receipts" className="space-y-4">
-          <ThemedCard>
+          <ThemedCard className="p-0" hoverEffect={false}>
             <CardHeader>
               <CardTitle>Payment Receipts</CardTitle>
-              <CardDescription>Download receipts for all your payments</CardDescription>
+              <CardDescription>
+                Receipts are available for completed payments only. Showing up to {ACTIVITY_LIMIT}{' '}
+                recent records across your loans.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              {payments.length === 0 ? (
+              {payments === undefined ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Loading payment records…
+                </p>
+              ) : payments.length === 0 ? (
                 <div className="text-center py-8">
                   <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <h3 className="font-medium mb-2">No Payments Found</h3>
@@ -437,33 +446,35 @@ For queries, contact finance@mgholdingsptyltd.com
                 <div className="space-y-3">
                   {payments.map((payment) => (
                     <div
-                      key={payment.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
+                      key={payment._id}
+                      className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">{formatNAD(payment.amount)}</h4>
-                          <Badge variant={payment.status === 'completed' ? 'default' : 'secondary'}>
-                            {payment.status}
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-medium tabular-nums">{formatNAD(payment.amount)}</h4>
+                          <Badge variant={canDownloadReceipt(payment) ? 'default' : 'secondary'}>
+                            {paymentLabels[payment.status]}
                           </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {payment.payment_method.replace('_', ' ')} • Ref:{' '}
-                          {payment.reference_number}
+                          {paymentMethod(payment)} • Ref: {paymentReference(payment)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(payment.paid_at).toLocaleDateString('en-ZA')} at{' '}
-                          {new Date(payment.paid_at).toLocaleTimeString('en-ZA')}
+                          Recorded {recordedAt(payment).toLocaleString('en-ZA')}
                         </p>
                       </div>
-                      <ThemedButton
-                        variant="outline"
-                        size="sm"
-                        onClick={() => generateReceipt(payment)}
-                      >
-                        <Download className="h-4 w-4 mr-2" />
-                        Receipt
-                      </ThemedButton>
+                      {canDownloadReceipt(payment) && (
+                        <ThemedButton
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0"
+                          aria-label={`Receipt for ${paymentReference(payment)}`}
+                          onClick={() => generateReceipt(payment)}
+                        >
+                          <Download className="h-4 w-4 mr-2" aria-hidden />
+                          Receipt
+                        </ThemedButton>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -474,7 +485,7 @@ For queries, contact finance@mgholdingsptyltd.com
 
         {/* Requests Tab */}
         <TabsContent value="requests" className="space-y-4">
-          <ThemedCard>
+          <ThemedCard className="p-0">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -535,7 +546,7 @@ For queries, contact finance@mgholdingsptyltd.com
           </ThemedCard>
 
           {/* Help Card */}
-          <ThemedCard>
+          <ThemedCard className="p-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <AlertCircle className="h-5 w-5" />
@@ -552,10 +563,7 @@ For queries, contact finance@mgholdingsptyltd.com
                   <strong>Reschedule Requests:</strong> Submit your request at least 3 days before
                   the original due date. Requests are typically processed within 24-48 hours.
                 </p>
-                <p>
-                  <strong>Contact Support:</strong> Email finance@mgholdingsptyltd.com or call +264
-                  81 417 4288
-                </p>
+                <p>Use the contact details in your loan agreement to reach your lender.</p>
               </div>
             </CardContent>
           </ThemedCard>

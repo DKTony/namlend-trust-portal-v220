@@ -6,16 +6,17 @@ import { useTranslation } from 'react-i18next';
 
 interface LoanApplicationHeaderProps {
   step: number;
-  progress: number;
+  submitting: boolean;
   onBack: () => void;
 }
 
 export default function LoanApplicationHeader({
   step,
-  progress,
+  submitting,
   onBack,
 }: LoanApplicationHeaderProps) {
   const { t } = useTranslation('loanApplication');
+  const completed = step - 1;
 
   return (
     <div className="mb-8">
@@ -24,7 +25,7 @@ export default function LoanApplicationHeader({
         onClick={onBack}
         className="mb-4 pl-0 hover:bg-transparent hover:text-primary justify-start"
       >
-        <ArrowLeft className="h-4 w-4 mr-2" />
+        <ArrowLeft className="h-4 w-4 mr-2" aria-hidden />
         {t('backToDashboard')}
       </ThemedButton>
 
@@ -32,10 +33,20 @@ export default function LoanApplicationHeader({
       <p className="text-muted-foreground">{t('subtitle')}</p>
 
       <div className="mt-6">
-        <Progress value={progress} className="h-2" />
+        <Progress
+          value={completed}
+          max={3}
+          aria-label={t('steps.progressLabel')}
+          aria-valuetext={t('steps.complete', { completed })}
+          className="h-2"
+          indicatorClassName="motion-reduce:transition-none"
+        />
         <div className="flex justify-between text-sm text-muted-foreground mt-2">
-          <span>{t('steps.label', { step })}</span>
-          <span>{t('steps.complete', { progress: Math.round(progress) })}</span>
+          {/* Announced once per step change; the step heading receives focus. */}
+          <span aria-live="polite" data-testid="loan-step-status">
+            {t('steps.label', { step })}
+          </span>
+          <span>{submitting ? t('navigation.submitting') : t('steps.notSubmitted')}</span>
         </div>
       </div>
     </div>

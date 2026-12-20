@@ -203,8 +203,12 @@ export function Loan360View({ loanId, isOpen, onClose }: Loan360Props) {
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center h-96">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div role="status" className="flex items-center justify-center h-96">
+            <Loader2
+              className="h-8 w-8 motion-safe:animate-spin text-muted-foreground"
+              aria-hidden
+            />
+            <span className="sr-only">Loading…</span>
           </div>
         ) : loan && client ? (
           <div className="flex flex-col h-[calc(90vh-120px)]">

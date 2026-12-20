@@ -4,11 +4,12 @@ import { formatNAD } from '@/utils/currency';
 import { AlertTriangle, DollarSign, TrendingUp, Users } from 'lucide-react';
 import React from 'react';
 
+/** A figure is `undefined` while the query that supplies it is still loading. */
 interface FinancialMetrics {
-  totalClients: number;
+  totalClients: number | undefined;
   totalDisbursed: number;
   totalRepayments: number;
-  overduePayments: number;
+  overduePayments: number | undefined;
   totalLoans: number;
   pendingAmount: number;
   rejectedAmount: number;
@@ -28,7 +29,7 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
   const cards = [
     {
       title: 'Total Clients',
-      value: metrics?.totalClients || 0,
+      value: metrics?.totalClients,
       icon: Users,
       color: 'text-blue-600 ',
       bgColor: 'bg-blue-50 ',
@@ -52,11 +53,11 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
     },
     {
       title: 'Overdue Payments',
-      value: metrics?.overduePayments || 0,
+      value: metrics?.overduePayments,
       icon: AlertTriangle,
       color: 'text-red-600 ',
       bgColor: 'bg-red-50 ',
-      format: (val: number) => val.toLocaleString(),
+      format: formatCurrency,
     },
   ];
 
@@ -64,7 +65,7 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {[...Array(4)].map((_, i) => (
-          <ThemedCard key={i} className="animate-pulse">
+          <ThemedCard key={i} aria-busy className="motion-safe:animate-pulse">
             <div className="flex flex-row items-center justify-between space-y-0 pb-2">
               <div className="h-4 bg-muted rounded w-24"></div>
               <div className="h-4 w-4 bg-muted rounded"></div>
@@ -84,29 +85,40 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
       {cards.map((card, index) => {
         const Icon = card.icon;
         return (
-          <ThemedCard key={index} className="hover:shadow-lg transition-shadow duration-200">
+          <ThemedCard
+            key={index}
+            role="group"
+            aria-label={card.title}
+            aria-busy={card.value === undefined}
+          >
             <div className="flex flex-row items-center justify-between space-y-0 pb-2 mb-2">
               <h3 className="text-sm font-medium text-muted-foreground">{card.title}</h3>
-              <div className={`p-2 rounded-full ${card.bgColor}`}>
+              <div className={`p-2 rounded-full ${card.bgColor}`} aria-hidden>
                 <Icon className={`h-4 w-4 ${card.color}`} />
               </div>
             </div>
-            <div>
-              <div
-                className={cn(
-                  'text-xl sm:text-2xl font-bold mb-1 truncate tabular-nums',
-                  'font-sans text-[#274F35]'
-                )}
-                title={card.format(card.value)}
-              >
-                {card.format(card.value)}
+            {card.value === undefined ? (
+              <div>
+                <div className="mb-2 h-8 w-32 rounded bg-muted motion-safe:animate-pulse" />
+                <div className="h-3 w-20 rounded bg-muted motion-safe:animate-pulse" />
               </div>
-              <p className="text-xs text-muted-foreground">
-                {card.title === 'Overdue Payments' && card.value > 0
-                  ? 'Requires attention'
-                  : 'Updated in real-time'}
-              </p>
-            </div>
+            ) : (
+              <div>
+                <div
+                  className={cn(
+                    'text-xl sm:text-2xl font-bold mb-1 tabular-nums [overflow-wrap:anywhere]',
+                    'font-sans text-[#274F35]'
+                  )}
+                >
+                  {card.format(card.value)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {card.title === 'Overdue Payments' && card.value > 0
+                    ? 'Requires attention'
+                    : 'Updated in real-time'}
+                </p>
+              </div>
+            )}
           </ThemedCard>
         );
       })}

@@ -11,7 +11,7 @@ import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { Calculator, DollarSign, FileText, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import KYCEligibilityGate from './components/KYCEligibilityGate';
@@ -28,6 +28,7 @@ export default function LoanApplication() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [activeTab] = useState('applications');
 
   const handleTabChange = (tab: string) => {
@@ -58,6 +59,16 @@ export default function LoanApplication() {
   const { formData, loanDetails, userProfile, hasProfileIncome, handleFormChange } = useLoanForm(
     user?.id
   );
+
+  // On every step change, start the new step at its heading. Next and Submit share a
+  // position, so focus must not stay on the action that sends the application, and
+  // Previous is disabled on step 1, which would otherwise drop focus to the page.
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
 
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -145,8 +156,6 @@ export default function LoanApplication() {
     }
   };
 
-  const progress = (step / 3) * 100;
-
   // Gate the Next button on validity, not just presence, so invalid data
   // can't ride through to a server-side rejection with a cryptic message.
   const isStepValid = (currentStep: number): boolean => {
@@ -171,7 +180,7 @@ export default function LoanApplication() {
       <div className="max-w-4xl">
         <LoanApplicationHeader
           step={step}
-          progress={progress}
+          submitting={loading}
           onBack={() => navigate('/dashboard')}
         />
 
@@ -186,14 +195,13 @@ export default function LoanApplication() {
         {/* Loan Application Form - Only shown when eligible */}
         {isEligible && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2">
-              <ThemedCard>
+            <div className={step === 3 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+              <ThemedCard hoverEffect={false}>
                 <div className="mb-6">
                   <h2
-                    className={cn(
-                      'text-xl font-bold flex items-center gap-2',
-                      'font-sans text-[#274F35]'
-                    )}
+                    ref={heading}
+                    tabIndex={-1}
+                    className="flex scroll-mt-20 items-center gap-2 text-xl font-bold text-foreground outline-none"
                   >
                     {step === 1 && <Calculator className="h-5 w-5" />}
                     {step === 2 && <FileText className="h-5 w-5" />}
@@ -226,7 +234,7 @@ export default function LoanApplication() {
 
                   {step === 3 && <ReviewSubmitStep formData={formData} loanDetails={loanDetails} />}
 
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap justify-between gap-2">
                     <ThemedButton
                       variant="secondary"
                       onClick={() => setStep(step - 1)}
@@ -258,7 +266,7 @@ export default function LoanApplication() {
               </ThemedCard>
             </div>
 
-            <LoanSummaryPanel loanDetails={loanDetails} />
+            {step < 3 && <LoanSummaryPanel loanDetails={loanDetails} />}
           </div>
         )}
       </div>

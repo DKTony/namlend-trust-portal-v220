@@ -119,7 +119,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
       <DialogContent
         className={cn(
           'max-w-2xl max-h-[min(85vh,calc(100dvh-2rem))] overflow-y-auto p-0 gap-0 border-border',
-          'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
+          'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
         )}
       >
         {/* Header */}
@@ -131,7 +131,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
               </div>
               <div>
                 <DialogTitle
-                  className={cn('text-xl font-bold tracking-tight', 'font-sans text-[#274F35]')}
+                  className={cn('text-xl font-bold tracking-tight', 'font-sans text-foreground')}
                 >
                   Loan Details
                 </DialogTitle>
@@ -156,7 +156,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                 <DollarSign className="h-4 w-4" />
                 <span className="text-xs font-medium uppercase tracking-wider">Principal</span>
               </div>
-              <p className={cn('text-3xl font-bold tracking-tight', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-3xl font-bold tracking-tight', 'font-sans text-foreground')}>
                 {formatNAD(loan.amount)}
               </p>
             </ThemedCard>
@@ -200,7 +200,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                   <p
                     className={cn(
                       'text-sm font-semibold',
-                      'font-sans text-[#274F35]',
+                      'font-sans text-foreground',
                       item.capitalize && 'capitalize'
                     )}
                   >
@@ -224,7 +224,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                     <Briefcase className="h-3.5 w-3.5" /> Employment
                   </span>
                   <span
-                    className={cn('text-sm font-medium capitalize', 'font-sans text-[#274F35]')}
+                    className={cn('text-sm font-medium capitalize', 'font-sans text-foreground')}
                   >
                     {employmentStatus}
                   </span>
@@ -233,7 +233,9 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                   <span className="text-sm text-muted-foreground flex items-center gap-2">
                     <Wallet className="h-3.5 w-3.5" /> Income
                   </span>
-                  <span className={cn('text-sm font-medium font-mono', 'font-sans text-[#274F35]')}>
+                  <span
+                    className={cn('text-sm font-medium font-mono', 'font-sans text-foreground')}
+                  >
                     {formatNAD(monthlyIncome)}
                   </span>
                 </div>
@@ -311,7 +313,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                       <p
                         className={cn(
                           'text-sm font-medium transition-colors',
-                          step.active ? 'font-sans text-[#274F35]' : 'text-muted-foreground'
+                          step.active ? 'font-sans text-foreground' : 'text-muted-foreground'
                         )}
                       >
                         {step.label}
@@ -361,7 +363,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                         {key.replace(/_/g, ' ')}
                       </span>
                       <span
-                        className={cn('text-sm font-medium truncate', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-medium truncate', 'font-sans text-foreground')}
                       >
                         {typeof value === 'boolean'
                           ? value

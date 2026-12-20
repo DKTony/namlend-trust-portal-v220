@@ -208,7 +208,7 @@ const CommunicationCenter: React.FC = () => {
       {/* Header with Actions */}
       <div className="flex justify-between items-center">
         <div>
-          <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+          <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
             Communication Center
           </h3>
           <p className="text-sm text-muted-foreground">Manage client communications and messages</p>
@@ -228,7 +228,7 @@ const CommunicationCenter: React.FC = () => {
               <p
                 className={cn(
                   'text-xl sm:text-2xl font-bold truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
               >
                 {communications?.length || 0}
@@ -244,7 +244,7 @@ const CommunicationCenter: React.FC = () => {
               <p
                 className={cn(
                   'text-xl sm:text-2xl font-bold truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
               >
                 {communications?.filter((c) => c.status === 'sent').length || 0}
@@ -260,7 +260,7 @@ const CommunicationCenter: React.FC = () => {
               <p
                 className={cn(
                   'text-xl sm:text-2xl font-bold truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
               >
                 {communications?.filter((c) => ['delivered', 'read', 'replied'].includes(c.status))
@@ -277,7 +277,7 @@ const CommunicationCenter: React.FC = () => {
               <p
                 className={cn(
                   'text-xl sm:text-2xl font-bold truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
               >
                 {communications?.filter((c) => c.status === 'failed').length || 0}
@@ -299,7 +299,7 @@ const CommunicationCenter: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className={cn(
               'w-full p-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground',
-              'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+              'rounded-xl border border-input bg-white text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20'
             )}
           />
         </div>
@@ -335,7 +335,7 @@ const CommunicationCenter: React.FC = () => {
         <ThemedCard>
           <div className="text-center py-8">
             <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className={cn('text-lg font-medium', 'font-sans text-[#274F35]')}>
+            <h3 className={cn('text-lg font-medium', 'font-sans text-foreground')}>
               No communications found
             </h3>
             <p className="text-muted-foreground">
@@ -372,7 +372,7 @@ const CommunicationCenter: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center space-x-2">
-                      <h4 className={cn('font-semibold truncate', 'font-sans text-[#274F35]')}>
+                      <h4 className={cn('font-semibold truncate', 'font-sans text-foreground')}>
                         {comm.clientName}
                       </h4>
                       {getStatusBadge(comm.status)}
@@ -433,7 +433,7 @@ const CommunicationCenter: React.FC = () => {
           <ThemedCard className="max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto m-0 p-0">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
                   New Message
                 </h3>
                 <ThemedButton
@@ -454,7 +454,7 @@ const CommunicationCenter: React.FC = () => {
                     onChange={(e) => setComposer((c) => ({ ...c, recipientId: e.target.value }))}
                     className={cn(
                       'w-full p-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground',
-                      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                      'rounded-xl border border-input bg-white text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20'
                     )}
                   >
                     <option value="">
@@ -479,7 +479,7 @@ const CommunicationCenter: React.FC = () => {
                     }
                     className={cn(
                       'w-full p-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground',
-                      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                      'rounded-xl border border-input bg-white text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20'
                     )}
                   >
                     <option value="in_app">In-App Message (delivered instantly)</option>
@@ -495,7 +495,7 @@ const CommunicationCenter: React.FC = () => {
                     onChange={(e) => setComposer((c) => ({ ...c, subject: e.target.value }))}
                     className={cn(
                       'w-full p-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground',
-                      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                      'rounded-xl border border-input bg-white text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20'
                     )}
                     placeholder="Enter subject..."
                   />
@@ -508,7 +508,7 @@ const CommunicationCenter: React.FC = () => {
                     onChange={(e) => setComposer((c) => ({ ...c, message: e.target.value }))}
                     className={cn(
                       'w-full p-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground',
-                      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                      'rounded-xl border border-input bg-white text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20'
                     )}
                     placeholder="Enter your message..."
                   />

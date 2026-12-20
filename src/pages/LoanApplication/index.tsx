@@ -79,7 +79,9 @@ export default function LoanApplication() {
     return (
       <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title={t('title')}>
         <div className="flex flex-col items-center justify-center py-16">
-          <Loader2 className={cn('h-8 w-8 animate-spin mb-4', 'font-sans text-[#274F35]')} />
+          <Loader2
+            className={cn('h-8 w-8 motion-safe:animate-spin mb-4', 'font-sans text-foreground')}
+          />
           <p className="text-muted-foreground">{t('checkingEligibility')}</p>
         </div>
       </DashboardLayout>

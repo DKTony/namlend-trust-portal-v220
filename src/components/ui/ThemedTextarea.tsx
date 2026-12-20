@@ -35,8 +35,8 @@ export const ThemedTextarea = React.forwardRef<HTMLTextAreaElement, ThemedTextar
       <textarea
         className={cn(
           'flex min-h-[80px] w-full px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm transition-all duration-200',
-          'rounded-xl border border-input bg-white text-[#274F35] placeholder:text-muted-foreground focus:border-[#3F713E] focus:ring-[#3F713E]/20 aria-[invalid=true]:border-destructive',
-          'font-sans text-[#274F35]',
+          'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 aria-[invalid=true]:border-destructive',
+          'font-sans text-foreground',
           className
         )}
         ref={ref}

@@ -380,7 +380,7 @@ export default function TenantInfoPage() {
         {tenant.canManageDocuments && <UploadDocumentDialog institutionId={institutionId} />}
       </div>
 
-      <Card id="brand-identity" className="scroll-mt-6 border-primary/20 bg-[#F7FAF6]">
+      <Card id="brand-identity" className="scroll-mt-6 border-primary/20 bg-background">
         <CardHeader>
           <CardTitle>Brand Identity</CardTitle>
           <CardDescription>
@@ -397,7 +397,7 @@ export default function TenantInfoPage() {
             />
           </div>
           <div>
-            <p className="mb-3 text-sm font-medium text-[#274F35]">Approved company palette</p>
+            <p className="mb-3 text-sm font-medium text-foreground">Approved company palette</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
               {[
                 ['Primary green', '#3F713E'],

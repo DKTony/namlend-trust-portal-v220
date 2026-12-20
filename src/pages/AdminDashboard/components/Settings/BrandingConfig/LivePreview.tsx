@@ -13,7 +13,7 @@ interface LivePreviewProps {
 
 export function LivePreview({ config }: LivePreviewProps) {
   return (
-    <Card className="border-2 border-dashed border-[#B9CCB3]">
+    <Card className="border-2 border-dashed border-primary/35">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
           <Eye className="h-4 w-4" />
@@ -21,7 +21,7 @@ export function LivePreview({ config }: LivePreviewProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-[#DCE8D8]">
+        <div className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-border">
           {config.assets.logo_url ? (
             <img
               src={config.assets.logo_url}

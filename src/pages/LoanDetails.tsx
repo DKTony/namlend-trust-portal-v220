@@ -162,10 +162,7 @@ export default function LoanDetails() {
     return (
       <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title="Loan Details">
         <div role="status" className="flex items-center justify-center py-16">
-          <Loader2
-            className="cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-[#274F35]')"
-            aria-hidden
-          />
+          <Loader2 className="h-8 w-8 motion-safe:animate-spin text-foreground" aria-hidden />
           <span className="sr-only">Loading…</span>
         </div>
       </DashboardLayout>
@@ -183,7 +180,7 @@ export default function LoanDetails() {
           <ThemedCard>
             <div className="flex flex-col items-center justify-center py-12">
               <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-[#274F35]')}>
+              <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-foreground')}>
                 Loan Not Found
               </h3>
               <p className="text-muted-foreground text-center mb-4">
@@ -220,7 +217,7 @@ export default function LoanDetails() {
           <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div>
               <h1
-                className={cn('text-3xl font-bold', 'font-sans text-[#274F35]')}
+                className={cn('text-3xl font-bold', 'font-sans text-foreground')}
                 data-testid="loan-amount"
               >
                 {formatNAD(loan.amount)}
@@ -242,7 +239,7 @@ export default function LoanDetails() {
             {/* Progress Card */}
             <ThemedCard data-testid="loan-progress-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                   Payment Progress
                 </h3>
               </div>
@@ -252,7 +249,7 @@ export default function LoanDetails() {
                     <span className="text-muted-foreground">
                       {loan.total_paid == null ? 'Total paid unavailable' : `${paidTotal} paid`}
                     </span>
-                    <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                    <span className={cn('font-medium', 'font-sans text-foreground')}>
                       {progressPercent}%
                     </span>
                   </div>
@@ -266,7 +263,7 @@ export default function LoanDetails() {
                   <div className="flex flex-wrap justify-between gap-2 text-sm">
                     <span className="text-muted-foreground">{balanceLabel}</span>
                     <span
-                      className={cn('font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('font-semibold', 'font-sans text-foreground')}
                       data-testid="outstanding-balance"
                     >
                       {formatNAD(outstandingBalance)}
@@ -294,27 +291,27 @@ export default function LoanDetails() {
             {/* Loan Details */}
             <ThemedCard data-testid="loan-details-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                   Loan Details
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Term</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.term_months} months
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Interest Rate</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.interest_rate}%
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Scheduled monthly payment</p>
                   <p
-                    className={cn('font-medium', 'font-sans text-[#274F35]')}
+                    className={cn('font-medium', 'font-sans text-foreground')}
                     data-testid="monthly-payment"
                   >
                     {formatNAD(loan.monthly_payment)}
@@ -322,17 +319,17 @@ export default function LoanDetails() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Scheduled total</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>{scheduledTotal}</p>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>{scheduledTotal}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Disbursed</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.disbursed_at ? formatDateSafe(loan.disbursed_at) : 'Pending'}
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Created</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {formatDateSafe(loan.created_at)}
                   </p>
                 </div>
@@ -390,7 +387,7 @@ export default function LoanDetails() {
                             <div className="flex items-center gap-3">
                               <PaymentStatusGlyph status={payment.status} />
                               <div>
-                                <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                                <p className={cn('font-medium', 'font-sans text-foreground')}>
                                   {formatNAD(payment.amount)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
@@ -438,7 +435,7 @@ export default function LoanDetails() {
             {paymentsEnabled && hasBalance && (
               <ThemedCard data-testid="quick-actions-card">
                 <div className="mb-4">
-                  <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                     Make a Payment
                   </h3>
                   <p className="text-sm text-muted-foreground">Review your repayment details</p>
@@ -482,18 +479,18 @@ export default function LoanDetails() {
             {/* Payment Summary */}
             <ThemedCard data-testid="loan-summary-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>Summary</h3>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>Summary</h3>
               </div>
               <div className="space-y-3 tabular-nums">
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-muted-foreground">Original principal</span>
-                  <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <span className={cn('font-medium', 'font-sans text-foreground')}>
                     {formatNAD(loan.amount)}
                   </span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-muted-foreground">Scheduled interest</span>
-                  <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <span className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.total_repayment == null
                       ? 'Unavailable'
                       : formatNAD(loan.total_repayment - loan.amount)}
@@ -502,7 +499,7 @@ export default function LoanDetails() {
                 <Separator />
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-sm text-muted-foreground">Scheduled total</span>
-                  <span className={cn('font-semibold', 'font-sans text-[#274F35]')}>
+                  <span className={cn('font-semibold', 'font-sans text-foreground')}>
                     {scheduledTotal}
                   </span>
                 </div>

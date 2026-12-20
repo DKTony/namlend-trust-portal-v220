@@ -27,6 +27,8 @@ describe('brandTokens', () => {
     expect(tokens['--muted']).toBe('205.5 33% 94%');
     expect(tokens['--accent']).toBe(tokens['--muted']);
     expect(tokens['--border']).toBe('205.5 26% 88%');
+    // Secondary buttons hover onto the same pale tint, so they never flash the OG green.
+    expect(tokens['--accent-hover']).toBe(tokens['--border']);
     expect(tokens['--background']).toBe('205.5 29% 97%');
     for (const name of Object.keys(tokens)) expect(BRAND_TOKEN_NAMES).toContain(name);
   });

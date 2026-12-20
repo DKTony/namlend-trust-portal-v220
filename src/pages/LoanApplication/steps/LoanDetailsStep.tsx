@@ -54,8 +54,8 @@ export default function LoanDetailsStep({ formData, onFormChange }: LoanDetailsS
               id="term"
               data-testid="loan-term-select"
               className={cn(
-                'rounded-xl border border-input bg-white text-[#274F35] placeholder:text-muted-foreground focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-                'font-sans text-[#274F35]'
+                'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20',
+                'font-sans text-foreground'
               )}
             >
               <SelectValue placeholder={t('loanDetailsStep.termPlaceholder')} />
@@ -76,8 +76,8 @@ export default function LoanDetailsStep({ formData, onFormChange }: LoanDetailsS
             id="purpose"
             data-testid="loan-purpose-select"
             className={cn(
-              'rounded-xl border border-input bg-white text-[#274F35] placeholder:text-muted-foreground focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-              'font-sans text-[#274F35]'
+              'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20',
+              'font-sans text-foreground'
             )}
           >
             <SelectValue placeholder={t('loanDetailsStep.purposePlaceholder')} />

@@ -278,7 +278,7 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
           className={cn(
             'relative flex h-full w-full flex-col overflow-hidden',
             compact ? 'rounded-2xl p-1' : 'rounded-3xl p-5',
-            'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
+            'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
           )}
         >
           {renderBrand(compact)}

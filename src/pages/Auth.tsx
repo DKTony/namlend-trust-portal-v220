@@ -294,9 +294,9 @@ export default function Auth() {
 
   if (loading) {
     return (
-      <div className={cn('min-h-screen flex items-center justify-center', 'bg-[#F7FAF6]')}>
+      <div className={cn('min-h-screen flex items-center justify-center', 'bg-background')}>
         <Loader2
-          className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-[#274F35]')}
+          className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-foreground')}
           aria-label="Loading"
         />
       </div>
@@ -306,22 +306,22 @@ export default function Auth() {
   return (
     <div
       className={cn(
-        'min-h-screen flex items-center justify-center p-4 font-sans transition-colors duration-500',
-        'bg-[#F7FAF6]'
+        'min-h-screen flex items-center justify-center p-4 font-sans motion-safe:transition-colors motion-safe:duration-500',
+        'bg-background'
       )}
     >
       <div
         className={cn(
           'max-w-5xl w-full overflow-hidden flex md:min-h-[650px]',
-          'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+          'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
           'rounded-2xl'
         )}
       >
         {/* Left Side: Brand & Visual */}
-        <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#274F35] p-12 text-white md:flex">
+        <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-primary-hover p-12 text-white md:flex">
           {/* Abstract Background Elements */}
-          <div className="pointer-events-none absolute -mr-20 -mt-20 h-96 w-96 rounded-full bg-[#7CA05C] opacity-25 blur-[120px] right-0 top-0" />
-          <div className="pointer-events-none absolute -mb-10 -ml-10 h-80 w-80 rounded-full bg-[#3F713E] opacity-35 blur-[100px] bottom-0 left-0" />
+          <div className="pointer-events-none absolute -mr-20 -mt-20 h-96 w-96 rounded-full bg-[var(--brand-secondary)] opacity-25 blur-[120px] right-0 top-0" />
+          <div className="pointer-events-none absolute -mb-10 -ml-10 h-80 w-80 rounded-full bg-primary opacity-35 blur-[100px] bottom-0 left-0" />
 
           <div className="relative z-10">
             <button
@@ -330,7 +330,7 @@ export default function Auth() {
               className="flex items-center gap-3 mb-2 text-left"
               data-testid="auth-brand-home"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7FAF6] p-1 shadow-glow">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-background p-1 shadow-glow">
                 <img
                   src="/og-financial-mark-v2.svg"
                   alt=""
@@ -354,7 +354,7 @@ export default function Auth() {
           </div>
 
           <div className="relative z-10 flex w-fit items-center gap-3 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white/80 backdrop-blur-sm">
-            <ShieldCheck size={18} className="text-[#BBD0AC]" aria-hidden />
+            <ShieldCheck size={18} className="text-accent" aria-hidden />
             <span>Identity verified and credit reviewed before any loan</span>
           </div>
         </div>
@@ -369,7 +369,7 @@ export default function Auth() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="mb-6 text-sm font-medium text-[#274F35] hover:underline"
+              className="mb-6 text-sm font-medium text-foreground hover:underline"
               data-testid="auth-back-home"
             >
               Back to home
@@ -378,21 +378,21 @@ export default function Auth() {
             <div className="mb-8">
               {isPasswordReset ? (
                 <>
-                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-foreground')}>
                     Reset Password
                   </h3>
                   <p className="text-muted-foreground">Create a new secure password.</p>
                 </>
               ) : authMode === 'login' ? (
                 <>
-                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-foreground')}>
                     Welcome back
                   </h3>
                   <p className="text-muted-foreground">Please enter your details to sign in.</p>
                 </>
               ) : authMode === 'signup' ? (
                 <>
-                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-2xl font-bold mb-2', 'font-sans text-foreground')}>
                     Create Account
                   </h3>
                   <p className="text-muted-foreground">
@@ -406,7 +406,7 @@ export default function Auth() {
                     tabIndex={-1}
                     className={cn(
                       'text-2xl font-bold mb-2 focus:outline-none',
-                      'font-sans text-[#274F35]'
+                      'font-sans text-foreground'
                     )}
                   >
                     Get back into your account
@@ -430,7 +430,7 @@ export default function Auth() {
                 <div className="space-y-2">
                   <label
                     htmlFor="reset-new-password"
-                    className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                   >
                     New password
                   </label>
@@ -453,7 +453,7 @@ export default function Auth() {
                 <div className="space-y-2">
                   <label
                     htmlFor="reset-confirm-password"
-                    className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                    className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                   >
                     Confirm password
                   </label>
@@ -491,7 +491,7 @@ export default function Auth() {
                   <div className="space-y-2">
                     <label
                       htmlFor="login-email"
-                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                     >
                       Email
                     </label>
@@ -519,7 +519,7 @@ export default function Auth() {
                     <div className="flex justify-between items-center">
                       <label
                         htmlFor="login-password"
-                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                       >
                         Password
                       </label>
@@ -581,7 +581,7 @@ export default function Auth() {
                     <div className="space-y-2">
                       <label
                         htmlFor="signup-first-name"
-                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                       >
                         First name
                       </label>
@@ -608,7 +608,7 @@ export default function Auth() {
                     <div className="space-y-2">
                       <label
                         htmlFor="signup-last-name"
-                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                       >
                         Last name
                       </label>
@@ -637,7 +637,7 @@ export default function Auth() {
                   <div className="space-y-2">
                     <label
                       htmlFor="signup-email"
-                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                     >
                       Email
                     </label>
@@ -665,7 +665,7 @@ export default function Auth() {
                     <div className="space-y-2">
                       <label
                         htmlFor="signup-phone"
-                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                       >
                         Phone number
                       </label>
@@ -690,7 +690,7 @@ export default function Auth() {
                     <div className="space-y-2">
                       <label
                         htmlFor="signup-id-number"
-                        className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                       >
                         ID number
                       </label>
@@ -719,7 +719,7 @@ export default function Auth() {
                   <div className="space-y-2">
                     <label
                       htmlFor="signup-password"
-                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                     >
                       Password
                     </label>
@@ -746,7 +746,7 @@ export default function Auth() {
                   <div className="space-y-2">
                     <label
                       htmlFor="signup-confirm-password"
-                      className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('text-sm font-semibold', 'font-sans text-foreground')}
                     >
                       Confirm password
                     </label>

@@ -102,7 +102,7 @@ const BulkActionsPanel: React.FC<BulkActionsPanelProps> = ({
             <ThemedBadge className="bg-blue-100  text-blue-800  border-blue-200 ">
               {selectedCount} Selected
             </ThemedBadge>
-            <span className={cn('text-sm font-medium', 'font-sans text-[#274F35]')}>
+            <span className={cn('text-sm font-medium', 'font-sans text-foreground')}>
               Bulk Actions Available
             </span>
           </div>

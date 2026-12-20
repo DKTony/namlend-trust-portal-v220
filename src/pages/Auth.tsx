@@ -161,9 +161,15 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
+      // noValidate turns off the browser's `required` check, so both fields are checked here.
       const emailValidation = emailSchema.safeParse(email.trim());
+      const errors: Record<string, string> = {};
       if (!emailValidation.success) {
-        reportErrors({ 'login-email': emailValidation.error.issues[0].message });
+        errors['login-email'] = emailValidation.error.issues[0].message;
+      }
+      if (!password) errors['login-password'] = 'Enter your password.';
+      if (Object.keys(errors).length > 0) {
+        reportErrors(errors);
         setIsLoading(false);
         return;
       }
@@ -199,9 +205,20 @@ export default function Auth() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     // All client-side checks at once, so every problem is visible after one submit.
+    // The form sets noValidate so errors render inline, which also turns off the browser's
+    // `required` check: every required field must be checked here, or blank profiles get
+    // through (the password provider accepts them).
+    const firstName = signupData.firstName.trim();
+    const lastName = signupData.lastName.trim();
+    const phone = signupData.phone.trim();
+    const idNumber = signupData.idNumber.trim();
     const emailCheck = emailSchema.safeParse(signupData.email.trim());
     const errors: Record<string, string> = {};
+    if (!firstName) errors['signup-first-name'] = 'Enter your first name.';
+    if (!lastName) errors['signup-last-name'] = 'Enter your last name.';
     if (!emailCheck.success) errors['signup-email'] = emailCheck.error.issues[0].message;
+    if (!phone) errors['signup-phone'] = 'Enter your phone number.';
+    if (!idNumber) errors['signup-id-number'] = 'Enter your ID number.';
     // Convex Auth's default password policy requires 8+ characters. Check it here so
     // the user gets a clear message instead of a raw server "Invalid password".
     if (signupData.password.length < 8) {
@@ -218,9 +235,9 @@ export default function Auth() {
     try {
       const normalizedSignupEmail = emailCheck.data.toLowerCase();
       const { error } = await signUp(normalizedSignupEmail, signupData.password, {
-        full_name: `${signupData.firstName} ${signupData.lastName}`.trim(),
-        phone: signupData.phone,
-        id_number: signupData.idNumber,
+        full_name: `${firstName} ${lastName}`,
+        phone,
+        id_number: idNumber,
       });
 
       if (error) {

@@ -43,6 +43,23 @@ beforeEach(() => {
   signUp.mockReset();
 });
 
+const COMPLETE_SIGNUP: Record<string, string> = {
+  'First name': 'Ndapewa',
+  'Last name': 'Shilongo',
+  Email: 'nd@example.com',
+  'Phone number': '+264 81 000 0000',
+  'ID number': '90010100000',
+  Password: 'correct-horse',
+  'Confirm password': 'correct-horse',
+};
+
+function fillSignup(overrides: Record<string, string> = {}) {
+  for (const [label, value] of Object.entries({ ...COMPLETE_SIGNUP, ...overrides })) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.submit(screen.getByTestId('signup-submit-button').closest('form')!);
+}
+
 describe('auth fields', () => {
   it('names every sign-in field', () => {
     renderAuth();
@@ -67,14 +84,7 @@ describe('auth fields', () => {
 
   it('reports mismatched passwords beside the field and moves focus there', async () => {
     renderAuth('?mode=signup');
-    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ndapewa' } });
-    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Shilongo' } });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nd@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), {
-      target: { value: 'correct-hose' },
-    });
-    fireEvent.submit(screen.getByTestId('signup-submit-button').closest('form')!);
+    fillSignup({ 'Confirm password': 'correct-hose' });
 
     const confirm = screen.getByLabelText('Confirm password');
     await waitFor(() => expect(confirm).toHaveFocus());
@@ -89,13 +99,57 @@ describe('auth fields', () => {
 
   it('reports a short password beside the password field', async () => {
     renderAuth('?mode=signup');
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nd@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'short' } });
-    fireEvent.submit(screen.getByTestId('signup-submit-button').closest('form')!);
+    fillSignup({ Password: 'short', 'Confirm password': 'short' });
     const password = screen.getByLabelText('Password');
     await waitFor(() => expect(password).toHaveFocus());
     expect(password).toHaveAccessibleDescription(/at least 8 characters/);
+  });
+
+  it('requires name, phone and ID number before creating an account', async () => {
+    renderAuth('?mode=signup');
+    // Blank and whitespace-only values both count as missing.
+    fillSignup({ 'First name': '', 'Last name': '   ', 'Phone number': '', 'ID number': ' ' });
+
+    const firstName = screen.getByLabelText('First name');
+    await waitFor(() => expect(firstName).toHaveFocus());
+    for (const [label, message] of [
+      ['First name', 'Enter your first name.'],
+      ['Last name', 'Enter your last name.'],
+      ['Phone number', 'Enter your phone number.'],
+      ['ID number', 'Enter your ID number.'],
+    ]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message);
+    }
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('sends trimmed registration details once every field is filled', async () => {
+    signUp.mockResolvedValue({ error: null });
+    renderAuth('?mode=signup');
+    fillSignup({
+      'First name': ' Ndapewa ',
+      'Last name': 'Shilongo ',
+      'Phone number': ' +264 81 000 0000',
+      'ID number': '90010100000 ',
+    });
+    await waitFor(() =>
+      expect(signUp).toHaveBeenCalledWith('nd@example.com', 'correct-horse', {
+        full_name: 'Ndapewa Shilongo',
+        phone: '+264 81 000 0000',
+        id_number: '90010100000',
+      })
+    );
+  });
+
+  it('asks for the password beside the field before signing in', async () => {
+    renderAuth();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nd@example.com' } });
+    fireEvent.click(screen.getByTestId('login-button'));
+    const password = screen.getByLabelText('Password');
+    await waitFor(() => expect(password).toHaveFocus());
+    expect(password).toHaveAccessibleDescription('Enter your password.');
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it('keeps the button label while signing in', async () => {

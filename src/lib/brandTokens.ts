@@ -16,6 +16,7 @@ export const BRAND_TOKEN_NAMES = [
   '--primary-hover',
   '--muted',
   '--accent',
+  '--accent-hover',
   '--secondary',
   '--border',
   '--background',
@@ -74,7 +75,7 @@ export function brandTokens(colors: {
     const hue = hsl.split(' ')[0];
     tokens['--primary'] = tokens['--ring'] = hsl;
     tokens['--muted'] = tokens['--accent'] = tokens['--secondary'] = `${hue} 33% 94%`;
-    tokens['--border'] = `${hue} 26% 88%`;
+    tokens['--border'] = tokens['--accent-hover'] = `${hue} 26% 88%`;
     tokens['--background'] = `${hue} 29% 97%`;
   }
   const ink = colors.accent_color ?? '';

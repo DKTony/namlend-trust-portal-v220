@@ -25,18 +25,18 @@ const HeroSection = () => {
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="text-center lg:text-left">
             <div className="mb-8 flex flex-wrap justify-center gap-3 lg:justify-start">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#B9CCB3] bg-[#EEF5EB] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#274F35]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/35 bg-muted px-4 py-2 text-sm font-bold uppercase tracking-wider text-foreground">
                 <Shield className="h-4 w-4" /> NAMFISA licensed
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE8D8] bg-white px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#274F35]">
-                <Zap className="h-4 w-4 text-[#7CA05C]" /> Credit review
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-sm font-bold uppercase tracking-wider text-foreground">
+                <Zap className="h-4 w-4 text-primary" /> Credit review
               </span>
             </div>
 
-            <h1 className="mb-6 font-sans text-4xl font-bold leading-tight text-[#274F35] sm:text-5xl md:text-6xl lg:text-7xl">
-              Quick loans for <span className="text-[#3F713E]">every Namibian</span>
+            <h1 className="mb-6 font-sans text-4xl font-bold leading-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+              Quick loans for <span className="text-primary">every Namibian</span>
             </h1>
-            <p className="mx-auto mb-8 max-w-xl text-lg text-[#274F35]/75 md:text-xl lg:mx-0">
+            <p className="mx-auto mb-8 max-w-xl text-lg text-foreground md:text-xl lg:mx-0">
               Apply online with transparent terms. Your verified application goes directly to an OG
               Financial Services loan officer for credit review.
             </p>
@@ -48,7 +48,7 @@ const HeroSection = () => {
                 Calculate loan
               </LandingButton>
             </div>
-            <div className="grid max-w-lg grid-cols-3 gap-4 text-left text-[#274F35] lg:mx-0">
+            <div className="grid max-w-lg grid-cols-3 gap-4 text-left text-foreground lg:mx-0">
               <div>
                 <strong className="block text-2xl">32%</strong>
                 <span className="text-sm text-muted-foreground">Maximum APR</span>
@@ -72,12 +72,12 @@ const HeroSection = () => {
                   alt="OG Financial Services CC"
                   className="mx-auto mb-6 h-16 w-auto max-w-full"
                 />
-                <h2 className="text-2xl font-bold text-[#274F35]">Start your application</h2>
+                <h2 className="text-2xl font-bold text-foreground">Start your application</h2>
                 <p className="mt-1 text-sm text-muted-foreground">What you can apply for</p>
               </div>
               {/* What an applicant can expect, stated once. No inputs here: nothing on the landing
                   page is carried into the application. */}
-              <dl className="space-y-3 text-sm text-[#274F35]">
+              <dl className="space-y-3 text-sm text-foreground">
                 <div className="flex flex-wrap justify-between gap-x-3 border-b border-border pb-3">
                   <dt className="text-muted-foreground">Loan amounts</dt>
                   <dd className="font-semibold tabular-nums">

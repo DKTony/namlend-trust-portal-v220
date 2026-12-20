@@ -132,7 +132,7 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
             className={cn(
               compact ? 'h-10 w-10' : 'w-10 h-10',
               'rounded-xl flex items-center justify-center shadow-lg',
-              'rounded-xl bg-[var(--brand-primary)] text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)]'
+              'rounded-xl bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover'
             )}
             data-testid="sidebar-brand-fallback"
             role="img"
@@ -143,14 +143,10 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
         )}
         {!compact && (brandingConfig.assets.show_company_name_with_logo || !showImage) && (
           <div className="min-w-0">
-            <h1
-              className={cn('font-bold text-xl truncate', 'font-sans text-[var(--brand-accent)]')}
-            >
+            <h1 className={cn('font-bold text-xl truncate', 'font-sans text-foreground')}>
               {displayTitle}
             </h1>
-            <p
-              className={cn('text-xs opacity-60 truncate', 'font-sans text-[var(--brand-accent)]')}
-            >
+            <p className={cn('text-xs truncate', 'font-sans text-muted-foreground')}>
               {displaySubtitle}
             </p>
           </div>
@@ -219,8 +215,8 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
                           'flex min-h-11 shrink-0 items-center rounded-xl transition-colors group relative overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current motion-reduce:transition-none',
                           compact ? 'justify-center p-3' : 'gap-4 px-4 py-3',
                           isActive
-                            ? 'rounded-xl bg-[var(--brand-primary)] text-white shadow-md transition-colors hover:bg-[var(--brand-accent)]'
-                            : 'font-sans text-[var(--brand-accent)] opacity-70 hover:bg-white/5 hover:opacity-100'
+                            ? 'rounded-xl bg-primary text-primary-foreground shadow-md transition-colors hover:bg-primary-hover'
+                            : 'font-sans text-foreground hover:bg-muted'
                         )
                       }
                       data-testid={`sidebar-nav-${item.id}`}
@@ -278,7 +274,7 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
           className={cn(
             'relative flex h-full w-full flex-col overflow-hidden',
             compact ? 'rounded-2xl p-1' : 'rounded-3xl p-5',
-            'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
+            'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
           )}
         >
           {renderBrand(compact)}

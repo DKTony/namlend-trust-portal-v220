@@ -17,12 +17,12 @@ const LandingButton: React.FC<LandingButtonProps> = ({
   let variantClass = '';
   if (variant === 'primary') {
     variantClass =
-      'rounded-xl bg-[#3F713E] text-white shadow-sm transition-colors hover:bg-[#274F35]';
+      'rounded-xl bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover';
   } else if (variant === 'secondary') {
     variantClass =
-      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] transition-colors hover:bg-[#EEF5EB]';
+      'rounded-xl border border-primary/35 bg-white text-foreground transition-colors hover:bg-muted';
   } else {
-    variantClass = 'bg-transparent font-sans text-[#274F35] hover:bg-[#EEF5EB]';
+    variantClass = 'bg-transparent font-sans text-foreground hover:bg-muted';
   }
 
   return (
@@ -31,7 +31,7 @@ const LandingButton: React.FC<LandingButtonProps> = ({
         'relative px-6 py-3 font-semibold flex items-center justify-center gap-2',
         fullWidth && 'w-full',
         variantClass,
-        'rounded-xl transition-transform duration-200 active:scale-[0.98]',
+        'rounded-xl motion-safe:transition-transform motion-safe:duration-200 motion-safe:active:scale-[0.98]',
         className
       )}
       {...props}

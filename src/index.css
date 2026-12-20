@@ -81,7 +81,7 @@
   }
 
   html {
-    background: #f7faf6;
+    background: hsl(var(--background));
   }
 
   body {
@@ -91,8 +91,8 @@
   }
 
   ::selection {
-    background: rgba(124, 160, 92, 0.35);
-    color: #274f35;
+    background: hsl(var(--accent-hover));
+    color: hsl(var(--foreground));
   }
 }
 

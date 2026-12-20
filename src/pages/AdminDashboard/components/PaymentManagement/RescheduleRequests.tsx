@@ -93,7 +93,7 @@ const RescheduleRequests: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+          <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
             Payment Reschedule Requests
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -127,7 +127,7 @@ const RescheduleRequests: React.FC = () => {
         <ThemedCard>
           <div className="text-center py-10">
             <CalendarClock className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-            <h4 className={cn('font-medium', 'font-sans text-[#274F35]')}>No {filter} requests</h4>
+            <h4 className={cn('font-medium', 'font-sans text-foreground')}>No {filter} requests</h4>
             <p className="text-sm text-muted-foreground">
               Reschedule requests submitted by clients appear here for review.
             </p>
@@ -143,7 +143,7 @@ const RescheduleRequests: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className={cn('font-semibold truncate', 'font-sans text-[#274F35]')}>
+                      <span className={cn('font-semibold truncate', 'font-sans text-foreground')}>
                         {req.clientName}
                       </span>
                     </div>

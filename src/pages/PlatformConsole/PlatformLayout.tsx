@@ -47,7 +47,7 @@ const PlatformLayout: React.FC = () => {
       className={cn(
         'border-b px-4 py-3 sm:px-5 flex min-h-16 items-center justify-between gap-3 backdrop-blur-md sticky top-0 z-20',
         layout.isCompact && 'pl-16',
-        'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+        'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
         'rounded-none border-x-0 border-t-0'
       )}
     >
@@ -57,7 +57,7 @@ const PlatformLayout: React.FC = () => {
           <h1
             className={cn(
               'truncate text-base font-semibold sm:text-xl',
-              'font-sans text-[#274F35]'
+              'font-sans text-foreground'
             )}
           >
             Platform Console
@@ -72,7 +72,7 @@ const PlatformLayout: React.FC = () => {
 
   return (
     <AdaptiveShell
-      className={cn('transition-colors duration-500', 'bg-[#F7FAF6]')}
+      className={cn('motion-safe:transition-colors motion-safe:duration-500', 'bg-background')}
       sidebar={<GroupedSidebar {...sidebarProps} displayMode="sidebar" />}
       rail={<GroupedSidebar {...sidebarProps} displayMode="rail" />}
       mobileNavigation={<GroupedSidebar {...sidebarProps} displayMode="drawer" />}

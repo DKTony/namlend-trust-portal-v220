@@ -76,7 +76,7 @@ function LoanReviewBody({ request }: { request: ApprovalRequest }) {
             <DollarSign className="h-4 w-4" />
             <span className="text-xs font-medium uppercase tracking-wider">Principal</span>
           </div>
-          <p className="font-sans text-3xl font-bold tracking-tight text-[#274F35]">
+          <p className="font-sans text-3xl font-bold tracking-tight text-foreground">
             {fields.amount !== null ? formatNAD(fields.amount) : '—'}
           </p>
         </ThemedCard>
@@ -131,7 +131,7 @@ function LoanReviewBody({ request }: { request: ApprovalRequest }) {
                   {recommendation.label}
                 </ThemedBadge>
               ) : (
-                <p className="font-sans text-sm font-semibold text-[#274F35]">{item.value}</p>
+                <p className="font-sans text-sm font-semibold text-foreground">{item.value}</p>
               )}
             </div>
           ))}
@@ -145,7 +145,7 @@ function LoanReviewBody({ request }: { request: ApprovalRequest }) {
               <ShieldCheck className="h-3.5 w-3.5" /> Credit Score
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-sans text-sm font-medium text-[#274F35]">
+              <span className="font-sans text-sm font-medium text-foreground">
                 {displayValue(fields.creditScore)}
               </span>
               {creditBand && (
@@ -161,7 +161,7 @@ function LoanReviewBody({ request }: { request: ApprovalRequest }) {
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock className="h-3.5 w-3.5" /> Submitted
             </span>
-            <span className="text-sm font-medium text-[#274F35]">
+            <span className="text-sm font-medium text-foreground">
               {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
             </span>
           </div>
@@ -190,7 +190,7 @@ function GenericRequestBody({ request }: { request: ApprovalRequest }) {
           className="flex items-start justify-between gap-4 rounded-xl p-3 hover:bg-accent/50"
         >
           <span className="text-sm text-muted-foreground">{row.label}</span>
-          <span className="max-w-[60%] text-right font-sans text-sm font-medium text-[#274F35]">
+          <span className="max-w-[60%] text-right font-sans text-sm font-medium text-foreground">
             {row.value}
           </span>
         </div>
@@ -228,7 +228,7 @@ export function ApprovalRequestDialog({
         data-testid="approvals-review-dialog"
         className={cn(
           'gap-0 overflow-y-auto p-0 border-border',
-          'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+          'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
           isKyc
             ? 'max-w-5xl max-h-[min(90vh,calc(100dvh-2rem))]'
             : 'max-w-3xl max-h-[min(90vh,calc(100dvh-2rem))]'
@@ -256,7 +256,7 @@ export function ApprovalRequestDialog({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <DialogTitle className="font-sans text-xl font-bold tracking-tight text-[#274F35]">
+                    <DialogTitle className="font-sans text-xl font-bold tracking-tight text-foreground">
                       {getApprovalDialogTitle(request.request_type)}
                     </DialogTitle>
                     <DialogDescription>Review and take action</DialogDescription>

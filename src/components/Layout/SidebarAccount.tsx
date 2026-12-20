@@ -19,7 +19,7 @@ export function SidebarAccount({ compact, userName, userEmail, onSignOut }: Side
   const avatar = (
     <span
       aria-hidden
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-sm font-bold text-primary-foreground shadow-sm"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm"
     >
       {userName.charAt(0).toUpperCase() || 'U'}
     </span>

@@ -29,7 +29,7 @@ export default function LoanApplicationHeader({
         {t('backToDashboard')}
       </ThemedButton>
 
-      <h1 className={cn('text-3xl font-bold mb-2', 'font-sans text-[#274F35]')}>{t('title')}</h1>
+      <h1 className={cn('text-3xl font-bold mb-2', 'font-sans text-foreground')}>{t('title')}</h1>
       <p className="text-muted-foreground">{t('subtitle')}</p>
 
       <div className="mt-6">

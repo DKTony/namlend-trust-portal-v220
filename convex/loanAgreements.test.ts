@@ -17,6 +17,7 @@ import type { Doc, Id } from './_generated/dataModel';
 import { CREDIT_POLICY_KEY, DEFAULT_CREDIT_POLICY } from './lib/creditPolicy';
 import { ensurePaymentSchedule } from './lib/scheduleGeneration';
 import { SOURCE_COMPANY_DETAILS } from './lib/agreement/standardTerms';
+import { BORROWER_OWNED_FIELDS, onFileMessage } from './lib/agreement/validation';
 import schema from './schema';
 
 vi.stubEnv('CONVEX_SITE_URL', 'https://test.convex.site');
@@ -61,7 +62,7 @@ interface World {
 
 async function seedWorld(
   t: T,
-  profile: Partial<typeof COMPLETE_PROFILE> = COMPLETE_PROFILE
+  profile: Partial<typeof COMPLETE_PROFILE> & { addressLine2?: string } = COMPLETE_PROFILE
 ): Promise<World> {
   return t.run(async (ctx) => {
     const now = Date.now();
@@ -390,6 +391,238 @@ describe('B — missing information', () => {
     expect(profile).toMatchObject({ accountType: 'Cheque', workAddress: '5 Test Road, Windhoek' });
     ws = await officer.query(api.loanAgreements.getWorkspace, { loanId: w.loanId });
     expect(ws.view!.issues.filter((i) => i.blocking)).toEqual([]);
+  });
+});
+
+describe('B2 — borrower-owned details are fill-only for staff', () => {
+  // A dishonest officer who could overwrite these could redirect the disbursement or the
+  // borrower's notices. Staff may fill a gap; the borrower changes what is on file.
+  const borrowerProfile = (t: T, userId: Id<'users'>) =>
+    t.run(async (ctx) =>
+      ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (q) => q.eq('userId', userId))
+        .first()
+    ) as Promise<Doc<'profiles'>>;
+  const corrections = (t: T, profileId: Id<'profiles'>) =>
+    t.run(async (ctx) =>
+      (await ctx.db.query('auditLogs').collect()).filter(
+        (l) => l.entityId === profileId && l.action === 'AGREEMENT_CORRECTION'
+      )
+    );
+  /** Profile notices only: approving the loan sends the borrower its own notifications. */
+  const notificationsFor = (t: T, userId: Id<'users'>) =>
+    t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query('notifications')
+          .withIndex('by_userId', (q) => q.eq('userId', userId))
+          .collect()
+      ).filter((n) => n.entityType === 'profiles')
+    );
+
+  /** A valid value different from COMPLETE_PROFILE's, for every borrower-owned field. */
+  const OTHER: Record<(typeof BORROWER_OWNED_FIELDS)[number], string> = {
+    surname: 'Otherperson',
+    firstNames: 'Someone Else',
+    idNumber: '11111111111',
+    phone: '+264 81 999 9999',
+    addressLine1: '99 Elsewhere Road',
+    addressLine2: 'Unit 9',
+    city: 'Swakopmund',
+    postalCode: '90000',
+    country: 'South Africa',
+    bankName: 'Insider Bank',
+    accountHolderName: 'Someone Else',
+    accountNumber: '99999999999',
+    accountType: 'Cheque',
+    branchName: 'Elsewhere',
+    branchCode: '999999',
+  };
+
+  test('staff fill empty banking and contact fields; the audit is masked and the borrower is notified', async () => {
+    const t = convexTest(schema, modules);
+    const {
+      bankName: _b,
+      accountNumber: _n,
+      branchCode: _c,
+      phone: _p,
+      ...partial
+    } = COMPLETE_PROFILE;
+    const w = await seedWorld(t, partial);
+    await configure(t, w);
+    await as(t, w.officer).mutation(api.loans.approveLoan, { loanId: w.loanId });
+
+    const fill = {
+      bankName: 'Test Bank Namibia',
+      accountNumber: '62012345678',
+      branchCode: '280172',
+      phone: '+264 81 555 0101',
+    };
+    const result = await as(t, w.officer).mutation(api.loanAgreements.updateBorrowerDetails, {
+      loanId: w.loanId,
+      values: fill,
+    });
+    expect([...result.changed].sort()).toEqual(Object.keys(fill).sort());
+    const profile = await borrowerProfile(t, w.borrower);
+    expect(profile).toMatchObject(fill);
+    await settle(t);
+
+    // Audit: who, which fields, and masked before/after values — never the values.
+    const [log, ...more] = await corrections(t, profile._id);
+    expect(more).toEqual([]);
+    expect(log.userId).toBe(w.officer);
+    expect(log.oldState).toMatchObject({
+      values: { bankName: null, accountNumber: null, branchCode: null, phone: null },
+    });
+    expect(log.newState).toMatchObject({
+      detail: expect.stringContaining('OGFS-2026-000007'),
+      values: {
+        bankName: 'T***',
+        accountNumber: '****5678',
+        branchCode: '****172',
+        phone: '****0101',
+      },
+    });
+    // No raw value anywhere in the audit trail or the event stream.
+    const trail = await t.run(async (ctx) =>
+      JSON.stringify([
+        await ctx.db.query('auditLogs').collect(),
+        await ctx.db.query('stateTransitions').collect(),
+        await ctx.db.query('eventJournal').collect(),
+      ])
+    );
+    for (const raw of ['62012345678', '555 0101', '5550101', 'Test Bank Namibia', '280172'])
+      expect(trail).not.toContain(raw);
+
+    // The borrower is told what was added, with the account and phone masked.
+    const [note, ...others] = await notificationsFor(t, w.borrower);
+    expect(others).toEqual([]);
+    expect(note).toMatchObject({
+      category: 'account',
+      priority: 'high',
+      isRead: false,
+      entityType: 'profiles',
+      entityId: profile._id,
+      metadata: { loanId: w.loanId, fields: expect.arrayContaining(Object.keys(fill)) },
+    });
+    expect(note.message).toContain('Account number ****5678');
+    expect(note.message).toContain('Mobile no. ****0101');
+    expect(note.message).toContain('Bank name');
+    expect(note.message).not.toContain('62012345678');
+  });
+
+  test('every borrower-owned field already on file is refused with a field error', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t, { ...COMPLETE_PROFILE, addressLine2: 'Unit 1' });
+    await configure(t, w);
+    await as(t, w.officer).mutation(api.loans.approveLoan, { loanId: w.loanId });
+    const officer = as(t, w.officer);
+    const before = await borrowerProfile(t, w.borrower);
+
+    for (const field of BORROWER_OWNED_FIELDS) {
+      await expect(
+        officer.mutation(api.loanAgreements.updateBorrowerDetails, {
+          loanId: w.loanId,
+          values: { [field]: OTHER[field] },
+        }),
+        field
+      ).rejects.toMatchObject({
+        data: { code: 'VALIDATION_ERROR', fields: { [field]: onFileMessage(field) } },
+      });
+    }
+    // Clearing a value is an overwrite too.
+    await expect(
+      officer.mutation(api.loanAgreements.updateBorrowerDetails, {
+        loanId: w.loanId,
+        values: { addressLine2: '' },
+      })
+    ).rejects.toMatchObject({ data: { fields: { addressLine2: onFileMessage('addressLine2') } } });
+    // A permitted change riding along with an overwrite is not saved either.
+    await expect(
+      officer.mutation(api.loanAgreements.updateBorrowerDetails, {
+        loanId: w.loanId,
+        values: { accountNumber: OTHER.accountNumber, employerName: 'New Employer' },
+      })
+    ).rejects.toMatchObject({ data: { fields: { accountNumber: expect.any(String) } } });
+
+    // Resubmitting the value on file is a no-op, not an overwrite.
+    expect(
+      await officer.mutation(api.loanAgreements.updateBorrowerDetails, {
+        loanId: w.loanId,
+        values: { accountNumber: COMPLETE_PROFILE.accountNumber, phone: COMPLETE_PROFILE.phone },
+      })
+    ).toEqual({ changed: [] });
+
+    await settle(t);
+    const after = await borrowerProfile(t, w.borrower);
+    expect(after).toEqual(before);
+    expect(await corrections(t, before._id)).toEqual([]);
+    expect(await notificationsFor(t, w.borrower)).toEqual([]);
+  });
+
+  test('employment details stay correctable, audited masked, without a borrower notice', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    await configure(t, w);
+    await as(t, w.officer).mutation(api.loans.approveLoan, { loanId: w.loanId });
+    await as(t, w.officer).mutation(api.loanAgreements.updateBorrowerDetails, {
+      loanId: w.loanId,
+      values: { employerName: 'Namibia Test Mining', employeeNumber: 'EMP-7731' },
+    });
+    const profile = await borrowerProfile(t, w.borrower);
+    expect(profile).toMatchObject({
+      employerName: 'Namibia Test Mining',
+      employeeNumber: 'EMP-7731',
+    });
+    await settle(t);
+    const [log] = await corrections(t, profile._id);
+    expect(log.oldState).toMatchObject({
+      // EMP-0042 has 7 characters: the mask keeps 3 — never more than half.
+      values: { employerName: 'T***', employeeNumber: '****042' },
+    });
+    expect(log.newState).toMatchObject({
+      values: { employerName: 'N***', employeeNumber: '****731' },
+    });
+    expect(await notificationsFor(t, w.borrower)).toEqual([]);
+  });
+
+  test('staff of another tenant, clients and anonymous callers cannot touch borrower details', async () => {
+    const t = convexTest(schema, modules);
+    const { accountNumber: _n, ...partial } = COMPLETE_PROFILE;
+    const w = await seedWorld(t, partial);
+    await configure(t, w);
+    await as(t, w.officer).mutation(api.loans.approveLoan, { loanId: w.loanId });
+    const otherOfficer = await t.run(async (ctx) => {
+      const other = (await ctx.db.query('institutions').collect()).find((i) => i._id !== w.inst)!;
+      const userId = await ctx.db.insert('users', {});
+      await ctx.db.insert('userRoles', {
+        userId,
+        role: 'loan_officer',
+        institutionId: other._id,
+        createdAt: Date.now(),
+      });
+      return userId;
+    });
+    // Even a fill — the one change staff of the loan's own tenant may make — is refused.
+    const args = { loanId: w.loanId, values: { accountNumber: OTHER.accountNumber } };
+    for (const staff of [otherOfficer, w.otherAdmin]) {
+      await expect(
+        as(t, staff).mutation(api.loanAgreements.updateBorrowerDetails, args)
+      ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
+    }
+    for (const client of [w.borrower, w.stranger]) {
+      await expect(
+        as(t, client).mutation(api.loanAgreements.updateBorrowerDetails, args)
+      ).rejects.toThrow();
+    }
+    await expect(t.mutation(api.loanAgreements.updateBorrowerDetails, args)).rejects.toThrow();
+
+    await settle(t);
+    const profile = await borrowerProfile(t, w.borrower);
+    expect(profile.accountNumber).toBeUndefined();
+    expect(await corrections(t, profile._id)).toEqual([]);
+    expect(await notificationsFor(t, w.borrower)).toEqual([]);
   });
 });
 

@@ -30,6 +30,48 @@ export const CORRECTABLE_PROFILE_FIELDS = [
 
 export type CorrectableProfileField = (typeof CORRECTABLE_PROFILE_FIELDS)[number];
 
+/**
+ * Fields the BORROWER owns: they identify, reach or pay the borrower. Staff may fill one
+ * that is empty — closing a data gap before the agreement is issued — but never overwrite
+ * one from the agreement workspace. Whoever can overwrite these can redirect the
+ * disbursement (banking), divert the borrower's notices and one-time codes (contact) or
+ * substitute the person who signs (identity). An existing value changes only through the
+ * borrower's own profile, or KYC review for the ID number. Every staff fill is audited
+ * with masked values and the borrower is notified. Employment details stay correctable.
+ */
+export const BORROWER_OWNED_FIELDS = [
+  // Identity
+  'surname',
+  'firstNames',
+  'idNumber',
+  // Contact: the mobile number, and the residential address, which the Standard Terms
+  // make the borrower's chosen address for notices.
+  'phone',
+  'addressLine1',
+  'addressLine2',
+  'city',
+  'postalCode',
+  'country',
+  // Banking: where the loan is paid out.
+  'bankName',
+  'accountHolderName',
+  'accountNumber',
+  'accountType',
+  'branchName',
+  'branchCode',
+] as const satisfies readonly CorrectableProfileField[];
+
+export function isBorrowerOwned(field: CorrectableProfileField): boolean {
+  return (BORROWER_OWNED_FIELDS as readonly CorrectableProfileField[]).includes(field);
+}
+
+/** Why a borrower-owned value already on file cannot be changed from the workspace. */
+export function onFileMessage(field: CorrectableProfileField): string {
+  return field === 'idNumber'
+    ? 'An ID number is already on file. Change it through KYC review.'
+    : 'Already on file. Ask the borrower to change it in their own profile.';
+}
+
 /** Agreement field key → the profile columns that feed it. */
 export const AGREEMENT_FIELD_SOURCES: Record<string, readonly CorrectableProfileField[]> = {
   surname: ['surname'],

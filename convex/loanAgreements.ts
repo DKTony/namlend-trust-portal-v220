@@ -45,11 +45,14 @@ import {
 import {
   CORRECTABLE_PROFILE_FIELDS,
   idLast4,
+  isBorrowerOwned,
   normaliseName,
+  onFileMessage,
+  PROFILE_FIELD_LABELS,
   validateProfileValue,
   type CorrectableProfileField,
 } from './lib/agreement/validation';
-import { auditAgreement } from './lib/agreement/audit';
+import { auditAgreement, maskProfileValue } from './lib/agreement/audit';
 import {
   assertAdmin,
   assertOwnerOrTenantStaff,
@@ -294,11 +297,24 @@ const borrowerValues = v.object(
   >
 );
 
+/** "Bank name, Account number ****5678": what the borrower is told staff added. */
+function describeFilled(field: CorrectableProfileField, value: string | undefined): string {
+  const tail = ['accountNumber', 'phone', 'idNumber'].includes(field)
+    ? ` ${maskProfileValue(field, value)}`
+    : '';
+  return `${PROFILE_FIELD_LABELS[field]}${tail}`;
+}
+
 /**
  * Complete or correct the borrower's details from the agreement workspace. Written to
  * the PROFILE — the source record — so there is exactly one copy of each fact and the
  * draft reflects it immediately. Only while the agreement is still a draft: a
  * finalized agreement is changed by revising it.
+ *
+ * Borrower-owned fields (identity, contact, banking — BORROWER_OWNED_FIELDS) are
+ * fill-only here: staff may supply a missing value but never replace one on file, so an
+ * insider cannot redirect a disbursement or divert the borrower's notices. Each fill is
+ * audited with masked before/after values, and the borrower is notified in-app.
  */
 export const updateBorrowerDetails = mutation({
   args: { loanId: v.id('loans'), values: borrowerValues },
@@ -320,18 +336,18 @@ export const updateBorrowerDetails = mutation({
     for (const field of CORRECTABLE_PROFILE_FIELDS) {
       const raw = values[field];
       if (raw === undefined) continue;
-      if (
-        field === 'idNumber' &&
-        profile.idNumber?.trim() &&
-        profile.idNumber.trim() !== raw.trim()
-      ) {
-        // Identity evidence tied to KYC: fill when missing, never overwrite from here.
-        errors[field] = 'An ID number is already on file; change it through KYC review.';
+      const next = raw.trim();
+      const current = (profile[field] as string | undefined)?.trim() ?? '';
+      // The value on file already: nothing to write, audit or notify (safe to retry).
+      if (next === current) continue;
+      if (current && isBorrowerOwned(field)) {
+        // Fill when missing, never overwrite from here.
+        errors[field] = onFileMessage(field);
         continue;
       }
       const error = validateProfileValue(field, raw);
       if (error) errors[field] = error;
-      else patch[field] = raw.trim() || undefined;
+      else patch[field] = next || undefined;
     }
     if (Object.keys(errors).length) {
       throw new ConvexError({
@@ -340,7 +356,7 @@ export const updateBorrowerDetails = mutation({
         fields: errors,
       });
     }
-    const changed = Object.keys(patch);
+    const changed = Object.keys(patch) as CorrectableProfileField[];
     if (!changed.length) return { changed };
 
     const nameUpdate =
@@ -353,7 +369,9 @@ export const updateBorrowerDetails = mutation({
         : {};
     await ctx.db.patch(profile._id, { ...patch, ...nameUpdate, updatedAt: Date.now() });
 
-    // Field NAMES only — the audit trail records who corrected what, not the PII itself.
+    // Who changed which field, from what to what — the values MASKED, never the PII.
+    const mask = (source: Partial<Record<CorrectableProfileField, string | undefined>>) =>
+      Object.fromEntries(changed.map((f) => [f, maskProfileValue(f, source[f])]));
     auditAgreement(
       ctx,
       staffId,
@@ -362,8 +380,32 @@ export const updateBorrowerDetails = mutation({
       'AGREEMENT_CORRECTION',
       'incomplete',
       'updated',
-      `Loan ${loan.loanNumber ?? loanId}: ${changed.join(', ')}`
+      `Loan ${loan.loanNumber ?? loanId}: ${changed.join(', ')}`,
+      { before: mask(profile), after: mask(patch) }
     );
+
+    // The borrower hears about every value staff put on their record, so a fill they did
+    // not supply (an account that is not theirs, say) is caught before the payout.
+    const filled = changed.filter(isBorrowerOwned);
+    if (filled.length) {
+      await ctx.scheduler.runAfter(0, internal.notifications.createNotification, {
+        userId: loan.userId,
+        title: 'Details added to your profile',
+        message:
+          `While preparing your loan agreement${loan.loanNumber ? ` for loan ${loan.loanNumber}` : ''}, ` +
+          `our staff added these details to your profile: ` +
+          `${filled.map((f) => describeFilled(f, patch[f])).join(', ')}. ` +
+          'If any of them are not yours, correct them in your profile and contact us before ' +
+          'you accept the agreement.',
+        category: 'account',
+        priority: 'high',
+        actionUrl: '/dashboard',
+        actionLabel: 'Check my profile',
+        entityType: 'profiles',
+        entityId: profile._id,
+        metadata: { loanId, agreementId: agreement._id, fields: filled },
+      });
+    }
     emitDomainEvent(
       ctx,
       'user.profile_updated',

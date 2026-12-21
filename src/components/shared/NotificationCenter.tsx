@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { api, type Id } from '@/integrations/convex/api';
 import { cn } from '@/lib/utils';
 import { useMutation as useConvexMutation, useQuery as useConvexQuery } from 'convex/react';
@@ -22,11 +23,28 @@ interface Notification {
   title: string;
   message: string;
   category: string;
+  entityType?: string;
   priority?: string;
   action_url?: string | null;
   action_label?: string;
   is_read: boolean;
   created_at: string;
+}
+
+// Keep the masked details supplied by the agreement service. Only replace the
+// generated self-service advice, which cannot apply to ID or address changes.
+const profileAdvice =
+  'If any of them are not yours, correct them in your profile and contact us before you accept the agreement.';
+
+function isProfileFill(notification: Notification) {
+  return (
+    notification.category === 'account' &&
+    notification.title === 'Details added to your profile' &&
+    notification.action_url === '/dashboard' &&
+    (notification.entityType === 'profiles' ||
+      (notification.message.startsWith('While preparing your loan agreement') &&
+        notification.message.endsWith(profileAdvice)))
+  );
 }
 
 // Only adapt the two known automatic loan messages. A submitted application
@@ -78,7 +96,9 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export function NotificationCenter({ className }: NotificationCenterProps) {
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
+  const { hasFeature, isLoading } = useEntitlements();
+  const canOpenProfile = userRole === 'client' && !isLoading && hasFeature('clientProfile');
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
@@ -105,6 +125,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
       title: String(n.title ?? ''),
       message: String(n.message ?? n.body ?? ''),
       category: String(n.category ?? 'general'),
+      entityType: typeof n.entityType === 'string' ? n.entityType : undefined,
       is_read: Boolean(n.isRead ?? false),
       action_url: n.actionUrl ? String(n.actionUrl) : null,
       action_label: String(n.actionLabel ?? ''),
@@ -126,6 +147,12 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
     }
 
     if (notification.action_url) {
+      if (isProfileFill(notification)) {
+        if (!canOpenProfile) return;
+        setOpen(false);
+        navigate('/dashboard', { state: { tab: 'profile' } });
+        return;
+      }
       setOpen(false);
       navigate(notification.action_url);
     }
@@ -176,7 +203,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
 
       <PopoverContent
         className={cn(
-          'w-[calc(100vw-2rem)] max-w-[400px] overflow-hidden border border-border bg-white p-0 shadow-2xl',
+          'w-[calc(100vw-2rem)] max-w-[400px] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto border border-border bg-white p-0 shadow-2xl',
           'rounded-3xl'
         )}
         align="end"
@@ -229,7 +256,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
           </div>
 
           <TabsContent value={activeTab} className="m-0 focus-visible:outline-none">
-            <ScrollArea className="h-[420px] scrollbar-none">
+            <ScrollArea className="h-[min(420px,55dvh)] scrollbar-none">
               {loading ? (
                 <div className="flex flex-col items-center justify-center h-[300px] gap-3">
                   <Loader2 className="h-8 w-8 animate-spin text-primary/50" />
@@ -255,6 +282,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
                     <NotificationItem
                       key={notification.id}
                       notification={notification}
+                      canOpenProfile={canOpenProfile}
                       onClick={() => handleNotificationClick(notification)}
                     />
                   ))}
@@ -271,10 +299,14 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
 // Individual notification item
 interface NotificationItemProps {
   notification: Notification;
+  canOpenProfile: boolean;
   onClick: () => void;
 }
 
-function NotificationItem({ notification, onClick }: NotificationItemProps) {
+function NotificationItem({ notification, canOpenProfile, onClick }: NotificationItemProps) {
+  const profileFill = isProfileFill(notification);
+  const showAction =
+    notification.action_url && notification.action_label && (!profileFill || canOpenProfile);
   return (
     <button
       className={cn(
@@ -338,11 +370,28 @@ function NotificationItem({ notification, onClick }: NotificationItemProps) {
             {notification.title}
           </h5>
 
-          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {displayMessage(notification)}
-          </p>
+          {profileFill ? (
+            <div className="space-y-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
+              <p>
+                {notification.message.endsWith(profileAdvice)
+                  ? notification.message.slice(0, -profileAdvice.length).trimEnd()
+                  : notification.message}
+              </p>
+              <p className="font-medium">
+                If anything is wrong, contact your lender before accepting the agreement.
+              </p>
+              <p className="text-muted-foreground">
+                Ask your lender to correct your address or arrange a KYC review for ID or passport
+                changes.
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+              {displayMessage(notification)}
+            </p>
+          )}
 
-          {notification.action_url && notification.action_label && (
+          {showAction && (
             <div className="flex items-center gap-1.5 mt-3">
               <span className="text-xs font-semibold text-primary group-hover:underline decoration-primary/30 underline-offset-4">
                 {notification.action_label}

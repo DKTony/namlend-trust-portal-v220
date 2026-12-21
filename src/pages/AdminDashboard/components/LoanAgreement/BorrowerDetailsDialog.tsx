@@ -2,8 +2,7 @@
  * "Edit missing fields" — completes or corrects the borrower's details for the
  * agreement. Values are written to the borrower's PROFILE (the source record), so the
  * client's own profile and every future document see the same data. Identity, contact
- * and banking values already on file are read-only here (the server refuses to overwrite
- * them): staff fill gaps, the borrower changes their own details.
+ * and banking values already on file are read-only here. Staff can fill gaps.
  */
 
 import { Button } from '@/components/ui/button';
@@ -54,12 +53,20 @@ interface Props {
   fullName: string | null;
 }
 
+function correctionHint(field: CorrectableProfileField) {
+  if (field === 'idNumber') return onFileMessage(field);
+  if (AGREEMENT_FIELD_SOURCES.residentialAddress.includes(field)) {
+    return 'Already on file. Ask the borrower to contact the lender to correct their address.';
+  }
+  return 'Already on file. Ask the borrower to update their own profile or contact the lender if Profile is unavailable.';
+}
+
 export function BorrowerDetailsDialog({
   open,
   onOpenChange,
   loanId,
   fields,
-  source,
+  source: rawSource,
   fullName,
 }: Props) {
   const update = useMutation(api.loanAgreements.updateBorrowerDetails);
@@ -68,6 +75,16 @@ export function BorrowerDetailsDialog({
   const [values, setValues] = useState<Partial<Record<CorrectableProfileField, string>>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  // The agreement and the mutation treat whitespace-only profile values as missing.
+  const source = useMemo(() => {
+    const trimmed = { ...rawSource };
+    for (const field of CORRECTABLE_PROFILE_FIELDS)
+      trimmed[field] = rawSource[field]?.trim() || null;
+    return trimmed;
+  }, [rawSource]);
+  const isLocked = (field: CorrectableProfileField) =>
+    isBorrowerOwned(field) && Boolean(source[field]);
 
   // Profile columns behind the agreement fields that are currently missing.
   const missingColumns = useMemo(() => {
@@ -105,6 +122,7 @@ export function BorrowerDetailsDialog({
     const changed: Partial<Record<CorrectableProfileField, string>> = {};
     const local: Record<string, string> = {};
     for (const f of shown) {
+      if (isLocked(f)) continue;
       const next = (values[f] ?? '').trim();
       if (next === (source[f] ?? '')) continue;
       const error = validateProfileValue(f, next);
@@ -155,10 +173,11 @@ export function BorrowerDetailsDialog({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {shown.map((f) => {
-            const locked = isBorrowerOwned(f) && Boolean(source[f]);
+            const locked = isLocked(f);
             const missing = missingColumns.has(f);
+            const description = errors[f] ? `bd-${f}-error` : locked ? `bd-${f}-hint` : undefined;
             return (
-              <div key={f} className="space-y-1.5">
+              <div key={f} className="min-w-0 space-y-1.5">
                 <Label htmlFor={`bd-${f}`} className="flex items-center gap-2">
                   {PROFILE_FIELD_LABELS[f]}
                   {missing && (
@@ -169,12 +188,20 @@ export function BorrowerDetailsDialog({
                 </Label>
                 {f === 'accountType' ? (
                   <Select
-                    value={values[f] || undefined}
+                    value={values[f] ?? ''}
                     onValueChange={(v) => set(f, v)}
                     disabled={locked}
                   >
-                    <SelectTrigger id={`bd-${f}`} aria-invalid={Boolean(errors[f])}>
-                      <SelectValue placeholder="Choose account type" />
+                    <SelectTrigger
+                      id={`bd-${f}`}
+                      aria-invalid={Boolean(errors[f])}
+                      aria-describedby={description}
+                      className="h-auto min-h-10 text-left [&>span]:line-clamp-none [&>span]:break-words"
+                    >
+                      {/* Existing profile values may come from a free-text field. */}
+                      <SelectValue placeholder="Choose account type">
+                        {locked ? source[f] : undefined}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {ACCOUNT_TYPES.map((t) => (
@@ -191,11 +218,15 @@ export function BorrowerDetailsDialog({
                     disabled={locked}
                     onChange={(e) => set(f, e.target.value)}
                     aria-invalid={Boolean(errors[f])}
-                    aria-describedby={errors[f] ? `bd-${f}-error` : undefined}
+                    aria-describedby={description}
                     className={missing && !values[f] ? 'border-amber-400' : undefined}
                   />
                 )}
-                {locked && <p className="text-xs text-muted-foreground">{onFileMessage(f)}</p>}
+                {locked && (
+                  <p id={`bd-${f}-hint`} className="text-xs text-muted-foreground">
+                    {correctionHint(f)}
+                  </p>
+                )}
                 {(f === 'surname' || f === 'firstNames') && !source[f] && values[f] && (
                   <p className="text-xs text-muted-foreground">
                     Suggested from the full name — please confirm.
@@ -203,7 +234,7 @@ export function BorrowerDetailsDialog({
                 )}
                 {errors[f] && (
                   <p id={`bd-${f}-error`} className="text-xs text-destructive">
-                    {errors[f]}
+                    {errors[f] === onFileMessage(f) ? correctionHint(f) : errors[f]}
                   </p>
                 )}
               </div>

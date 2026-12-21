@@ -102,7 +102,7 @@ const LandingNavbar: React.FC = () => {
           variant="ghost"
           withIcon={layout === 'desktop'}
           className={cn(
-            'font-sans text-[#274F35] hover:bg-[#EEF5EB]',
+            'font-sans text-foreground hover:bg-muted',
             fullWidth && 'h-11 w-full justify-center'
           )}
           data-testid={`landing-signout-button${suffix}`}
@@ -125,7 +125,7 @@ const LandingNavbar: React.FC = () => {
     <nav
       className={cn(
         'fixed top-0 left-0 w-full z-50 px-4 md:px-8 py-4 transition-all duration-300',
-        isOpen ? 'bg-[#F7FAF6]' : 'bg-transparent backdrop-blur-sm'
+        isOpen ? 'bg-background' : 'bg-transparent backdrop-blur-sm'
       )}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -150,7 +150,7 @@ const LandingNavbar: React.FC = () => {
               onClick={() => handleLinkClick(link.href)}
               className={cn(
                 'text-sm font-medium hover:opacity-70 transition-opacity',
-                'font-sans text-[#274F35]'
+                'font-sans text-foreground'
               )}
             >
               {link.name}
@@ -166,7 +166,7 @@ const LandingNavbar: React.FC = () => {
           type="button"
           className={cn(
             'lg:hidden flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-colors',
-            'hover:bg-[#DCE8D8]'
+            'hover:bg-accent-hover'
           )}
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -175,9 +175,9 @@ const LandingNavbar: React.FC = () => {
           data-testid="landing-mobile-menu-trigger"
         >
           {isOpen ? (
-            <X className={'font-sans text-[#274F35]'} />
+            <X className={'font-sans text-foreground'} />
           ) : (
-            <Menu className={'font-sans text-[#274F35]'} />
+            <Menu className={'font-sans text-foreground'} />
           )}
         </button>
       </div>
@@ -189,8 +189,8 @@ const LandingNavbar: React.FC = () => {
           aria-label="Mobile navigation"
           className={cn(
             'lg:hidden absolute top-full left-0 w-full p-4 border-b',
-            'bg-[#F7FAF6]',
-            'border-[#DCE8D8]'
+            'bg-background',
+            'border-border'
           )}
         >
           <div className="flex flex-col gap-4">
@@ -200,13 +200,13 @@ const LandingNavbar: React.FC = () => {
                 onClick={() => handleLinkClick(link.href)}
                 className={cn(
                   'block min-h-11 py-2 font-medium text-left',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
               >
                 {link.name}
               </button>
             ))}
-            <hr className={'border-[#DCE8D8]'} />
+            <hr className={'border-border'} />
             {user ? signedInActions('mobile') : guestActions('mobile')}
           </div>
         </div>

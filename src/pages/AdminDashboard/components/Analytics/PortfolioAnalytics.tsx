@@ -25,7 +25,6 @@ interface PortfolioAnalyticsProps {
 }
 
 interface PortfolioMetrics {
-  totalLoans: number;
   totalDisbursed: number;
   totalOutstanding: number;
   totalRepaid: number;
@@ -34,7 +33,7 @@ interface PortfolioMetrics {
   averageTerm?: number;
   byStatus: Record<string, number>;
   byPurpose: Record<string, number>;
-  clientCount: number;
+  clientCount?: number;
   repaymentRate?: number;
   overdueRatioPercent?: number;
 }
@@ -60,7 +59,6 @@ interface RawPortfolioSummary {
   };
   repaymentRate?: number;
   totalDisbursed?: number;
-  totalLoans?: number;
   totalOutstanding?: number;
   totalRepaid?: number;
   totalRepayments?: number;
@@ -75,6 +73,64 @@ const STATUS_COLORS: Record<string, string> = {
   rejected: 'bg-red-500 ',
   defaulted: 'bg-red-700 ',
 };
+
+function KeyMetric({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string | undefined;
+}) {
+  return (
+    <Card role="group" aria-label={label} aria-busy={value === undefined}>
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        </div>
+        <p className="mt-2 text-xl font-bold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
+          {value ?? 'Loading…'}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A single figure, or "Unavailable" when the portfolio service does not report it. */
+function MetricCard({
+  icon: Icon,
+  title,
+  value,
+  note,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  value: string | undefined;
+  note: string;
+}) {
+  return (
+    <Card role="group" aria-label={title}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Icon className="h-4 w-4" aria-hidden />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {value === undefined ? (
+          <div className="text-lg font-semibold text-muted-foreground">Unavailable</div>
+        ) : (
+          <div className="text-2xl font-bold tabular-nums">{value}</div>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {value === undefined ? 'Not reported by the portfolio service' : note}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
 /**
  * The portfolio queries take no date range: every figure covers all loans to date and updates
@@ -100,7 +156,6 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
     };
 
     return {
-      totalLoans: portfolio.totalLoans ?? portfolio.loans?.total ?? 0,
       totalDisbursed: portfolio.totalDisbursed ?? portfolio.portfolio?.totalDisbursed ?? 0,
       totalOutstanding: portfolio.totalOutstanding ?? portfolio.portfolio?.totalOutstanding ?? 0,
       totalRepaid:
@@ -111,7 +166,7 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
       averageTerm: portfolio.averageTerm,
       byStatus: statusCounts,
       byPurpose: portfolio.byPurpose ?? {},
-      clientCount: clientRaw?.totalClients ?? 0,
+      clientCount: clientRaw?.totalClients,
       repaymentRate: portfolio.repaymentRate,
       // getRiskMetrics returns a fraction of outstanding principal; shown once, as a percentage.
       overdueRatioPercent: riskRaw ? riskRaw.nplRatio * 100 : undefined,
@@ -137,7 +192,7 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
         <div>
           <h2 className="text-2xl font-bold">Portfolio Analytics</h2>
           <p className="text-muted-foreground" data-testid="analytics-window">
-            All loans to date. Figures update as loans and payments are recorded.
+            Portfolio figures have no date filter and update as records change.
           </p>
         </div>
       </div>
@@ -159,7 +214,11 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
           label="Total Repaid"
           value={formatNAD(metrics?.totalRepaid || 0)}
         />
-        <KeyMetric icon={Users} label="Active Clients" value={String(metrics?.clientCount || 0)} />
+        <KeyMetric
+          icon={Users}
+          label="Total Clients"
+          value={metrics?.clientCount?.toLocaleString()}
+        />
       </div>
 
       {/* Performance Metrics */}
@@ -168,7 +227,7 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
           <CardHeader>
             <CardTitle className="text-sm flex items-center gap-2">
               <BarChart3 className="h-4 w-4" />
-              Average Loan Amount
+              Average outstanding balance
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -176,7 +235,7 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
               {formatNAD(metrics?.averageLoanAmount || 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Across {metrics?.totalLoans || 0} total loans
+              Across active, funded and disbursed loans
             </p>
           </CardContent>
         </Card>
@@ -349,63 +408,5 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
     </div>
   );
 };
-
-function KeyMetric({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-        </div>
-        <p className="mt-2 text-xl font-bold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
-          {value}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** A single figure, or "Unavailable" when the portfolio service does not report it. */
-function MetricCard({
-  icon: Icon,
-  title,
-  value,
-  note,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  value: string | undefined;
-  note: string;
-}) {
-  return (
-    <Card role="group" aria-label={title}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Icon className="h-4 w-4" aria-hidden />
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {value === undefined ? (
-          <div className="text-lg font-semibold text-muted-foreground">Unavailable</div>
-        ) : (
-          <div className="text-2xl font-bold tabular-nums">{value}</div>
-        )}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {value === undefined ? 'Not reported by the portfolio service' : note}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
 
 export default PortfolioAnalytics;

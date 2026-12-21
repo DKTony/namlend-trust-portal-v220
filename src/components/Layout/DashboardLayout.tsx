@@ -64,7 +64,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       className={cn(
         'border-b px-4 py-3 sm:px-5 flex min-h-16 items-center justify-between gap-3 backdrop-blur-md sticky top-0 z-20',
         layout.isCompact && 'pl-16',
-        'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+        'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
         'rounded-none border-x-0 border-t-0'
       )}
     >
@@ -124,7 +124,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
   return (
     <AdaptiveShell
-      className={cn('transition-colors duration-500', 'bg-[#F7FAF6]')}
+      className={cn('motion-safe:transition-colors motion-safe:duration-500', 'bg-background')}
       sidebar={<ThemedSidebar {...sidebarProps} displayMode="sidebar" />}
       rail={<ThemedSidebar {...sidebarProps} displayMode="rail" />}
       mobileNavigation={<ThemedSidebar {...sidebarProps} displayMode="drawer" />}

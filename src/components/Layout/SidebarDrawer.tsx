@@ -2,20 +2,27 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 
-// A new route may still be loading when Radix releases the focus trap. Focus
-// the page title while waiting and never move focus once the user has moved it.
-function focusDestination() {
+function visiblePageHeading() {
+  const root = document.getElementById('root') ?? document.body;
+  return Array.from(root.querySelectorAll<HTMLElement>('main h1, main h2, main h3')).find(
+    (node) => node.checkVisibility?.() !== false
+  );
+}
+
+type Selection = { previous?: HTMLElement; text?: string | null };
+
+// React Router can keep the previous page visible while a lazy route loads.
+// A tab switch can also reuse the same heading with different text.
+function focusDestination({ previous, text }: Selection) {
   const root = document.getElementById('root') ?? document.body;
   const focusHeading = (heading: HTMLElement) => {
     heading.tabIndex = -1;
     heading.focus();
   };
-  // Suspense keeps the previous route mounted under display: none while
-  // the next chunk loads. A hidden heading cannot receive focus.
-  const findHeading = () =>
-    Array.from(root.querySelectorAll<HTMLElement>('main h1, main h2, main h3')).find(
-      (node) => node.checkVisibility?.() !== false
-    );
+  const findHeading = () => {
+    const current = visiblePageHeading();
+    return current === previous && current?.textContent === text ? undefined : current;
+  };
   const heading = findHeading();
   if (heading) {
     focusHeading(heading);
@@ -40,20 +47,21 @@ function focusDestination() {
     window.clearTimeout(timer);
   };
   const timer = window.setTimeout(stop, 5000);
-  observer.observe(root, { childList: true, subtree: true });
+  observer.observe(root, { childList: true, characterData: true, subtree: true });
 }
 
 interface SidebarDrawerProps {
-  children: (onSelect: () => void) => ReactNode;
+  children: (onSelect: (isCurrent: boolean) => void) => ReactNode;
 }
 
 /** The drawer owns its open state so changing to a rail always dismisses it. */
 export function SidebarDrawer({ children }: SidebarDrawerProps) {
   const [open, setOpen] = useState(false);
-  const navigating = useRef(false);
+  const selection = useRef<Selection | null>(null);
 
-  const selectDestination = () => {
-    navigating.current = true;
+  const selectDestination = (isCurrent: boolean) => {
+    const previous = isCurrent ? undefined : visiblePageHeading();
+    selection.current = { previous, text: previous?.textContent };
     setOpen(false);
   };
 
@@ -77,10 +85,10 @@ export function SidebarDrawer({ children }: SidebarDrawerProps) {
           className="fixed inset-y-3 left-3 z-[70] flex w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-2xl motion-safe:animate-in motion-safe:slide-in-from-left-4"
           data-testid="sidebar-drawer"
           onCloseAutoFocus={(event) => {
-            if (!navigating.current) return;
-            navigating.current = false;
+            if (!selection.current) return;
             event.preventDefault();
-            focusDestination();
+            focusDestination(selection.current);
+            selection.current = null;
           }}
         >
           <Dialog.Title className="sr-only">Navigation</Dialog.Title>

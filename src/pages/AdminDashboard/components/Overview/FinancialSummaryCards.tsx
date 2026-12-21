@@ -10,19 +10,18 @@ interface FinancialMetrics {
   totalDisbursed: number;
   totalRepayments: number;
   overduePayments: number | undefined;
-  totalLoans: number;
-  pendingAmount: number;
-  rejectedAmount: number;
 }
 
 interface FinancialSummaryCardsProps {
   metrics: FinancialMetrics | null;
   loading?: boolean;
+  showOverdue?: boolean;
 }
 
 const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
   metrics,
   loading = false,
+  showOverdue = true,
 }) => {
   const formatCurrency = (amount: number) => formatNAD(amount);
 
@@ -37,7 +36,7 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
     },
     {
       title: 'Total Disbursed',
-      value: metrics?.totalDisbursed || 0,
+      value: metrics?.totalDisbursed,
       icon: DollarSign,
       color: 'text-green-600 ',
       bgColor: 'bg-green-50 ',
@@ -45,27 +44,34 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
     },
     {
       title: 'Total Repayments',
-      value: metrics?.totalRepayments || 0,
+      value: metrics?.totalRepayments,
       icon: TrendingUp,
       color: 'text-emerald-600 ',
       bgColor: 'bg-emerald-50 ',
       format: formatCurrency,
     },
-    {
+  ];
+  if (showOverdue) {
+    cards.push({
       title: 'Overdue Payments',
       value: metrics?.overduePayments,
       icon: AlertTriangle,
       color: 'text-red-600 ',
       bgColor: 'bg-red-50 ',
       format: formatCurrency,
-    },
-  ];
+    });
+  }
+
+  const grid = cn(
+    'grid grid-cols-1 gap-6 md:grid-cols-2',
+    showOverdue ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+  );
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[...Array(4)].map((_, i) => (
-          <ThemedCard key={i} aria-busy className="motion-safe:animate-pulse">
+      <div className={grid}>
+        {cards.map((card) => (
+          <ThemedCard key={card.title} aria-busy className="motion-safe:animate-pulse">
             <div className="flex flex-row items-center justify-between space-y-0 pb-2">
               <div className="h-4 bg-muted rounded w-24"></div>
               <div className="h-4 w-4 bg-muted rounded"></div>
@@ -81,12 +87,12 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {cards.map((card, index) => {
+    <div className={grid}>
+      {cards.map((card) => {
         const Icon = card.icon;
         return (
           <ThemedCard
-            key={index}
+            key={card.title}
             role="group"
             aria-label={card.title}
             aria-busy={card.value === undefined}
@@ -107,7 +113,7 @@ const FinancialSummaryCards: React.FC<FinancialSummaryCardsProps> = ({
                 <div
                   className={cn(
                     'text-xl sm:text-2xl font-bold mb-1 tabular-nums [overflow-wrap:anywhere]',
-                    'font-sans text-[#274F35]'
+                    'font-sans text-foreground'
                   )}
                 >
                   {card.format(card.value)}

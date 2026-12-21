@@ -63,17 +63,17 @@ const ProfileCompletionForm = () => {
 
   return (
     <div
-      className={cn('min-h-screen flex items-center justify-center p-4', 'bg-[#F7FAF6]')}
+      className={cn('min-h-screen flex items-center justify-center p-4', 'bg-background')}
       data-testid="profile-completion-gate"
     >
       <div
         className={cn(
           'w-full max-w-md p-8',
-          'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+          'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
           'rounded-2xl'
         )}
       >
-        <h1 className={cn('text-2xl font-bold mb-2', 'font-sans text-[#274F35]')}>
+        <h1 className={cn('text-2xl font-bold mb-2', 'font-sans text-foreground')}>
           Complete your profile
         </h1>
         <p className="text-muted-foreground mb-6 text-sm">
@@ -83,7 +83,7 @@ const ProfileCompletionForm = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
             <label
-              className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+              className={cn('text-sm font-semibold', 'font-sans text-foreground')}
               htmlFor="cp-phone"
             >
               Phone
@@ -104,7 +104,7 @@ const ProfileCompletionForm = () => {
 
           <div className="space-y-2">
             <label
-              className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}
+              className={cn('text-sm font-semibold', 'font-sans text-foreground')}
               htmlFor="cp-id"
             >
               ID Number

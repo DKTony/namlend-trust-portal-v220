@@ -120,7 +120,7 @@ const LoanPortfolioOverview: React.FC = () => {
               <div
                 className={cn(
                   'text-xl sm:text-2xl font-bold mb-1 truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
                 title={typeof card.value === 'string' ? card.value : card.value.toLocaleString()}
               >

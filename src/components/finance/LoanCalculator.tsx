@@ -38,10 +38,10 @@ const LoanCalculator = () => {
     <section id="loans" className="relative scroll-mt-24 py-20 md:py-28">
       <div className="container mx-auto px-4 md:px-8">
         <div className="mb-16 text-center">
-          <h2 className="mb-4 text-3xl font-bold text-[#274F35] md:text-4xl lg:text-5xl">
+          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl lg:text-5xl">
             Loan calculator
           </h2>
-          <p className="mx-auto max-w-2xl text-lg text-[#274F35]/70 md:text-xl">
+          <p className="mx-auto max-w-2xl text-lg text-foreground md:text-xl">
             Estimate your repayment using a representative rate below the regulatory ceiling.
           </p>
         </div>
@@ -49,17 +49,17 @@ const LoanCalculator = () => {
         <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2">
           <LandingCard className="p-6 md:p-8">
             <div className="mb-8 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF5EB]">
-                <Calculator className="h-6 w-6 text-[#3F713E]" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
+                <Calculator className="h-6 w-6 text-primary" />
               </div>
-              <h3 className="text-xl font-bold text-[#274F35]">Calculate your loan</h3>
+              <h3 className="text-xl font-bold text-foreground">Calculate your loan</h3>
             </div>
 
             <div className="space-y-8">
               <div>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3">
-                  <span className="text-sm font-medium text-[#274F35]">Loan amount</span>
-                  <strong className="text-xl tabular-nums text-[#3F713E]">
+                  <span className="text-sm font-medium text-foreground">Loan amount</span>
+                  <strong className="text-xl tabular-nums text-primary">
                     {formatNAD(loanAmount[0])}
                   </strong>
                 </div>
@@ -81,7 +81,7 @@ const LoanCalculator = () => {
                 </div>
               </div>
               <div>
-                <p id="calculator-term-label" className="mb-4 text-sm font-medium text-[#274F35]">
+                <p id="calculator-term-label" className="mb-4 text-sm font-medium text-foreground">
                   Loan term
                 </p>
                 {/* Native radios sharing a name: arrow keys move between the terms. */}
@@ -103,8 +103,8 @@ const LoanCalculator = () => {
                       <span
                         className={cn(
                           'flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 text-sm font-semibold transition-colors',
-                          'border-input bg-white text-[#274F35] hover:bg-[#EEF5EB]',
-                          'peer-checked:border-[#274F35] peer-checked:bg-[#274F35] peer-checked:text-white',
+                          'border-input bg-white text-foreground hover:bg-muted',
+                          'peer-checked:border-primary-hover peer-checked:bg-primary-hover peer-checked:text-primary-foreground',
                           'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2'
                         )}
                       >
@@ -114,27 +114,27 @@ const LoanCalculator = () => {
                   ))}
                 </div>
               </div>
-              <div className="rounded-2xl border border-[#DCE8D8] bg-[#EEF5EB] p-4">
-                <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[#274F35]">
+              <div className="rounded-2xl border border-border bg-muted p-4">
+                <div className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
                   <Info className="h-4 w-4" />
                   Representative APR
                 </div>
-                <p className="text-2xl font-bold text-[#3F713E]">{interestRate}% p.a.</p>
-                <p className="mt-1 text-xs text-[#274F35]/55">
+                <p className="text-2xl font-bold text-primary">{interestRate}% p.a.</p>
+                <p className="mt-1 text-xs text-foreground">
                   The final rate depends on credit assessment and cannot exceed 32%.
                 </p>
               </div>
             </div>
           </LandingCard>
 
-          <div className="relative overflow-hidden rounded-3xl border border-[#7CA05C]/40 bg-gradient-to-br from-[#274F35] to-[#3F713E] p-6 text-white shadow-lg md:p-8">
+          <div className="relative overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--brand-secondary)_40%,transparent)] bg-gradient-to-br from-primary-hover to-primary p-6 text-white shadow-lg md:p-8">
             <div className="mb-8 flex items-center justify-between border-b border-dashed border-white/25 pb-4">
               <h3 className="text-xl font-semibold">Loan estimate</h3>
-              <span className="rounded bg-white/10 px-2 py-1 text-xs">Indicative</span>
+              <span className="rounded bg-primary-hover px-2 py-1 text-xs">Indicative</span>
             </div>
             <dl className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-x-3">
-                <dt className="text-sm text-white/65">Monthly payment</dt>
+                <dt className="text-sm text-white">Monthly payment</dt>
                 <dd
                   className="text-2xl font-bold tabular-nums sm:text-3xl"
                   data-testid="calculator-monthly"
@@ -143,14 +143,14 @@ const LoanCalculator = () => {
                 </dd>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-x-3">
-                <dt className="text-sm text-white/65">Total amount</dt>
-                <dd className="text-2xl font-bold tabular-nums text-white/90">
+                <dt className="text-sm text-white">Total amount</dt>
+                <dd className="text-2xl font-bold tabular-nums text-white">
                   {formatNAD(estimate.total)}
                 </dd>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-x-3 border-b border-dashed border-white/25 pb-6">
-                <dt className="text-sm text-white/65">Total interest</dt>
-                <dd className="text-2xl font-bold tabular-nums text-[#DCE8D8]">
+                <dt className="text-sm text-white">Total interest</dt>
+                <dd className="text-2xl font-bold tabular-nums text-accent">
                   {formatNAD(estimate.interest)}
                 </dd>
               </div>

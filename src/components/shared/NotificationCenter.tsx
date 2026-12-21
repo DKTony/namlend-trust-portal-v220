@@ -74,7 +74,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   kyc: 'bg-blue-500/10 text-blue-700 border-blue-200',
   account: 'bg-amber-500/10 text-amber-700 border-amber-200',
   general: 'bg-slate-500/10 text-slate-700 border-slate-200',
-  marketing: 'bg-[#EEF5EB] text-[#274F35] border-[#B9CCB3]',
+  marketing: 'bg-muted text-foreground border-primary/35',
 };
 
 export function NotificationCenter({ className }: NotificationCenterProps) {
@@ -176,7 +176,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
 
       <PopoverContent
         className={cn(
-          'w-[calc(100vw-2rem)] max-w-[400px] overflow-hidden border border-[#DCE8D8] bg-white p-0 shadow-2xl',
+          'w-[calc(100vw-2rem)] max-w-[400px] overflow-hidden border border-border bg-white p-0 shadow-2xl',
           'rounded-3xl'
         )}
         align="end"
@@ -294,7 +294,7 @@ function NotificationItem({ notification, onClick }: NotificationItemProps) {
         <div
           className={cn(
             'h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-sm transition-transform group-hover:scale-105',
-            'border-[#DCE8D8] bg-white'
+            'border-border bg-white'
           )}
         >
           {notification.priority === 'urgent' ? (

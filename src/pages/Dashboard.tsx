@@ -54,6 +54,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
+const RECENT_PAYMENT_LIMIT = 50;
+
 export default function Dashboard() {
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -72,7 +74,7 @@ export default function Dashboard() {
   const rawApplications = useQuery(api.loans.getMyApplications, {});
   const submitDraftMutation = useMutation(api.loans.submitLoan);
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null);
-  const rawPayments = useQuery(api.payments.getMyPayments, { limit: 50 });
+  const rawPayments = useQuery(api.payments.getMyPayments, { limit: RECENT_PAYMENT_LIMIT });
 
   const loans = rawLoans ?? [];
   const payments = useMemo(() => rawPayments ?? [], [rawPayments]);
@@ -177,10 +179,10 @@ export default function Dashboard() {
 
   if (authLoading || loading) {
     return (
-      <div className={cn('min-h-screen flex items-center justify-center px-4', 'bg-[#F7FAF6]')}>
+      <div className={cn('min-h-screen flex items-center justify-center px-4', 'bg-background')}>
         {loadTimedOut ? (
           <div className="text-center space-y-4 max-w-sm">
-            <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+            <p className={cn('font-medium', 'font-sans text-foreground')}>
               This is taking longer than expected.
             </p>
             <p className="text-sm text-muted-foreground">
@@ -193,7 +195,7 @@ export default function Dashboard() {
         ) : (
           <div role="status" className="flex flex-col items-center gap-3">
             <Loader2
-              className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-[#274F35]')}
+              className={cn('h-8 w-8 motion-safe:animate-spin', 'font-sans text-foreground')}
               aria-hidden
             />
             <span className="sr-only">Loading your dashboard</span>
@@ -257,7 +259,7 @@ export default function Dashboard() {
                 <h2
                   className={cn(
                     'text-3xl md:text-4xl font-extrabold tracking-tight',
-                    'font-sans text-[#274F35]'
+                    'font-sans text-foreground'
                   )}
                 >
                   {t('greeting', { name: profile?.fullName?.split(' ')[0] || 'Client' })}
@@ -328,7 +330,7 @@ export default function Dashboard() {
                       <Shield className="h-6 w-6 text-yellow-500" />
                     </div>
                     <div>
-                      <h3 className={cn('font-bold', 'font-sans text-[#274F35]')}>
+                      <h3 className={cn('font-bold', 'font-sans text-foreground')}>
                         {t('kyc.completeVerification')}
                       </h3>
                       <p className="text-sm text-muted-foreground">
@@ -379,7 +381,7 @@ export default function Dashboard() {
                       <CheckCircle className="h-5 w-5 text-green-500" />
                     </div>
                     <div>
-                      <h3 className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                      <h3 className={cn('font-medium', 'font-sans text-foreground')}>
                         {t('kyc.verificationComplete')}
                       </h3>
                       <p className="text-sm text-muted-foreground">{t('kyc.creditReview')}</p>
@@ -400,14 +402,22 @@ export default function Dashboard() {
                     <div>
                       <h3
                         id="payment-activity-title"
-                        className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}
+                        className={cn('text-xl font-bold', 'font-sans text-foreground')}
                       >
                         {t('chart.title')}
                       </h3>
                       <p className="text-sm text-muted-foreground" data-testid="chart-total">
                         {rawPayments === undefined
                           ? t('chart.subtitle')
-                          : t('chart.total', { amount: formatNAD(chartTotal) })}
+                          : t(
+                              payments.length === RECENT_PAYMENT_LIMIT
+                                ? 'chart.recentTotal'
+                                : 'chart.total',
+                              {
+                                amount: formatNAD(chartTotal),
+                                limit: RECENT_PAYMENT_LIMIT,
+                              }
+                            )}
                       </p>
                     </div>
                     <Select
@@ -468,11 +478,11 @@ export default function Dashboard() {
                       <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
                         <TrendingUp className="h-8 w-8 text-muted-foreground/40" />
                         <p className="text-sm font-medium text-muted-foreground">
-                          No payment activity yet
+                          {t('chart.empty')}
                         </p>
-                        <p className="text-xs text-muted-foreground/70">
-                          Your monthly payments will appear here once you start repaying.
-                        </p>
+                        {hasFeature('clientPayments') && (
+                          <p className="text-xs text-muted-foreground">{t('chart.emptyHint')}</p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -545,7 +555,7 @@ export default function Dashboard() {
                 )}
 
                 <ThemedCard>
-                  <h3 className={cn('text-lg font-bold mb-4', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-lg font-bold mb-4', 'font-sans text-foreground')}>
                     {t('quickActions.title')}
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
@@ -584,7 +594,7 @@ export default function Dashboard() {
       case 'loans':
         return (
           <div className="space-y-6">
-            <h2 className={cn('text-2xl font-bold', 'font-sans text-[#274F35]')}>
+            <h2 className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
               {t('loans.title')}
             </h2>
             {loans.length > 0 ? (
@@ -614,7 +624,7 @@ export default function Dashboard() {
                     >
                       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <h3 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
+                          <h3 className={cn('text-xl font-bold', 'font-sans text-foreground')}>
                             {formatNAD(loan.principal)}
                           </h3>
                           <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
@@ -731,7 +741,7 @@ export default function Dashboard() {
             ) : (
               <ThemedCard className="text-center py-12">
                 <CreditCard className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
                   {t('loans.noLoansTitle')}
                 </h3>
                 <p className="text-muted-foreground mb-4">{t('loans.noLoansDescription')}</p>
@@ -749,7 +759,7 @@ export default function Dashboard() {
         return (
           <div className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className={cn('text-2xl font-bold', 'font-sans text-[#274F35]')}>
+              <h2 className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
                 {t('applications.title')}
               </h2>
               <ThemedButton
@@ -768,7 +778,7 @@ export default function Dashboard() {
                   <ThemedCard key={application.loanId} data-testid="application-card">
                     <div className="flex flex-col md:flex-row justify-between md:items-start gap-4 mb-6">
                       <div>
-                        <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                        <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                           {formatNAD(application.principal)}
                         </h3>
                         <p className="text-sm text-muted-foreground">
@@ -843,7 +853,7 @@ export default function Dashboard() {
               {applications.length === 0 && (
                 <ThemedCard className="text-center py-12">
                   <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
                     {t('applications.noPendingTitle')}
                   </h3>
                   <ThemedButton
@@ -861,7 +871,7 @@ export default function Dashboard() {
       case 'payments':
         return (
           <div className="space-y-6">
-            <h2 className={cn('text-2xl font-bold', 'font-sans text-[#274F35]')}>
+            <h2 className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
               {t('payments.title')}
             </h2>
             <ThemedCard className="overflow-hidden p-0">
@@ -928,7 +938,7 @@ export default function Dashboard() {
         >
           <Shield className="h-12 w-12 text-muted-foreground" />
           <div>
-            <h2 className="font-sans text-2xl font-bold text-[#274F35]">No features available</h2>
+            <h2 className="font-sans text-2xl font-bold text-foreground">No features available</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Your organisation has not enabled any Client Portal features. Contact support for help
               or sign out of this account.

@@ -140,6 +140,7 @@ describe('BrandingProvider entitlement and tenant boundaries', () => {
     const root = document.documentElement.style;
     expect(root.getPropertyValue('--primary')).not.toBe('');
     expect(root.getPropertyValue('--foreground')).toBe('210 50% 13.3%');
+    expect(root.getPropertyValue('--accent-hover')).toBe('205.5 26% 88%');
 
     await act(async () => {
       state.enabled = false;
@@ -151,6 +152,7 @@ describe('BrandingProvider entitlement and tenant boundaries', () => {
     });
     expect(root.getPropertyValue('--primary')).toBe('');
     expect(root.getPropertyValue('--foreground')).toBe('');
+    expect(root.getPropertyValue('--accent-hover')).toBe('');
   });
 
   test('resets tenant branding immediately after revocation or sign-out', async () => {

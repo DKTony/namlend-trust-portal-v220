@@ -26,7 +26,7 @@ export default function KYCEligibilityGate({
           <ShieldAlert className="h-6 w-6 text-yellow-500" />
         </div>
         <div className="flex-1">
-          <h3 className={cn('text-lg font-bold mb-1', 'font-sans text-[#274F35]')}>
+          <h3 className={cn('text-lg font-bold mb-1', 'font-sans text-foreground')}>
             {t('kyc.title')}
           </h3>
           <p className="text-sm text-muted-foreground mb-4">{t('kyc.description')}</p>

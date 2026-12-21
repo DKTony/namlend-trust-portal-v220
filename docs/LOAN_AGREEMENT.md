@@ -138,7 +138,11 @@ runtimes, which the SHA-256 depends on.
 Finalization is refused while any **blocking** issue remains:
 
 - **Borrower field missing** (`FIELD_MISSING`, category `application`): fixed in **Edit missing
-  fields**, which writes to the borrower's profile.
+  fields**, which writes to the borrower's profile. Identity, contact and banking fields
+  (`BORROWER_OWNED_FIELDS`) are **fill-only** there: staff may supply a missing value but never
+  replace one on file (a field error says so), and the borrower is notified in-app of every value
+  staff add. An existing value changes through the borrower's own profile, or KYC review for the ID
+  number. Employment details stay correctable.
 - **Contract field missing**: the first repayment date.
 - **Standard Terms** missing, not approved, or still containing a drafting note (`DRAFTING_NOTE`).
 - **Settings** missing or unapproved.
@@ -198,7 +202,10 @@ Every event writes both stores:
 - **Agreement:** `GENERATE`, `SAVE_DRAFT`, `FINALIZE`, `RENDER`, `SEND`, `VIEW`, `DOCUMENT_VIEW`,
   `DOCUMENT_PRINT`, `DOCUMENT_DOWNLOAD`, `ACCEPT`, `ARCHIVE`, `SUPERSEDE`, `CANCEL`,
   `RENDER_FAILED`.
-- **Borrower data:** `AGREEMENT_CORRECTION` on the profile, listing field names only.
+- **Borrower data:** `AGREEMENT_CORRECTION` on the profile: field names in the detail line, and
+  masked before/after values in `oldState.values` / `newState.values` (`maskProfileValue`: an
+  identifier keeps at most its last four characters, never more than half; a name or address keeps
+  its initial; `null` = was empty). Never the raw values.
 - **Templates and settings:** `IMPORT`, `REVISE`, `APPROVE`, `RETIRE`, `UPDATE`.
 
 Domain events (`loan.agreement.*`) feed the ontology event journal.

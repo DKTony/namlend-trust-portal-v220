@@ -1,7 +1,9 @@
 /**
  * "Edit missing fields" — completes or corrects the borrower's details for the
  * agreement. Values are written to the borrower's PROFILE (the source record), so the
- * client's own profile and every future document see the same data.
+ * client's own profile and every future document see the same data. Identity, contact
+ * and banking values already on file are read-only here (the server refuses to overwrite
+ * them): staff fill gaps, the borrower changes their own details.
  */
 
 import { Button } from '@/components/ui/button';
@@ -35,6 +37,8 @@ import {
   ACCOUNT_TYPES,
   AGREEMENT_FIELD_SOURCES,
   CORRECTABLE_PROFILE_FIELDS,
+  isBorrowerOwned,
+  onFileMessage,
   PROFILE_FIELD_LABELS,
   validateProfileValue,
   type CorrectableProfileField,
@@ -151,7 +155,7 @@ export function BorrowerDetailsDialog({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {shown.map((f) => {
-            const locked = f === 'idNumber' && Boolean(source.idNumber);
+            const locked = isBorrowerOwned(f) && Boolean(source[f]);
             const missing = missingColumns.has(f);
             return (
               <div key={f} className="space-y-1.5">
@@ -164,7 +168,11 @@ export function BorrowerDetailsDialog({
                   )}
                 </Label>
                 {f === 'accountType' ? (
-                  <Select value={values[f] || undefined} onValueChange={(v) => set(f, v)}>
+                  <Select
+                    value={values[f] || undefined}
+                    onValueChange={(v) => set(f, v)}
+                    disabled={locked}
+                  >
                     <SelectTrigger id={`bd-${f}`} aria-invalid={Boolean(errors[f])}>
                       <SelectValue placeholder="Choose account type" />
                     </SelectTrigger>
@@ -187,11 +195,7 @@ export function BorrowerDetailsDialog({
                     className={missing && !values[f] ? 'border-amber-400' : undefined}
                   />
                 )}
-                {locked && (
-                  <p className="text-xs text-muted-foreground">
-                    On file from KYC — change through KYC review.
-                  </p>
-                )}
+                {locked && <p className="text-xs text-muted-foreground">{onFileMessage(f)}</p>}
                 {(f === 'surname' || f === 'firstNames') && !source[f] && values[f] && (
                   <p className="text-xs text-muted-foreground">
                     Suggested from the full name — please confirm.

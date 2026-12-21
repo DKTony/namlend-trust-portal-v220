@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PortfolioAnalytics from './PortfolioAnalytics';
 
 let risk: unknown;
+let clients: { totalClients: number } | undefined;
 vi.mock('convex/react', () => ({
   useQuery: (query: FunctionReference<'query'>) => {
     switch (getFunctionName(query)) {
@@ -18,7 +19,7 @@ vi.mock('convex/react', () => ({
           },
         };
       case 'analytics:getClientMetrics':
-        return { totalClients: 3 };
+        return clients;
       case 'analytics:getRiskMetrics':
         return risk;
     }
@@ -28,11 +29,29 @@ vi.mock('convex/react', () => ({
 const region = (name: string) => screen.getByRole('group', { name });
 
 beforeEach(() => {
+  clients = { totalClients: 3 };
   // The backend reports the ratio as a fraction of outstanding principal.
   risk = { nplRatio: 0.12, overdueAmount: 12345.6 };
 });
 
 describe('PortfolioAnalytics metrics', () => {
+  it('labels the returned client count and outstanding balance without inventing a zero', () => {
+    clients = undefined;
+    const { rerender } = render(<PortfolioAnalytics />);
+    const count = region('Total Clients');
+    expect(count).toHaveAttribute('aria-busy', 'true');
+    expect(count).toHaveTextContent('Loading…');
+    clients = { totalClients: 3 };
+    rerender(<PortfolioAnalytics />);
+    expect(count).toHaveAttribute('aria-busy', 'false');
+    expect(count).toHaveTextContent('3');
+    expect(screen.getByText('Average outstanding balance')).toBeVisible();
+    expect(screen.getByText('Across active, funded and disbursed loans')).toBeVisible();
+    clients = { totalClients: 0 };
+    rerender(<PortfolioAnalytics />);
+    expect(within(count).getByText('0')).toBeVisible();
+  });
+
   it('shows the overdue ratio once, as a percentage', () => {
     render(<PortfolioAnalytics />);
     const ratio = region('Overdue ratio');

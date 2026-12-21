@@ -155,7 +155,7 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
     );
   };
 
-  const renderNavGroups = (compact = false, onSelect?: () => void) => (
+  const renderNavGroups = (compact = false, onSelect?: (isCurrent: boolean) => void) => (
     <nav
       aria-label="Main navigation"
       className={cn(
@@ -207,7 +207,7 @@ export const GroupedSidebar: React.FC<GroupedSidebarProps> = ({
                           !event.shiftKey &&
                           event.button === 0
                         ) {
-                          onSelect?.();
+                          onSelect?.(event.currentTarget.getAttribute('aria-current') === 'page');
                         }
                       }}
                       className={({ isActive }) =>

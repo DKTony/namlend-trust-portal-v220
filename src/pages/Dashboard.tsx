@@ -54,6 +54,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
+const RECENT_PAYMENT_LIMIT = 50;
+
 export default function Dashboard() {
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -72,7 +74,7 @@ export default function Dashboard() {
   const rawApplications = useQuery(api.loans.getMyApplications, {});
   const submitDraftMutation = useMutation(api.loans.submitLoan);
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null);
-  const rawPayments = useQuery(api.payments.getMyPayments, { limit: 50 });
+  const rawPayments = useQuery(api.payments.getMyPayments, { limit: RECENT_PAYMENT_LIMIT });
 
   const loans = rawLoans ?? [];
   const payments = useMemo(() => rawPayments ?? [], [rawPayments]);
@@ -407,7 +409,15 @@ export default function Dashboard() {
                       <p className="text-sm text-muted-foreground" data-testid="chart-total">
                         {rawPayments === undefined
                           ? t('chart.subtitle')
-                          : t('chart.total', { amount: formatNAD(chartTotal) })}
+                          : t(
+                              payments.length === RECENT_PAYMENT_LIMIT
+                                ? 'chart.recentTotal'
+                                : 'chart.total',
+                              {
+                                amount: formatNAD(chartTotal),
+                                limit: RECENT_PAYMENT_LIMIT,
+                              }
+                            )}
                       </p>
                     </div>
                     <Select
@@ -468,11 +478,11 @@ export default function Dashboard() {
                       <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
                         <TrendingUp className="h-8 w-8 text-muted-foreground/40" />
                         <p className="text-sm font-medium text-muted-foreground">
-                          No payment activity yet
+                          {t('chart.empty')}
                         </p>
-                        <p className="text-xs text-muted-foreground/70">
-                          Your monthly payments will appear here once you start repaying.
-                        </p>
+                        {hasFeature('clientPayments') && (
+                          <p className="text-xs text-muted-foreground">{t('chart.emptyHint')}</p>
+                        )}
                       </div>
                     )}
                   </div>

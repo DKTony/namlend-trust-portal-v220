@@ -7,9 +7,6 @@ const base = {
   totalDisbursed: 120000,
   totalRepayments: 17120,
   overduePayments: 12345.6,
-  totalLoans: 4,
-  pendingAmount: 0,
-  rejectedAmount: 0,
 };
 
 const card = (title: string) => screen.getByRole('group', { name: title });

@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardLayout from './DashboardLayout';
 import { GroupedSidebar } from './GroupedSidebar';
+import { SidebarDrawer } from './SidebarDrawer';
 
 const signOut = vi.fn();
 vi.mock('@/hooks/useAuth', () => ({
@@ -104,6 +105,31 @@ describe('Responsive navigation', () => {
       'page'
     );
     expect(screen.queryByTestId('sidebar-nav-loans')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { moveFocus: false, target: 'Tenant list' },
+    { moveFocus: true, target: 'Notifications' },
+  ])('keeps focus on $target after a delayed navigation', async ({ moveFocus, target }) => {
+    const shell = (ready: boolean) => (
+      <>
+        <SidebarDrawer>
+          {(select) => <button onClick={() => select(false)}>Go to tenants</button>}
+        </SidebarDrawer>
+        <header>
+          <h1>Platform</h1>
+          <button>Notifications</button>
+        </header>
+        <main>{ready ? <h2>Tenant list</h2> : <h3>Overview metrics</h3>}</main>
+      </>
+    );
+    const { rerender } = render(shell(false));
+    fireEvent.click(screen.getByTestId('sidebar-trigger'));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to tenants' }));
+    await waitFor(() => expect(screen.getByText('Platform')).toHaveFocus());
+    if (moveFocus) screen.getByText('Notifications').focus();
+    rerender(shell(true));
+    await waitFor(() => expect(screen.getByText(target)).toHaveFocus());
   });
 
   it('exposes the rail sign-out action from a named account menu', async () => {

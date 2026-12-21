@@ -147,7 +147,7 @@ export const ThemedSidebar: React.FC<ThemedSidebarProps> = ({
     );
   };
 
-  const renderMenuItems = (compact = false, onSelect?: () => void) => (
+  const renderMenuItems = (compact = false, onSelect?: (isCurrent: boolean) => void) => (
     <nav
       aria-label="Main navigation"
       className={cn(
@@ -166,7 +166,7 @@ export const ThemedSidebar: React.FC<ThemedSidebarProps> = ({
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => {
-              onSelect?.();
+              onSelect?.(active);
               onNavigate(item.id);
             }}
             className={cn(

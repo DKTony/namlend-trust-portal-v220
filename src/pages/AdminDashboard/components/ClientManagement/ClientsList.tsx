@@ -143,7 +143,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ status, searchTerm, onClientS
       <ThemedCard>
         <div className="text-center py-8">
           <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-[#274F35]')}>
+          <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-foreground')}>
             No clients found
           </h3>
           <p className="text-muted-foreground">
@@ -161,11 +161,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ status, searchTerm, onClientS
   return (
     <div className="space-y-4">
       {clients.map((client) => (
-        <ThemedCard
-          key={client.id}
-          className="hover:shadow-md transition-shadow duration-200 cursor-pointer"
-          onClick={() => onClientSelect(client.id)}
-        >
+        <ThemedCard key={client.id} onClick={() => onClientSelect(client.id)}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {/* Client Avatar */}
             <div className="flex-shrink-0">
@@ -181,7 +177,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ status, searchTerm, onClientS
                   <h3
                     className={cn(
                       'text-lg font-semibold flex items-center',
-                      'font-sans text-[#274F35]'
+                      'font-sans text-foreground'
                     )}
                   >
                     {client.fullName}
@@ -205,7 +201,7 @@ const ClientsList: React.FC<ClientsListProps> = ({ status, searchTerm, onClientS
                   <div
                     className={cn(
                       'text-xl sm:text-2xl font-bold truncate tabular-nums',
-                      'font-sans text-[#274F35]'
+                      'font-sans text-foreground'
                     )}
                     title={formatCurrency(client.totalValue)}
                   >

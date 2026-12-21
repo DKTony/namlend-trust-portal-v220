@@ -29,7 +29,7 @@ export function IPPOnboardingCard({
   onStartAction,
 }: IPPOnboardingCardProps) {
   return (
-    <ThemedCard className={`border-2 ${isReady ? 'border-green-500 ' : 'border-primary/20'}`}>
+    <ThemedCard className={`p-0 border-2 ${isReady ? 'border-green-500 ' : 'border-primary/20'}`}>
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -64,7 +64,7 @@ export function IPPOnboardingCard({
             <span className="text-muted-foreground">Enrollment Progress</span>
             <span className="font-medium">{progress}%</span>
           </div>
-          <Progress value={progress} className="h-2" />
+          <Progress value={progress} aria-label="Enrollment progress" className="h-2" />
         </div>
 
         {/* Current Step Info - Action Required */}

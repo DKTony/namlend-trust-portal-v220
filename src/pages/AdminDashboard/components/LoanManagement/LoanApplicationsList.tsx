@@ -291,7 +291,7 @@ const LoanApplicationsList: React.FC<LoanApplicationsListProps> = ({
         <Card
           key={application.id}
           data-testid={`loan-card-${application.id}`}
-          className={`hover:shadow-md transition-shadow duration-200 bg-card border-border ${
+          className={` bg-card border-border ${
             selectedLoans.includes(application.id) ? 'ring-2 ring-blue-500 bg-blue-50 ' : ''
           }`}
         >

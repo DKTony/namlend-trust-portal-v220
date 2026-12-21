@@ -1,17 +1,19 @@
 {
   "title": "Apply for a Loan",
-  "subtitle": "Get quick access to the funds you need with transparent terms",
+  "subtitle": "Check your details and estimated repayments before submitting.",
   "backToDashboard": "Back to Dashboard",
   "checkingEligibility": "Checking eligibility...",
   "steps": {
     "label": "Step {{step}} of 3",
-    "complete": "{{progress}}% complete",
+    "complete": "{{completed}} of 3 steps complete",
+    "notSubmitted": "Not submitted",
     "loanDetails": "Loan Details",
     "loanDetailsSubtitle": "Choose your loan amount and repayment term",
     "financialInfo": "Financial Information",
     "financialInfoSubtitle": "Tell us about your financial situation",
     "reviewSubmit": "Review & Submit",
-    "reviewSubmitSubtitle": "Review your application details"
+    "reviewSubmitSubtitle": "Check your details and the estimated cost of borrowing.",
+    "progressLabel": "Application progress"
   },
   "navigation": {
     "previous": "Previous",
@@ -60,16 +62,19 @@
   },
   "reviewStep": {
     "loanDetails": "Loan Details",
-    "amount": "Amount:",
-    "term": "Term:",
-    "termValue": "{{months}} months",
-    "interestRate": "Interest Rate:",
-    "interestRateValue": "{{rate}}% APR",
+    "term": "Term",
     "financialSummary": "Financial Summary",
-    "monthlyIncome": "Monthly Income:",
-    "monthlyExpenses": "Monthly Expenses:",
-    "employment": "Employment:",
-    "termsNotice": "By submitting this application, you agree to our Terms of Service and authorize us to verify the information provided."
+    "monthlyIncome": "Monthly income",
+    "monthlyExpenses": "Monthly expenses",
+    "existingDebt": "Existing debt",
+    "employment": "Employment",
+    "blankAmounts": "Blank expenses or debt will be submitted as {{zero}}. Select Previous to change them.",
+    "unavailable": "Unavailable",
+    "estimate": "Repayment estimate",
+    "interest": "Total interest",
+    "fees": "Monthly payments are rounded for display. This estimate excludes fees. Check your loan agreement for charges before signing. Processing fees depend on how you pay.",
+    "policies": "Terms and privacy",
+    "verificationNotice": "By submitting, you authorize your lender to verify the information in this application."
   },
   "summary": {
     "title": "Loan Summary",
@@ -80,11 +85,10 @@
     "interestRateValue": "{{rate}}% APR",
     "emptyState": "Enter loan amount and term to see calculation"
   },
-  "processingTime": {
-    "title": "Processing Time",
-    "preApproval": "Instant pre-approval check",
-    "finalDecision": "Final decision within 24 hours",
-    "disbursement": "Funds disbursed next business day"
+  "afterSubmission": {
+    "title": "After you submit",
+    "review": "A loan officer reviews your application.",
+    "track": "Check Applications on your dashboard for the decision and any next steps."
   },
   "kyc": {
     "title": "Document Verification Required",
@@ -102,7 +106,7 @@
     "invalidRateTitle": "Invalid Interest Rate",
     "invalidRateDescription": "Interest rate must be between 0% and {{limit}}% APR as per Namibian regulations.",
     "submittedTitle": "Submitted for Credit Review",
-    "submittedDescription": "Your application is now with an OG Financial Services loan officer for credit review. We'll notify you when a decision is ready.",
+    "submittedDescription": "Check Applications on your dashboard for updates.",
     "failedTitle": "Application Failed",
     "failedDescription": "Failed to submit your loan application. Please try again.",
     "sessionExpiredTitle": "Authentication Required",

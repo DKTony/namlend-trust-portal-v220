@@ -8,6 +8,9 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { spendingPeriod } from '@/lib/budgetPeriod';
+import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -63,6 +66,10 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
 } from 'recharts';
+
+/** A transaction amount with its direction, in the app's NAD format (never truncated). */
+const signedAmount = (tx: { type: string; amount: number }) =>
+  `${tx.type === 'out' ? '-' : '+'}${formatNAD(tx.amount)}`;
 
 const CATEGORY_COLORS: Record<string, string> = {
   Groceries: '#10b981',
@@ -150,6 +157,17 @@ export const BudgetTracker: React.FC = () => {
     deadline: row.deadline ?? 'Ongoing',
     icon: row.icon ?? 'target',
   }));
+
+  // Each region waits for its own data: an empty state is shown only once that data is known.
+  const entriesLoading = rawEntries === undefined;
+  const categoriesLoading = entriesLoading || rawLimits === undefined;
+  const goalsLoading = rawGoals === undefined;
+  const period = spendingPeriod(transactions);
+  const periodLabel = entriesLoading
+    ? null
+    : period
+      ? t('spending.period', period)
+      : t('spending.noPeriod');
 
   const [dragActive, setDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -431,7 +449,7 @@ export const BudgetTracker: React.FC = () => {
   return (
     <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title={t('title')}>
       <div
-        className="p-6 lg:p-10 flex flex-col gap-8 animate-fade-in-up"
+        className="flex flex-col gap-8 lg:p-4 motion-safe:animate-fade-in-up"
         data-testid="budget-tracker-page"
       >
         <div>
@@ -443,10 +461,11 @@ export const BudgetTracker: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* CSV Upload Area */}
           <div
-            className={`
-              relative rounded-3xl border-2 border-dashed p-8 flex flex-col items-center justify-center text-center transition-all
-              ${dragActive ? 'border-primary bg-primary/10' : 'border-border bg-card/50'}
-            `}
+            className={cn(
+              'relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center motion-safe:transition-colors',
+              'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
+              dragActive ? 'border-primary bg-primary/10' : 'border-input bg-card/50'
+            )}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
@@ -460,31 +479,33 @@ export const BudgetTracker: React.FC = () => {
               onChange={handleFileChange}
               aria-label={t('upload.ariaLabel')}
             />
-            <div className="p-4 rounded-full mb-4 bg-muted">
+            <div className="p-4 rounded-full mb-4 bg-muted" aria-hidden>
               {loading ? (
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <Loader2 className="w-8 h-8 motion-safe:animate-spin text-primary" />
               ) : (
                 <UploadCloud size={32} className="text-foreground" />
               )}
             </div>
-            <h3 className="font-semibold text-lg text-foreground">
+            <h3 className="font-semibold text-lg text-foreground" aria-live="polite">
               {loading ? t('upload.processing') : t('upload.title')}
             </h3>
             <p className="text-sm text-muted-foreground mt-2 max-w-xs">{t('upload.description')}</p>
           </div>
 
           {/* Savings Goals */}
-          <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4"
+            aria-busy={goalsLoading}
+          >
+            {goalsLoading && <LoadingBlocks count={2} className="h-40 rounded-2xl" />}
             {savings.map((goal, idx) => {
               const progress = (goal.currentAmount / goal.targetAmount) * 100;
               return (
-                <ThemedCard key={idx} data-testid={`savings-goal-${idx}`}>
+                <ThemedCard className="p-0" key={idx} data-testid={`savings-goal-${idx}`}>
                   <CardContent className="pt-6">
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`p-2 rounded-xl ${'rounded-xl bg-[#3F713E] text-white shadow-sm transition-colors hover:bg-[#274F35]'}`}
-                        >
+                        <div className="rounded-xl bg-primary p-2 text-primary-foreground">
                           {getIcon(goal.icon)}
                         </div>
                         <div>
@@ -494,24 +515,22 @@ export const BudgetTracker: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-500">
+                      <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700">
                         {Math.round(progress)}%
                       </span>
                     </div>
 
                     <div className="mt-6">
-                      <div className="flex justify-between text-sm mb-2 font-medium">
-                        <span className="text-foreground">
-                          N$ {goal.currentAmount.toLocaleString()}
-                        </span>
+                      <div className="mb-2 flex flex-wrap justify-between gap-x-2 text-sm font-medium tabular-nums">
+                        <span className="text-foreground">{formatNAD(goal.currentAmount)}</span>
                         <span className="text-muted-foreground">
-                          {t('savings.of', { amount: goal.targetAmount.toLocaleString() })}
+                          {t('savings.of', { amount: formatNAD(goal.targetAmount) })}
                         </span>
                       </div>
                       <div className="w-full h-2 rounded-full overflow-hidden bg-muted">
                         <div
-                          className={`h-full rounded-full transition-all duration-1000 ${'rounded-xl bg-[#3F713E] text-white shadow-sm transition-colors hover:bg-[#274F35]'}`}
-                          style={{ width: `${progress}%` }}
+                          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-700"
+                          style={{ width: `${Math.min(Math.max(progress, 0), 100)}%` }}
                         />
                       </div>
                       <ThemedButton
@@ -546,97 +565,113 @@ export const BudgetTracker: React.FC = () => {
         {/* Middle Grid: Budget Chart & Progress */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Spending Distribution */}
-          <ThemedCard className="min-h-[350px]">
+          <ThemedCard className="p-0 min-h-[350px]">
             <CardHeader>
               <CardTitle>{t('spending.title')}</CardTitle>
+              {periodLabel && (
+                <p className="text-sm text-muted-foreground" data-testid="spending-period">
+                  {periodLabel}
+                </p>
+              )}
             </CardHeader>
-            <CardContent>
+            <CardContent aria-busy={categoriesLoading}>
               <div className="h-[250px] w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <PieChart>
-                    <Pie
-                      data={budgets}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={5}
-                      dataKey="spent"
-                    >
-                      {budgets.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-                      ))}
-                    </Pie>
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: 'hsl(var(--card))',
-                        borderRadius: '12px',
-                        border: '1px solid hsl(var(--border))',
-                        color: 'hsl(var(--foreground))',
-                      }}
-                    />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+                {categoriesLoading ? (
+                  <Skeleton className="mx-auto h-40 w-40 rounded-full" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <PieChart>
+                      <Pie
+                        data={budgets}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={5}
+                        dataKey="spent"
+                        nameKey="category"
+                      >
+                        {budgets.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                        ))}
+                      </Pie>
+                      <RechartsTooltip
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--card))',
+                          borderRadius: '12px',
+                          border: '1px solid hsl(var(--border))',
+                          color: 'hsl(var(--foreground))',
+                        }}
+                      />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </CardContent>
           </ThemedCard>
 
           {/* Budget Categories */}
-          <ThemedCard className="lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
+          <ThemedCard className="p-0 lg:col-span-2">
+            <CardHeader>
               <CardTitle>{t('categories.title')}</CardTitle>
-              <ThemedButton variant="ghost" className="text-xs">
-                {t('categories.editBudgets')}
-              </ThemedButton>
+              {periodLabel && <p className="text-sm text-muted-foreground">{periodLabel}</p>}
             </CardHeader>
-            <CardContent>
+            <CardContent aria-busy={categoriesLoading}>
               <div className="space-y-6">
-                {budgets.map((budget, i) => {
-                  const percent = Math.min((budget.spent / budget.limit) * 100, 100);
-                  const isOver = budget.spent > budget.limit;
-                  return (
-                    <div key={i} data-testid={`budget-category-${i}`}>
-                      <div className="flex justify-between items-end mb-2">
-                        <div className="flex items-center gap-2">
+                {categoriesLoading && <LoadingBlocks count={2} className="h-10" />}
+                {!categoriesLoading &&
+                  budgets.map((budget, i) => {
+                    const percent = Math.min((budget.spent / budget.limit) * 100, 100);
+                    const isOver = budget.spent > budget.limit;
+                    return (
+                      <div key={i} data-testid={`budget-category-${i}`}>
+                        <div className="mb-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full"
+                              style={{ backgroundColor: budget.color }}
+                            />
+                            <span className="font-medium text-foreground">{budget.category}</span>
+                            {isOver && (
+                              <AlertCircle
+                                size={14}
+                                className="text-destructive"
+                                aria-label="Over budget"
+                              />
+                            )}
+                          </div>
+                          <div className="whitespace-nowrap text-sm tabular-nums text-foreground">
+                            <span className={isOver ? 'text-destructive font-bold' : ''}>
+                              {t('categories.spent', { spent: formatNAD(budget.spent) })}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {t('categories.limit', { limit: formatNAD(budget.limit) })}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="w-full h-2 rounded-full overflow-hidden bg-muted">
                           <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: budget.color }}
+                            className="h-full rounded-full transition-all duration-1000"
+                            style={{
+                              width: `${percent}%`,
+                              backgroundColor: isOver ? 'hsl(var(--destructive))' : budget.color,
+                            }}
                           />
-                          <span className="font-medium text-foreground">{budget.category}</span>
-                          {isOver && <AlertCircle size={14} className="text-destructive" />}
-                        </div>
-                        <div className="text-sm text-foreground">
-                          <span className={isOver ? 'text-destructive font-bold' : ''}>
-                            {t('categories.spent', { spent: budget.spent.toLocaleString() })}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {t('categories.limit', { limit: budget.limit.toLocaleString() })}
-                          </span>
                         </div>
                       </div>
-                      <div className="w-full h-2 rounded-full overflow-hidden bg-muted">
-                        <div
-                          className="h-full rounded-full transition-all duration-1000"
-                          style={{
-                            width: `${percent}%`,
-                            backgroundColor: isOver ? 'hsl(var(--destructive))' : budget.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </CardContent>
           </ThemedCard>
         </div>
 
         {/* Unified Transaction List */}
-        <ThemedCard>
-          <CardHeader className="flex flex-row items-center justify-between">
+        <ThemedCard className="p-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle>{t('transactions.title')}</CardTitle>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Popover>
                 <PopoverTrigger asChild>
                   <ThemedButton
@@ -716,14 +751,19 @@ export const BudgetTracker: React.FC = () => {
           <CardContent>
             {isMobile ? (
               /* Mobile: Card-based transaction list */
-              <div className="space-y-3" data-testid="transactions-table">
+              <div
+                className="space-y-3"
+                data-testid="transactions-table"
+                aria-busy={entriesLoading}
+              >
+                {entriesLoading && <LoadingBlocks count={3} className="h-16 rounded-xl" />}
                 {filteredTransactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex items-center justify-between p-3 border border-border rounded-xl"
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border p-3"
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-foreground text-sm truncate">
+                    <div className="min-w-[8rem] flex-1">
+                      <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
                         {tx.description}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5">
@@ -734,13 +774,13 @@ export const BudgetTracker: React.FC = () => {
                       </div>
                     </div>
                     <span
-                      className={`font-bold text-sm ml-3 tabular-nums ${tx.type === 'in' ? 'text-emerald-500' : 'text-foreground'}`}
+                      className={`ml-auto whitespace-nowrap text-sm font-bold tabular-nums ${tx.type === 'in' ? 'text-emerald-700' : 'text-foreground'}`}
                     >
-                      {tx.type === 'out' ? '-' : '+'}N${tx.amount.toFixed(2)}
+                      {signedAmount(tx)}
                     </span>
                   </div>
                 ))}
-                {filteredTransactions.length === 0 && (
+                {!entriesLoading && filteredTransactions.length === 0 && (
                   <div className="p-8 text-center text-muted-foreground">
                     <p>
                       {hasActiveFilters
@@ -752,7 +792,8 @@ export const BudgetTracker: React.FC = () => {
               </div>
             ) : (
               /* Desktop: Full table view */
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" aria-busy={entriesLoading}>
+                {entriesLoading && <LoadingBlocks count={3} className="mb-2 h-12" />}
                 <table
                   className="w-full text-left border-collapse"
                   data-testid="transactions-table"
@@ -762,7 +803,9 @@ export const BudgetTracker: React.FC = () => {
                       <th className="p-4">{t('transactions.columns.date')}</th>
                       <th className="p-4">{t('transactions.columns.description')}</th>
                       <th className="p-4">{t('transactions.columns.category')}</th>
-                      <th className="p-4">{t('transactions.columns.source')}</th>
+                      <th className="hidden p-4 lg:table-cell">
+                        {t('transactions.columns.source')}
+                      </th>
                       <th className="p-4 text-right">{t('transactions.columns.amount')}</th>
                     </tr>
                   </thead>
@@ -779,7 +822,7 @@ export const BudgetTracker: React.FC = () => {
                             {tx.category}
                           </span>
                         </td>
-                        <td className="p-4">
+                        <td className="hidden p-4 lg:table-cell">
                           <div className="flex items-center gap-1 text-muted-foreground">
                             {tx.source.includes('Upload') ? (
                               <FileSpreadsheet size={14} />
@@ -794,15 +837,15 @@ export const BudgetTracker: React.FC = () => {
                           </div>
                         </td>
                         <td
-                          className={`p-4 text-right font-bold ${tx.type === 'in' ? 'text-emerald-500' : 'text-foreground'}`}
+                          className={`whitespace-nowrap p-4 text-right font-bold tabular-nums ${tx.type === 'in' ? 'text-emerald-700' : 'text-foreground'}`}
                         >
-                          {tx.type === 'out' ? '-' : '+'} N$ {tx.amount.toFixed(2)}
+                          {signedAmount(tx)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {filteredTransactions.length === 0 && (
+                {!entriesLoading && filteredTransactions.length === 0 && (
                   <div className="p-8 text-center text-muted-foreground">
                     <p>
                       {hasActiveFilters
@@ -973,5 +1016,15 @@ export const BudgetTracker: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+function LoadingBlocks({ count, className }: { count: number; className?: string }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className={className} />
+      ))}
+    </>
+  );
+}
 
 export default BudgetTracker;

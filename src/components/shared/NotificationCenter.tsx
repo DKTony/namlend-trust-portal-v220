@@ -29,6 +29,25 @@ interface Notification {
   created_at: string;
 }
 
+// Only adapt the two known automatic loan messages. A submitted application
+// may still be waiting for an officer, and the portal has no decision deadline.
+function displayMessage({ category, title, message }: Notification) {
+  if (category !== 'loan') return message;
+  if (title === 'Application Received') {
+    return message.replace(
+      /^Your loan application for (N\$[\d.,\s]+) is under review\. We['’]ll notify you within 24 hours\.$/,
+      'Your loan application for $1 was submitted for review.'
+    );
+  }
+  if (title === 'Application Under Review') {
+    return message.replace(
+      /^Your loan application is now being reviewed by our team\. We['’]ll notify you once a decision is made\.$/,
+      'Your loan application is under review.'
+    );
+  }
+  return message;
+}
+
 function formatNotificationTime(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();
@@ -55,7 +74,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   kyc: 'bg-blue-500/10 text-blue-700 border-blue-200',
   account: 'bg-amber-500/10 text-amber-700 border-amber-200',
   general: 'bg-slate-500/10 text-slate-700 border-slate-200',
-  marketing: 'bg-[#EEF5EB] text-[#274F35] border-[#B9CCB3]',
+  marketing: 'bg-muted text-foreground border-primary/35',
 };
 
 export function NotificationCenter({ className }: NotificationCenterProps) {
@@ -141,14 +160,14 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
           aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         >
           {unreadCount > 0 ? (
-            <BellRing className="h-5 w-5 text-primary animate-pulse" />
+            <BellRing className="h-5 w-5 text-primary motion-safe:animate-pulse" aria-hidden />
           ) : (
-            <Bell className="h-5 w-5 text-muted-foreground" />
+            <Bell className="h-5 w-5 text-muted-foreground" aria-hidden />
           )}
 
           {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className="absolute top-2 right-2 flex h-2.5 w-2.5" aria-hidden>
+              <span className="motion-safe:animate-ping absolute hidden h-full w-full rounded-full bg-red-400 opacity-75 motion-safe:inline-flex"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border-2 border-background"></span>
             </span>
           )}
@@ -157,7 +176,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
 
       <PopoverContent
         className={cn(
-          'w-[calc(100vw-2rem)] max-w-[400px] overflow-hidden border border-[#DCE8D8] bg-white p-0 shadow-2xl',
+          'w-[calc(100vw-2rem)] max-w-[400px] overflow-hidden border border-border bg-white p-0 shadow-2xl',
           'rounded-3xl'
         )}
         align="end"
@@ -227,7 +246,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
                   <p className="text-sm text-muted-foreground">
                     {activeTab === 'unread'
                       ? 'You have no unread notifications at the moment.'
-                      : "We'll notify you when something important happens."}
+                      : 'No updates to show.'}
                   </p>
                 </div>
               ) : (
@@ -244,23 +263,6 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
             </ScrollArea>
           </TabsContent>
         </Tabs>
-
-        {/* Footer */}
-        <div className="p-3 border-t border-border/40 bg-muted/30 backdrop-blur-sm">
-          <ThemedButton
-            variant="ghost"
-            size="sm"
-            className="w-full text-xs font-medium h-9 rounded-xl hover:bg-primary/5 hover:text-primary"
-            onClick={() => {
-              setOpen(false);
-              // Navigate to dashboard notifications tab for clients, admin for staff
-              navigate('/dashboard');
-            }}
-          >
-            View Full History
-            <ExternalLink className="h-3 w-3 ml-2 opacity-50" />
-          </ThemedButton>
-        </div>
       </PopoverContent>
     </Popover>
   );
@@ -292,7 +294,7 @@ function NotificationItem({ notification, onClick }: NotificationItemProps) {
         <div
           className={cn(
             'h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-sm transition-transform group-hover:scale-105',
-            'border-[#DCE8D8] bg-white'
+            'border-border bg-white'
           )}
         >
           {notification.priority === 'urgent' ? (
@@ -337,7 +339,7 @@ function NotificationItem({ notification, onClick }: NotificationItemProps) {
           </h5>
 
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {notification.message}
+            {displayMessage(notification)}
           </p>
 
           {notification.action_url && notification.action_label && (

@@ -76,7 +76,7 @@ const WorkflowProgress: React.FC<WorkflowProgressProps> = ({ stages, currentStag
   };
 
   return (
-    <ThemedCard className="bg-card border-border">
+    <ThemedCard className="p-0 bg-card border-border">
       <CardHeader>
         <div className="flex justify-between items-center">
           <CardTitle className="text-lg text-foreground">Workflow Progress</CardTitle>

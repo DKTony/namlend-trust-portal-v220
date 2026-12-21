@@ -219,7 +219,7 @@ const SupportTickets: React.FC = () => {
       {/* Header with Actions */}
       <div className="flex justify-between items-center">
         <div>
-          <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+          <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
             Support Tickets
           </h3>
           <p className="text-sm text-muted-foreground">Manage client support requests and issues</p>
@@ -236,7 +236,7 @@ const SupportTickets: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Open Tickets</p>
-              <p className={cn('text-2xl font-bold text-red-600 ', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-2xl font-bold text-red-600 ', 'font-sans text-foreground')}>
                 {tickets?.filter((t) => t.status === 'open').length || 0}
               </p>
             </div>
@@ -247,7 +247,7 @@ const SupportTickets: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">In Progress</p>
-              <p className={cn('text-2xl font-bold text-yellow-600 ', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-2xl font-bold text-yellow-600 ', 'font-sans text-foreground')}>
                 {tickets?.filter((t) => t.status === 'in-progress').length || 0}
               </p>
             </div>
@@ -258,7 +258,7 @@ const SupportTickets: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Resolved Today</p>
-              <p className={cn('text-2xl font-bold text-green-600 ', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-2xl font-bold text-green-600 ', 'font-sans text-foreground')}>
                 {tickets?.filter(
                   (t) =>
                     t.resolvedAt != null &&
@@ -273,7 +273,7 @@ const SupportTickets: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Avg First Response</p>
-              <p className={cn('text-2xl font-bold', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
                 {(() => {
                   const responded = (tickets ?? []).filter((t) => t.responses.length > 0);
                   if (responded.length === 0) return '—';
@@ -341,7 +341,7 @@ const SupportTickets: React.FC = () => {
         <ThemedCard>
           <div className="text-center py-8">
             <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-[#274F35]')}>
+            <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-foreground')}>
               No tickets found
             </h3>
             <p className="text-muted-foreground">
@@ -354,11 +354,7 @@ const SupportTickets: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {tickets.map((ticket) => (
-            <ThemedCard
-              key={ticket.id}
-              className="hover:shadow-md transition-shadow cursor-pointer"
-              onClick={() => setSelectedTicket(ticket.id)}
-            >
+            <ThemedCard key={ticket.id} onClick={() => setSelectedTicket(ticket.id)}>
               <div className="flex flex-col md:flex-row gap-4">
                 {/* Priority Indicator Strip */}
                 <div
@@ -381,7 +377,10 @@ const SupportTickets: React.FC = () => {
                         #{ticket.id.substring(0, 8)}
                       </span>
                       <h4
-                        className={cn('font-semibold text-lg truncate', 'font-sans text-[#274F35]')}
+                        className={cn(
+                          'font-semibold text-lg truncate',
+                          'font-sans text-foreground'
+                        )}
                       >
                         {ticket.subject}
                       </h4>
@@ -503,7 +502,7 @@ const SupportTickets: React.FC = () => {
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="min-w-0">
-                  <h3 className={cn('text-lg font-semibold truncate', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-lg font-semibold truncate', 'font-sans text-foreground')}>
                     {activeTicket.subject}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -537,7 +536,7 @@ const SupportTickets: React.FC = () => {
 
               {/* Response thread */}
               <div className="space-y-3">
-                <h4 className={cn('text-sm font-semibold', 'font-sans text-[#274F35]')}>
+                <h4 className={cn('text-sm font-semibold', 'font-sans text-foreground')}>
                   Responses ({activeTicket.responses.length})
                 </h4>
                 {activeTicket.responses.length === 0 ? (
@@ -604,7 +603,7 @@ const SupportTickets: React.FC = () => {
           <ThemedCard className="max-w-2xl w-full mx-4 max-h-[min(90vh,calc(100dvh-2rem))] overflow-y-auto m-0 p-0">
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
                   New Ticket
                 </h3>
                 <ThemedButton

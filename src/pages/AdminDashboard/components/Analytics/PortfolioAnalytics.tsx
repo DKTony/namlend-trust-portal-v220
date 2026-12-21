@@ -1,15 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { api } from '@/integrations/convex/api';
+import { humaniseStatus } from '@/lib/statusPresentation';
 import { cn } from '@/lib/utils';
 import { formatNAD } from '@/utils/currency';
 import { useQuery as useConvexQuery } from 'convex/react';
@@ -22,29 +15,27 @@ import {
   Loader2,
   Percent,
   PieChart,
-  RefreshCw,
   Target,
   Users,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 
 interface PortfolioAnalyticsProps {
   dateRange?: string;
 }
 
 interface PortfolioMetrics {
-  totalLoans: number;
   totalDisbursed: number;
   totalOutstanding: number;
   totalRepaid: number;
   averageLoanAmount: number;
-  averageInterestRate: number;
-  averageTerm: number;
+  averageInterestRate?: number;
+  averageTerm?: number;
   byStatus: Record<string, number>;
   byPurpose: Record<string, number>;
-  clientCount: number;
-  repaymentRate: number;
-  defaultRate: number;
+  clientCount?: number;
+  repaymentRate?: number;
+  overdueRatioPercent?: number;
 }
 
 interface RawPortfolioSummary {
@@ -68,7 +59,6 @@ interface RawPortfolioSummary {
   };
   repaymentRate?: number;
   totalDisbursed?: number;
-  totalLoans?: number;
   totalOutstanding?: number;
   totalRepaid?: number;
   totalRepayments?: number;
@@ -84,10 +74,69 @@ const STATUS_COLORS: Record<string, string> = {
   defaulted: 'bg-red-700 ',
 };
 
-const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30d' }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState(dateRange);
-  const refreshing = false;
+function KeyMetric({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string | undefined;
+}) {
+  return (
+    <Card role="group" aria-label={label} aria-busy={value === undefined}>
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        </div>
+        <p className="mt-2 text-xl font-bold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
+          {value ?? 'Loading…'}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
+/** A single figure, or "Unavailable" when the portfolio service does not report it. */
+function MetricCard({
+  icon: Icon,
+  title,
+  value,
+  note,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  value: string | undefined;
+  note: string;
+}) {
+  return (
+    <Card role="group" aria-label={title}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Icon className="h-4 w-4" aria-hidden />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {value === undefined ? (
+          <div className="text-lg font-semibold text-muted-foreground">Unavailable</div>
+        ) : (
+          <div className="text-2xl font-bold tabular-nums">{value}</div>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {value === undefined ? 'Not reported by the portfolio service' : note}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * The portfolio queries take no date range: every figure covers all loans to date and updates
+ * live, so the page states that window instead of offering period or refresh controls.
+ */
+const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = () => {
   // Convex reactive queries
   const portfolioRaw = useConvexQuery(api.analytics.getPortfolioSummary, {});
   const clientRaw = useConvexQuery(api.analytics.getClientMetrics);
@@ -107,33 +156,34 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
     };
 
     return {
-      totalLoans: portfolio.totalLoans ?? portfolio.loans?.total ?? 0,
       totalDisbursed: portfolio.totalDisbursed ?? portfolio.portfolio?.totalDisbursed ?? 0,
       totalOutstanding: portfolio.totalOutstanding ?? portfolio.portfolio?.totalOutstanding ?? 0,
       totalRepaid:
         portfolio.totalRepayments ?? portfolio.totalRepaid ?? portfolio.portfolio?.totalRepaid ?? 0,
       averageLoanAmount: portfolio.portfolio?.averageLoanSize ?? 0,
-      averageInterestRate: portfolio.averageInterestRate ?? 0,
-      averageTerm: portfolio.averageTerm ?? 0,
+      // Not reported by analytics.getPortfolioSummary today: undefined renders "Unavailable".
+      averageInterestRate: portfolio.averageInterestRate,
+      averageTerm: portfolio.averageTerm,
       byStatus: statusCounts,
       byPurpose: portfolio.byPurpose ?? {},
-      clientCount: clientRaw?.totalClients ?? 0,
-      repaymentRate: portfolio.repaymentRate ?? 0,
-      defaultRate: riskRaw?.nplRatio ?? 0,
+      clientCount: clientRaw?.totalClients,
+      repaymentRate: portfolio.repaymentRate,
+      // getRiskMetrics returns a fraction of outstanding principal; shown once, as a percentage.
+      overdueRatioPercent: riskRaw ? riskRaw.nplRatio * 100 : undefined,
     };
   }, [portfolioRaw, clientRaw, riskRaw]);
 
-  const fetchMetrics = (_showRefresh?: boolean) => {}; // Convex is reactive
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div role="status" className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 motion-safe:animate-spin text-muted-foreground" aria-hidden />
+        <span className="sr-only">Loading portfolio analytics</span>
       </div>
     );
   }
 
   const totalStatusLoans = Object.values(metrics?.byStatus || {}).reduce((a, b) => a + b, 0);
+  const overdueRatio = metrics?.overdueRatioPercent;
 
   return (
     <div className="space-y-6">
@@ -141,107 +191,34 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Portfolio Analytics</h2>
-          <p className="text-muted-foreground">
-            Comprehensive view of your loan portfolio performance
+          <p className="text-muted-foreground" data-testid="analytics-window">
+            Portfolio figures have no date filter and update as records change.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7d">Last 7 Days</SelectItem>
-              <SelectItem value="30d">Last 30 Days</SelectItem>
-              <SelectItem value="90d">Last 90 Days</SelectItem>
-              <SelectItem value="12m">Last 12 Months</SelectItem>
-              <SelectItem value="all">All Time</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchMetrics(true)}
-            disabled={refreshing}
-          >
-            {refreshing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-          </Button>
         </div>
       </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 flex-1 mr-2">
-                <p className="text-sm text-muted-foreground truncate">Total Disbursed</p>
-                <p
-                  className="text-xl sm:text-2xl font-bold truncate tabular-nums"
-                  title={formatNAD(metrics?.totalDisbursed || 0)}
-                >
-                  {formatNAD(metrics?.totalDisbursed || 0)}
-                </p>
-              </div>
-              <DollarSign className="h-8 w-8 text-green-500  opacity-50 shrink-0" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 flex-1 mr-2">
-                <p className="text-sm text-muted-foreground truncate">Outstanding Balance</p>
-                <p
-                  className="text-xl sm:text-2xl font-bold truncate tabular-nums"
-                  title={formatNAD(metrics?.totalOutstanding || 0)}
-                >
-                  {formatNAD(metrics?.totalOutstanding || 0)}
-                </p>
-              </div>
-              <Target className="h-8 w-8 text-orange-500  opacity-50 shrink-0" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 flex-1 mr-2">
-                <p className="text-sm text-muted-foreground truncate">Total Repaid</p>
-                <p
-                  className="text-xl sm:text-2xl font-bold truncate tabular-nums"
-                  title={formatNAD(metrics?.totalRepaid || 0)}
-                >
-                  {formatNAD(metrics?.totalRepaid || 0)}
-                </p>
-              </div>
-              <CheckCircle className="h-8 w-8 text-blue-500  opacity-50 shrink-0" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 flex-1 mr-2">
-                <p className="text-sm text-muted-foreground truncate">Active Clients</p>
-                <p
-                  className="text-xl sm:text-2xl font-bold truncate tabular-nums"
-                  title={String(metrics?.clientCount || 0)}
-                >
-                  {metrics?.clientCount || 0}
-                </p>
-              </div>
-              <Users className="h-8 w-8 text-purple-500  opacity-50 shrink-0" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Key Metrics: label row with a small icon, value across the full card width */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-4">
+        <KeyMetric
+          icon={DollarSign}
+          label="Total Disbursed"
+          value={formatNAD(metrics?.totalDisbursed || 0)}
+        />
+        <KeyMetric
+          icon={Target}
+          label="Outstanding Balance"
+          value={formatNAD(metrics?.totalOutstanding || 0)}
+        />
+        <KeyMetric
+          icon={CheckCircle}
+          label="Total Repaid"
+          value={formatNAD(metrics?.totalRepaid || 0)}
+        />
+        <KeyMetric
+          icon={Users}
+          label="Total Clients"
+          value={metrics?.clientCount?.toLocaleString()}
+        />
       </div>
 
       {/* Performance Metrics */}
@@ -250,51 +227,40 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
           <CardHeader>
             <CardTitle className="text-sm flex items-center gap-2">
               <BarChart3 className="h-4 w-4" />
-              Average Loan Amount
+              Average outstanding balance
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div
-              className="text-2xl font-bold truncate tabular-nums"
-              title={formatNAD(metrics?.averageLoanAmount || 0)}
-            >
+            <div className="text-2xl font-bold tabular-nums [overflow-wrap:anywhere]">
               {formatNAD(metrics?.averageLoanAmount || 0)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1 truncate">
-              Across {metrics?.totalLoans || 0} total loans
+            <p className="text-xs text-muted-foreground mt-1">
+              Across active, funded and disbursed loans
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Percent className="h-4 w-4" />
-              Average Interest Rate
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold truncate tabular-nums">
-              {(metrics?.averageInterestRate || 0).toFixed(1)}%
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 truncate">Annual Percentage Rate</p>
-          </CardContent>
-        </Card>
+        <MetricCard
+          icon={Percent}
+          title="Average interest rate"
+          value={
+            metrics?.averageInterestRate === undefined
+              ? undefined
+              : `${metrics.averageInterestRate.toFixed(1)}%`
+          }
+          note="Annual percentage rate"
+        />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Clock className="h-4 w-4" />
-              Average Term
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold truncate tabular-nums">
-              {(metrics?.averageTerm || 0).toFixed(0)} months
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 truncate">Loan duration</p>
-          </CardContent>
-        </Card>
+        <MetricCard
+          icon={Clock}
+          title="Average term"
+          value={
+            metrics?.averageTerm === undefined
+              ? undefined
+              : `${Math.round(metrics.averageTerm)} months`
+          }
+          note="Loan duration"
+        />
       </div>
 
       {/* Status & Risk Analysis */}
@@ -322,14 +288,19 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
                             STATUS_COLORS[status] || 'bg-gray-400'
                           )}
                         />
-                        <span className="capitalize">{status.replace('_', ' ')}</span>
+                        <span>{humaniseStatus(status)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{count}</span>
                         <span className="text-muted-foreground">({percentage.toFixed(1)}%)</span>
                       </div>
                     </div>
-                    <Progress value={percentage} className="h-2" />
+                    <Progress
+                      value={percentage}
+                      aria-label={`${humaniseStatus(status)} share of loans`}
+                      aria-valuetext={`${count} of ${totalStatusLoans} loans`}
+                      className="h-2"
+                    />
                   </div>
                 );
               })}
@@ -347,45 +318,63 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
             <CardDescription>Portfolio health indicators</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm">Repayment Rate</span>
-                <Badge variant={metrics?.repaymentRate || 0 >= 80 ? 'default' : 'destructive'}>
-                  {(metrics?.repaymentRate || 0).toFixed(1)}%
-                </Badge>
+            <div role="group" aria-label="Repayment rate">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-sm">Repayment rate</span>
+                {metrics?.repaymentRate === undefined ? (
+                  <span className="text-sm text-muted-foreground">Unavailable</span>
+                ) : (
+                  <Badge variant={metrics.repaymentRate >= 80 ? 'default' : 'destructive'}>
+                    {metrics.repaymentRate.toFixed(1)}%
+                  </Badge>
+                )}
               </div>
-              <Progress value={metrics?.repaymentRate || 0} className="h-3" />
-              <p className="text-xs text-muted-foreground mt-1">Target: 85%+</p>
+              {metrics?.repaymentRate !== undefined && (
+                <Progress
+                  value={metrics.repaymentRate}
+                  aria-label="Repayment rate"
+                  className="h-3"
+                />
+              )}
+              <p className="mt-1 text-xs text-muted-foreground">Target: 85%+</p>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm">Default Rate</span>
-                <Badge variant={(metrics?.defaultRate || 0) <= 5 ? 'default' : 'destructive'}>
-                  {(metrics?.defaultRate || 0).toFixed(1)}%
-                </Badge>
+            <div role="group" aria-label="Overdue ratio" aria-busy={overdueRatio === undefined}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-sm">Overdue ratio (NPL)</span>
+                {overdueRatio === undefined ? (
+                  <span className="h-5 w-14 rounded bg-muted motion-safe:animate-pulse" />
+                ) : (
+                  <Badge variant={overdueRatio <= 5 ? 'default' : 'destructive'}>
+                    {overdueRatio.toFixed(1)}%
+                  </Badge>
+                )}
               </div>
-              <Progress value={metrics?.defaultRate || 0} className="h-3" />
-              <p className="text-xs text-muted-foreground mt-1">Target: Below 5%</p>
+              <Progress value={overdueRatio} aria-label="Overdue ratio" className="h-3" />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Overdue instalments as a share of outstanding principal. Target: below 5%
+              </p>
             </div>
 
-            <div className="pt-4 border-t">
-              <h4 className="text-sm font-medium mb-3">Portfolio Health</h4>
+            <div className="border-t pt-4">
+              <h4 className="mb-3 text-sm font-medium">Portfolio health</h4>
               <div className="flex items-center gap-2">
-                {(metrics?.defaultRate || 0) <= 3 ? (
+                {overdueRatio === undefined ? (
+                  <span className="text-sm text-muted-foreground">Loading…</span>
+                ) : overdueRatio <= 3 ? (
                   <>
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                    <span className="text-green-700 font-medium">Healthy</span>
+                    <CheckCircle className="h-5 w-5 text-green-600" aria-hidden />
+                    <span className="font-medium text-green-700">Healthy</span>
                   </>
-                ) : (metrics?.defaultRate || 0) <= 7 ? (
+                ) : overdueRatio <= 7 ? (
                   <>
-                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
-                    <span className="text-yellow-700 font-medium">Moderate Risk</span>
+                    <AlertTriangle className="h-5 w-5 text-yellow-600" aria-hidden />
+                    <span className="font-medium text-yellow-800">Moderate risk</span>
                   </>
                 ) : (
                   <>
-                    <AlertTriangle className="h-5 w-5 text-red-500" />
-                    <span className="text-red-700 font-medium">High Risk</span>
+                    <AlertTriangle className="h-5 w-5 text-red-600" aria-hidden />
+                    <span className="font-medium text-red-700">High risk</span>
                   </>
                 )}
               </div>
@@ -408,7 +397,7 @@ const PortfolioAnalytics: React.FC<PortfolioAnalyticsProps> = ({ dateRange = '30
                 className="p-4 border border-border rounded-lg text-center bg-card"
               >
                 <div className="text-2xl font-bold text-foreground">{count}</div>
-                <div className="text-sm text-muted-foreground truncate" title={purpose}>
+                <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {purpose}
                 </div>
               </div>

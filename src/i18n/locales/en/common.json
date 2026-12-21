@@ -35,6 +35,11 @@
   "email": "Email",
   "phone": "Phone",
   "address": "Address",
+  "policies": {
+    "guidance": "Ask your lender for the Terms of Service and Privacy Policy before submitting your application.",
+    "support": "For help requesting copies, contact {{company}} support.",
+    "subject": "Request for Terms of Service and Privacy Policy"
+  },
   "currency": {
     "code": "NAD",
     "symbol": "N$",

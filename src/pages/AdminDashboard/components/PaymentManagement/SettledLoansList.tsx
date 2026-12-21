@@ -96,8 +96,12 @@ const SettledLoansList: React.FC = () => {
     return (
       <Card className="bg-card">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-center py-8">
-            <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div role="status" className="flex items-center justify-center py-8">
+            <RefreshCw
+              className="h-8 w-8 motion-safe:animate-spin text-muted-foreground"
+              aria-hidden
+            />
+            <span className="sr-only">Loading…</span>
           </div>
         </CardContent>
       </Card>
@@ -162,7 +166,7 @@ const SettledLoansList: React.FC = () => {
       ) : (
         <div className="grid gap-4">
           {filteredLoans.map((loan) => (
-            <Card key={loan.id} className="hover:shadow-md transition-shadow bg-card border-border">
+            <Card key={loan.id} className="bg-card border-border">
               <CardContent className="pt-4">
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">

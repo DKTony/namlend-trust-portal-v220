@@ -7,7 +7,7 @@ import HeroSection from '@/components/sections/HeroSection';
 
 const Index = () => {
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#F7FAF6]">
+    <div className="relative min-h-screen overflow-x-hidden bg-background">
       {/* Fixed navigation */}
       <LandingNavbar />
 

@@ -31,6 +31,7 @@ export function OverviewSection({
         </div>
         <Progress
           value={profileCompletion}
+          aria-label="Profile completion"
           className="h-1.5 bg-muted"
           indicatorClassName="bg-blue-500"
         />

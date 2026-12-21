@@ -364,13 +364,13 @@ export default function TenantInfoPage() {
   return (
     <div data-testid="tenant-info-page" className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <img
             src="/og-financial-logo-v2.svg"
             alt="OG Financial Services CC"
             className="h-16 w-auto max-w-[240px] object-contain"
           />
-          <div className="hidden border-l pl-4 sm:block">
+          <div className="sm:border-l sm:pl-4">
             <h1 className="text-xl font-semibold">Tenant Info</h1>
             <p className="text-sm text-muted-foreground">
               Registration, tax, contact, and regulatory evidence
@@ -380,7 +380,7 @@ export default function TenantInfoPage() {
         {tenant.canManageDocuments && <UploadDocumentDialog institutionId={institutionId} />}
       </div>
 
-      <Card id="brand-identity" className="scroll-mt-6 border-primary/20 bg-[#F7FAF6]">
+      <Card id="brand-identity" className="scroll-mt-6 border-primary/20 bg-background">
         <CardHeader>
           <CardTitle>Brand Identity</CardTitle>
           <CardDescription>
@@ -397,7 +397,7 @@ export default function TenantInfoPage() {
             />
           </div>
           <div>
-            <p className="mb-3 text-sm font-medium text-[#274F35]">Approved company palette</p>
+            <p className="mb-3 text-sm font-medium text-foreground">Approved company palette</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
               {[
                 ['Primary green', '#3F713E'],

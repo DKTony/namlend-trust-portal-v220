@@ -1,3 +1,4 @@
+import { PageLoading } from '@/components/shared/PageLoading';
 /**
  * Admin portal route definitions.
  * All routes are lazy-loaded for code splitting.
@@ -66,18 +67,7 @@ const AgreementSettingsPage = React.lazy(
 function PageSuspense({ children }: { children: React.ReactNode }) {
   return (
     <ConvexErrorBoundary>
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-20">
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="text-sm text-muted-foreground">Loading...</p>
-            </div>
-          </div>
-        }
-      >
-        {children}
-      </Suspense>
+      <Suspense fallback={<PageLoading label="Loading page…" />}>{children}</Suspense>
     </ConvexErrorBoundary>
   );
 }

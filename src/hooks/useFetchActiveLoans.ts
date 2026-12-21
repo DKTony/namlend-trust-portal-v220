@@ -1,20 +1,21 @@
 import { api } from '@/integrations/convex/api';
 import { useQuery } from 'convex/react';
 import { useMemo, useState } from 'react';
+import { repaymentProgressPercent } from '@/lib/loanProgress';
 
 /**
  * Loan with detailed balance information for payment UI
  */
 export interface LoanWithDetails {
   id: string;
+  loanNumber?: string;
+  purpose?: string;
   amount: number;
   monthly_payment: number;
   status: string;
   total_repayment?: number;
   outstanding_balance: number;
   total_paid: number;
-  next_due_date?: string;
-  next_payment_amount: number;
   progress_percent: number;
   is_settled: boolean;
 }
@@ -31,6 +32,7 @@ interface UseFetchActiveLoansResult {
   error: string | null;
   refetch: () => Promise<void>;
   selectedLoan: LoanWithDetails | null;
+  selectedLoanId: string;
   setSelectedLoanId: (id: string) => void;
 }
 
@@ -69,19 +71,18 @@ export function useFetchActiveLoans({
         const outstandingBalance = l.outstandingBalance ?? l.principal ?? 0;
         const isSettled =
           l.status === 'settled' || l.status === 'paid_off' || outstandingBalance <= 0;
-        const progressPercent =
-          totalRepayment > 0 ? Math.round((totalPaid / totalRepayment) * 100) : 0;
+        const progressPercent = repaymentProgressPercent(l);
 
         return {
           id: l._id,
+          loanNumber: l.loanNumber,
+          purpose: l.purpose,
           amount: l.principal ?? l.amount ?? 0,
           monthly_payment: l.monthlyPayment ?? 0,
           status: l.status,
           total_repayment: totalRepayment,
           outstanding_balance: outstandingBalance,
           total_paid: totalPaid,
-          next_payment_amount:
-            outstandingBalance > 0 ? Math.min(l.monthlyPayment ?? 0, outstandingBalance) : 0,
           progress_percent: progressPercent,
           is_settled: isSettled,
         } as LoanWithDetails;
@@ -103,6 +104,7 @@ export function useFetchActiveLoans({
     error: null,
     refetch,
     selectedLoan,
+    selectedLoanId,
     setSelectedLoanId,
   };
 }

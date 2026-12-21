@@ -1,17 +1,17 @@
 # NamLend proof graph
 
-Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `46569c05d387aa073a56688ae51afcc9e01da031`.
+Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `e5f49d7b099af6f091022696d6b962341d13c6a5`.
 
 | Inventory               | Count |
 | ----------------------- | ----: |
 | Effective Convex tables |    99 |
-| Convex indexes          |   210 |
-| Convex functions        |   538 |
+| Convex indexes          |   213 |
+| Convex functions        |   542 |
 | Web routes              |    44 |
-| React components        |   278 |
+| React components        |   298 |
 | Features                |    32 |
 | Seeded plans            |     4 |
-| Named tests             |   984 |
+| Named tests             |  1118 |
 
 Evidence precedence is `E0 > E1 > E2 > E3 > ∅`. The machine graph retains every supporting or contradicting reference; diagrams below are bounded audit views rather than the full graph.
 
@@ -45,6 +45,7 @@ flowchart LR
   n_function_convex_settlement_settlementAcknowledgements_listAcknowledgementsByRun["listAcknowledgementsByRun"]
   n_function_convex_analytics_getPaymentsTotalSince["getPaymentsTotalSince"]
   n_function_convex_systemConfig_getConfigValue["getConfigValue"]
+  n_function_convex_loans_applyForLoan["applyForLoan"]
   n_function_convex_collections_getCollectionsStats["getCollectionsStats"]
   n_function_convex_tigerbeetle_outbox_getReconciliationReport["getReconciliationReport"]
   n_role_platform_platform_owner["platform_owner"]
@@ -54,7 +55,6 @@ flowchart LR
   n_function_convex_ips_ipsTransactions_initiateIpsRepayment["initiateIpsRepayment"]
   n_function_convex_notifications_listNotificationTemplates["listNotificationTemplates"]
   n_function_convex_settlement_settlementAdjustments_listPendingAdjustments["listPendingAdjustments"]
-  n_function_convex_ontology_eventJournal_getEventsByCorrelation["getEventsByCorrelation"]
   n_function_convex_ontology_relationships_listRelationshipsByType -- "GATED_BY" --> n_role_tenant_admin
   n_function_convex_loanApprovals_getLoanApprovals -- "GATED_BY" --> n_role_tenant_tenant_admin
   n_function_convex_collections_markReminderSent -- "GATED_BY" --> n_access_policy_authenticated
@@ -77,6 +77,7 @@ flowchart LR
   n_function_convex_settlement_settlementAcknowledgements_listAcknowledgementsByRun -- "GATED_BY" --> n_access_policy_authenticated
   n_function_convex_analytics_getPaymentsTotalSince -- "GATED_BY" --> n_role_tenant_tenant_admin
   n_function_convex_systemConfig_getConfigValue -- "GATED_BY" --> n_role_tenant_admin
+  n_function_convex_loans_applyForLoan -- "GATED_BY" --> n_access_policy_authenticated
   n_function_convex_collections_getCollectionsStats -- "GATED_BY" --> n_role_tenant_loan_officer
   n_function_convex_tigerbeetle_outbox_getReconciliationReport -- "GATED_BY" --> n_role_platform_platform_owner
   n_function_convex_ips_ipsAlerts_getActiveAlerts -- "GATED_BY" --> n_role_tenant_admin
@@ -85,7 +86,6 @@ flowchart LR
   n_function_convex_ips_ipsTransactions_initiateIpsRepayment -- "GATED_BY" --> n_role_tenant_admin
   n_function_convex_notifications_listNotificationTemplates -- "GATED_BY" --> n_role_tenant_tenant_admin
   n_function_convex_settlement_settlementAdjustments_listPendingAdjustments -- "GATED_BY" --> n_role_tenant_admin
-  n_function_convex_ontology_eventJournal_getEventsByCorrelation -- "GATED_BY" --> n_access_policy_authenticated
   n_function_convex_ontology_accounts_getAccountsByOwner -- "GATED_BY" --> n_access_policy_authenticated
   n_function_convex_ontology_relationships_seedExistingRelationships -- "GATED_BY" --> n_role_tenant_tenant_admin
 ```
@@ -190,6 +190,7 @@ flowchart LR
   n_function_convex_collections_markReminderSent["markReminderSent"]
   n_function_convex_ontology_eventJournal_writeEvent["writeEvent"]
   n_function_convex_payments_failPayment["failPayment"]
+  n_function_convex_loans_applyForLoan["applyForLoan"]
   n_function_convex_loans_createLoan["createLoan"]
   n_function_convex_projections_portfolioProjection_onLoanRejected["onLoanRejected"]
   n_function_convex_loanAgreements_reviseTemplate["reviseTemplate"]
@@ -201,7 +202,6 @@ flowchart LR
   n_function_convex_kycDocuments_submitMyKyc["submitMyKyc"]
   n_function_convex_audit_writeAuditEntry["writeAuditEntry"]
   n_function_convex_disbursements_initiateDisbursement["initiateDisbursement"]
-  n_function_convex_projections_portfolioProjection_onLoanPaidOff["onLoanPaidOff"]
   n_function_convex_loanAgreements_accept -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanFunded
   n_function_convex_loanAgreements_saveSettings -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanSubmitted
   n_function_convex_loans_submitLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanCreated
@@ -217,6 +217,7 @@ flowchart LR
   n_function_convex_ips_ipsTransactions_startLoanDisbursement -- "CALLS" --> n_function_convex_ontology_relationships_createRelationship
   n_function_convex_collections_markReminderSent -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_payments_failPayment -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanApproved
+  n_function_convex_loans_applyForLoan -- "CALLS" --> n_function_convex_ontology_relationships_createRelationship
   n_function_convex_loans_createLoan -- "CALLS" --> n_function_convex_audit_writeStateTransition
   n_function_convex_loans_submitLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanRejected
   n_function_convex_loanAgreements_reviseTemplate -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanCreated
@@ -229,17 +230,13 @@ flowchart LR
   n_function_convex_disbursements_reverseDisbursement -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanApproved
   n_function_convex_collections_reviewRescheduleRequest -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_kycDocuments_submitMyKyc -- "CALLS" --> n_function_convex_audit_writeAuditEntry
-  n_function_convex_disbursements_initiateDisbursement -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanPaidOff
   n_function_convex_loans_approveLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanApproved
-  n_function_convex_ips_ipsTransactions_updateIpsTransactionStatusInternal -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanPaidOff
-  n_function_convex_loanAgreements_importSourceTemplate -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanPaidOff
+  n_function_convex_loans_applyForLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanRejected
   n_function_convex_loanAgreements_cancel -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanFunded
   n_function_convex_loanAgreements_approveSettings -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_users_updateMyProfile -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanRejected
   n_function_convex_loans_approveLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed
   n_function_convex_loanAgreements_saveSettings -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed
-  n_function_convex_collections_markPromiseFulfilled -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanCreated
-  n_function_convex_loanAgreements_importSourceTemplate -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanCreated
 ```
 
 ### Money movement
@@ -269,6 +266,7 @@ flowchart LR
   n_function_convex_audit_writeStateTransition["writeStateTransition"]
   n_function_convex_payments_failPayment["failPayment"]
   n_function_convex_projections_portfolioProjection_onLoanApproved["onLoanApproved"]
+  n_function_convex_loans_applyForLoan["applyForLoan"]
   n_function_convex_ips_ipsTransactions_updateIpsTransactionStatusInternal["updateIpsTransactionStatusInternal"]
   n_function_convex_projections_portfolioProjection_onLoanRejected["onLoanRejected"]
   n_function_convex_disbursements_reverseDisbursement["reverseDisbursement"]
@@ -281,7 +279,6 @@ flowchart LR
   n_function_convex_ontology_eventJournal_writeEvent["writeEvent"]
   n_function_convex_actions_ipsOnboardingAdapter_startVerification["startVerification"]
   n_function_convex_actions_ipsOnboardingAdapter_reqListAccount["reqListAccount"]
-  n_function_convex_ips_ipsOnboarding_updateOnboardingStatus["updateOnboardingStatus"]
   n_function_convex_actions_ipsAdapter_initiateOutboundTransfer -- "CALLS" --> n_function_convex_actions_ipsAdapter_resolveDeemedTransaction
   n_function_convex_collections_markPromiseFulfilled -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed
   n_function_convex_loans_approveLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onDisbursementCompleted
@@ -294,6 +291,7 @@ flowchart LR
   n_function_convex_actions_ipsAdapter_queryAuthDetail -- "CALLS" --> n_function_convex_lib_ruleEvaluator_getStringRuleQuery
   n_function_convex_ips_ipsAliasDirectory_blockAlias -- "CALLS" --> n_function_convex_audit_writeStateTransition
   n_function_convex_payments_failPayment -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanApproved
+  n_function_convex_loans_applyForLoan -- "CALLS" --> n_function_convex_ontology_relationships_createRelationship
   n_function_convex_ips_ipsTransactions_updateIpsTransactionStatusInternal -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanRejected
   n_function_convex_ips_ipsTransactions_startLoanDisbursement -- "CALLS" --> n_function_convex_projections_portfolioProjection_onDisbursementCompleted
   n_function_convex_disbursements_reverseDisbursement -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanApproved
@@ -302,7 +300,6 @@ flowchart LR
   n_function_convex_loanAgreements_saveSettings -- "CALLS" --> n_function_convex_projections_portfolioProjection_onDisbursementFailed
   n_function_convex_ontology_paymentRails_createRail -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_actions_ipsOnboardingAdapter_startVerification -- "CALLS" --> n_function_convex_lib_ruleEvaluator_getStringRuleQuery
-  n_function_convex_actions_ipsOnboardingAdapter_reqListAccount -- "CALLS" --> n_function_convex_ips_ipsOnboarding_updateOnboardingStatus
   n_function_convex_ips_ipsTransactions_updateIpsTransactionStatusInternal -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanPaidOff
   n_function_convex_ips_ipsTransactions_updateIpsTransactionStatus -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_loans_approveLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed

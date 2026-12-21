@@ -57,7 +57,7 @@ const SystemHealthDashboard: React.FC<SystemHealthProps> = ({ isAdmin = false })
   }
 
   return (
-    <ThemedCard className="mb-4">
+    <ThemedCard className="p-0 mb-4">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between text-sm">
           <div className="flex items-center space-x-2">

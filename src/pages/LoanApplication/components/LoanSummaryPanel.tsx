@@ -1,8 +1,7 @@
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import type { LoanDetails } from '@/hooks/useLoanForm';
-import { cn } from '@/lib/utils';
 import { formatNAD } from '@/utils/currency';
-import { Calculator, Clock } from 'lucide-react';
+import { Calculator, ClipboardList } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface LoanSummaryPanelProps {
@@ -14,12 +13,10 @@ export default function LoanSummaryPanel({ loanDetails }: LoanSummaryPanelProps)
 
   return (
     <div className="space-y-6">
-      <ThemedCard>
+      <ThemedCard hoverEffect={false}>
         <div className="mb-4">
-          <h2
-            className={cn('text-lg font-bold flex items-center gap-2', 'font-sans text-[#274F35]')}
-          >
-            <Calculator className="h-5 w-5" />
+          <h2 className="text-lg font-bold flex items-center gap-2 text-foreground">
+            <Calculator className="h-5 w-5" aria-hidden />
             {t('summary.title')}
           </h2>
         </div>
@@ -51,30 +48,14 @@ export default function LoanSummaryPanel({ loanDetails }: LoanSummaryPanelProps)
         </div>
       </ThemedCard>
 
-      <ThemedCard>
-        <div className="mb-4">
-          <h2
-            className={cn('text-lg font-bold flex items-center gap-2', 'font-sans text-[#274F35]')}
-          >
-            <Clock className="h-5 w-5" />
-            {t('processingTime.title')}
-          </h2>
-        </div>
-        <div>
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span className="text-muted-foreground">{t('processingTime.preApproval')}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-              <span className="text-muted-foreground">{t('processingTime.finalDecision')}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-              <span className="text-muted-foreground">{t('processingTime.disbursement')}</span>
-            </div>
-          </div>
+      <ThemedCard hoverEffect={false}>
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
+          <ClipboardList className="h-5 w-5 shrink-0" aria-hidden />
+          {t('afterSubmission.title')}
+        </h2>
+        <div className="space-y-3 text-sm text-muted-foreground">
+          <p>{t('afterSubmission.review')}</p>
+          <p>{t('afterSubmission.track')}</p>
         </div>
       </ThemedCard>
     </div>

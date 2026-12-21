@@ -137,6 +137,8 @@ export default function ClientProfileDashboard() {
     return <div className="p-8 text-zinc-500">Profile not found</div>;
   }
 
+  // One definition everywhere on this page: the share of the fields a loan application needs
+  // (name, phone, employment, income). The stored value is only a fallback while that loads.
   const completionPercent =
     eligibility?.profile_completion_percentage ?? profile.profile_completion_percentage;
 
@@ -155,7 +157,7 @@ export default function ClientProfileDashboard() {
         <div className="lg:col-span-3">
           {activeSection === 'overview' && (
             <OverviewSection
-              profileCompletion={profile.profile_completion_percentage}
+              profileCompletion={completionPercent}
               verifiedDocs={eligibility ? eligibility.verified_docs : 0}
               requiredDocs={eligibility ? eligibility.required_docs : 2}
               isEligible={isEligible}

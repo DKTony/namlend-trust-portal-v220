@@ -18,7 +18,6 @@ import { useMutation as useConvexMutation } from 'convex/react';
 
 export function useIPSRepayment() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   const initiateRepayment = useConvexMutation(api.ips.ipsTransactions.initiateIpsRepayment);
 
   return useMutation<InitiateIPSRepaymentResult, Error, InitiateIPSRepaymentParams>({
@@ -32,30 +31,13 @@ export function useIPSRepayment() {
       });
     },
     onSuccess: (result, variables) => {
+      // The dialog owns the single live status. Acceptance is only a request.
       if (result.success) {
-        toast({
-          title: 'Payment Initiated',
-          description: `Your payment request for NAD ${variables.amount.toFixed(2)} was accepted for IPS processing.`,
-        });
-
         queryClient.invalidateQueries({ queryKey: ['loan', variables.loanId] });
         queryClient.invalidateQueries({ queryKey: ['loan-payments', variables.loanId] });
         queryClient.invalidateQueries({ queryKey: ['loan-ips-transactions', variables.loanId] });
         queryClient.invalidateQueries({ queryKey: ['loan-balance'] });
-      } else {
-        toast({
-          title: 'Payment Failed',
-          description: result.message || 'Failed to initiate payment. Please try again.',
-          variant: 'destructive',
-        });
       }
-    },
-    onError: (error) => {
-      toast({
-        title: 'Payment Error',
-        description: error.message || 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
     },
   });
 }

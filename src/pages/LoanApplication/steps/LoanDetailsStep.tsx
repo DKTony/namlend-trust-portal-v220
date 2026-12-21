@@ -51,10 +51,11 @@ export default function LoanDetailsStep({ formData, onFormChange }: LoanDetailsS
           <Label htmlFor="term">{t('loanDetailsStep.term')}</Label>
           <Select value={formData.term} onValueChange={(value) => onFormChange('term', value)}>
             <SelectTrigger
+              id="term"
               data-testid="loan-term-select"
               className={cn(
-                'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-                'font-sans text-[#274F35]'
+                'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20',
+                'font-sans text-foreground'
               )}
             >
               <SelectValue placeholder={t('loanDetailsStep.termPlaceholder')} />
@@ -72,10 +73,11 @@ export default function LoanDetailsStep({ formData, onFormChange }: LoanDetailsS
         <Label htmlFor="purpose">{t('loanDetailsStep.purpose')}</Label>
         <Select value={formData.purpose} onValueChange={(value) => onFormChange('purpose', value)}>
           <SelectTrigger
+            id="purpose"
             data-testid="loan-purpose-select"
             className={cn(
-              'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-              'font-sans text-[#274F35]'
+              'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20',
+              'font-sans text-foreground'
             )}
           >
             <SelectValue placeholder={t('loanDetailsStep.purposePlaceholder')} />

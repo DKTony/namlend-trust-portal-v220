@@ -241,11 +241,7 @@ const EntitlementsView: React.FC = () => {
                 <div className="rounded-md border px-3 py-2">
                   <p className="text-muted-foreground">Enforcement</p>
                   <p className="mt-1 font-medium">
-                    {enforcementOn === undefined
-                      ? 'Checking…'
-                      : enforcementOn
-                        ? 'On'
-                        : 'Off (inert)'}
+                    {enforcementOn === undefined ? 'Checking…' : enforcementOn ? 'On' : 'Off'}
                   </p>
                 </div>
                 <div className="rounded-md border px-3 py-2">

@@ -1,6 +1,6 @@
 # NamLend proof graph
 
-Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `e5f49d7b099af6f091022696d6b962341d13c6a5`.
+Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `8b380f8d8b3015619a9a4daf27b46c5b985bbb32`.
 
 | Inventory               | Count |
 | ----------------------- | ----: |
@@ -11,7 +11,7 @@ Generated from active web, Convex, test, workflow, document, and redacted source
 | React components        |   298 |
 | Features                |    32 |
 | Seeded plans            |     4 |
-| Named tests             |  1118 |
+| Named tests             |  1122 |
 
 Evidence precedence is `E0 > E1 > E2 > E3 > ∅`. The machine graph retains every supporting or contradicting reference; diagrams below are bounded audit views rather than the full graph.
 
@@ -236,7 +236,6 @@ flowchart LR
   n_function_convex_loanAgreements_approveSettings -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_users_updateMyProfile -- "CALLS" --> n_function_convex_projections_portfolioProjection_onLoanRejected
   n_function_convex_loans_approveLoan -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed
-  n_function_convex_loanAgreements_saveSettings -- "CALLS" --> n_function_convex_projections_portfolioProjection_onPaymentFailed
 ```
 
 ### Money movement
@@ -321,6 +320,7 @@ flowchart LR
   n_function_convex_notifications_createNotification["createNotification"]
   n_function_convex_loanProcessing_recordProcessingFailure["recordProcessingFailure"]
   n_function_convex_loans_updateLoanBalance["updateLoanBalance"]
+  n_function_convex_loanAgreements_updateBorrowerDetails["updateBorrowerDetails"]
   n_function_convex_scheduled_dailyTasks_processNotificationQueue["processNotificationQueue"]
   n_function_convex_actions_sendWhatsapp_sendWhatsappText["sendWhatsappText"]
   n_function_convex_supportTickets_resolveTicket["resolveTicket"]
@@ -350,11 +350,11 @@ flowchart LR
   n_function_convex_kycDocuments_completeReview["completeReview"]
   n_function_convex_notifications_markAllNotificationsRead["markAllNotificationsRead"]
   n_function_convex_notifications_getPreferencesForUser["getPreferencesForUser"]
-  n_function_convex_loanAgreements_send["send"]
   n_function_convex_platform_lendingWorkflowRepair_backfillPendingStaffNotifications -- "CALLS" --> n_function_convex_ontology_eventJournal_writeEvent
   n_function_convex_communications_resendCommunication -- "CALLS" --> n_function_convex_notifications_createNotification
   n_function_convex_loanProcessing_recordProcessingFailure -- "CALLS" --> n_function_convex_notifications_createNotification
   n_function_convex_loans_updateLoanBalance -- "CALLS" --> n_function_convex_notifications_createNotification
+  n_function_convex_loanAgreements_updateBorrowerDetails -- "CALLS" --> n_function_convex_notifications_createNotification
   n_function_convex_scheduled_dailyTasks_processNotificationQueue -- "CALLS" --> n_function_convex_actions_sendWhatsapp_sendWhatsappText
   n_function_convex_supportTickets_resolveTicket -- "CALLS" --> n_function_convex_notifications_createNotification
   n_function_convex_scheduled_dailyTasks_runDailyTasks -- "CALLS" --> n_function_convex_scheduled_dailyTasks_processNotificationQueue
@@ -389,7 +389,6 @@ flowchart LR
   n_function_convex_communications_sendCommunication -- "CALLS" --> n_function_convex_audit_writeStateTransition
   n_function_convex_actions_sendNotification_sendNotification -- "CALLS" --> n_function_convex_actions_sendSms_sendSms
   n_function_convex_kycDocuments_completeReview -- "CALLS" --> n_function_convex_notifications_createNotification
-  n_function_convex_loanAgreements_send -- "CALLS" --> n_function_convex_notifications_createNotification
   n_function_convex_actions_sendSms_sendTemplateSms -- "CALLS" --> n_function_convex_actions_sendSms_sendSms
   n_function_convex_approvalWorkflow_submitForApproval -- "CALLS" --> n_function_convex_notifications_createStaffNotifications
   n_function_convex_approvalWorkflow_createSystemApprovalRequest -- "CALLS" --> n_function_convex_notifications_createStaffNotifications

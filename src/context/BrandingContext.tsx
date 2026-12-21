@@ -7,6 +7,7 @@
 
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { api } from '@/integrations/convex/api';
+import { BRAND_TOKEN_NAMES, brandTokens } from '@/lib/brandTokens';
 import { BrandingConfig, BrandingContextType, DEFAULT_BRANDING } from '@/types/branding';
 import { useConvexAuth, useQuery } from 'convex/react';
 import React, {
@@ -53,6 +54,16 @@ function applyBrandingToDocument(branding: BrandingConfig): void {
   root.style.setProperty('--brand-primary', colors.primary_color);
   root.style.setProperty('--brand-secondary', colors.secondary_color);
   root.style.setProperty('--brand-accent', colors.accent_color);
+  // Semantic tokens follow the tenant only for readable custom colours; otherwise index.css (OG) applies.
+  const isOg =
+    colors.primary_color === DEFAULT_BRANDING.colors.primary_color &&
+    colors.accent_color === DEFAULT_BRANDING.colors.accent_color;
+  const tokens = isOg ? {} : brandTokens(colors);
+  for (const name of BRAND_TOKEN_NAMES) {
+    const value = tokens[name];
+    if (value) root.style.setProperty(name, value);
+    else root.style.removeProperty(name);
+  }
 
   let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
   if (!description) {

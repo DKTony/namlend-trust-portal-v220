@@ -240,7 +240,7 @@ export function LoanDocumentsPanel({
                 <span>Saving securely…</span>
                 <span>{uploadProgress}%</span>
               </div>
-              <Progress value={uploadProgress} />
+              <Progress value={uploadProgress} aria-label="Upload progress" />
             </div>
           )}
           <p className="mt-3 text-xs text-muted-foreground">

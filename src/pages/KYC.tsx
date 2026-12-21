@@ -104,6 +104,13 @@ function statusPresentation(status: string) {
   };
 }
 
+/**
+ * Keeps a focused row control above the sticky action bar. On phones the bar sits above the fixed
+ * bottom navigation, so together they cover about 218px of the scroll area; from md up the bar alone
+ * covers about 86px. Focus scrolling treats the margin as part of the control.
+ */
+const CLEAR_STICKY_BAR = 'scroll-mb-[15rem] md:scroll-mb-36';
+
 export default function KYC() {
   const { user } = useAuth();
   const { hasFeature } = useEntitlements();
@@ -284,7 +291,7 @@ export default function KYC() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className={cn('text-3xl font-bold', 'font-sans text-[#274F35]')}>KYC Documents</h1>
+            <h1 className={cn('text-3xl font-bold', 'font-sans text-foreground')}>KYC Documents</h1>
             {overview && (
               <Badge variant="outline" className="capitalize">
                 {overview.status.replace(/_/g, ' ')}
@@ -335,8 +342,12 @@ export default function KYC() {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div role="status" className="flex justify-center py-16">
+            <Loader2
+              className="h-8 w-8 motion-safe:animate-spin text-muted-foreground"
+              aria-hidden
+            />
+            <span className="sr-only">Loading…</span>
           </div>
         ) : (
           <div className="space-y-4">
@@ -388,10 +399,12 @@ export default function KYC() {
                       {document && (
                         <Button
                           variant="outline"
+                          className={CLEAR_STICKY_BAR}
                           onClick={() => setPreviewDocument(document)}
                           data-testid={`preview-${documentType}`}
                         >
-                          <Eye className="mr-2 h-4 w-4" /> View
+                          <Eye className="mr-2 h-4 w-4" aria-hidden /> View
+                          <span className="sr-only"> {config.label}</span>
                         </Button>
                       )}
                       <div>
@@ -402,6 +415,9 @@ export default function KYC() {
                           type="file"
                           accept=".pdf,.jpg,.jpeg,.png"
                           className="sr-only"
+                          /* Opened by the named button below: one focus stop per document. */
+                          tabIndex={-1}
+                          aria-hidden
                           disabled={locked || Boolean(uploadingDoc)}
                           onChange={(event) =>
                             handleFileSelection(documentType, event.target.files?.[0])
@@ -411,16 +427,18 @@ export default function KYC() {
                         <Button
                           type="button"
                           variant={document ? 'secondary' : 'default'}
+                          className={CLEAR_STICKY_BAR}
                           disabled={locked || Boolean(uploadingDoc)}
                           onClick={() => inputRefs.current[documentType]?.click()}
                           data-testid={`upload-button-${documentType}`}
                         >
                           {document ? (
-                            <RefreshCw className="mr-2 h-4 w-4" />
+                            <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
                           ) : (
-                            <Upload className="mr-2 h-4 w-4" />
+                            <Upload className="mr-2 h-4 w-4" aria-hidden />
                           )}
                           {document ? 'Replace' : 'Upload'}
+                          <span className="sr-only"> {config.label}</span>
                         </Button>
                       </div>
                     </div>
@@ -428,10 +446,14 @@ export default function KYC() {
                   {uploadingDoc === documentType && (
                     <div className="mt-4 space-y-2" role="status">
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Uploading securely…</span>
+                        <span>Uploading…</span>
                         <span>{uploadProgress}%</span>
                       </div>
-                      <Progress value={uploadProgress} className="h-2" />
+                      <Progress
+                        value={uploadProgress}
+                        aria-label="Upload progress"
+                        className="h-2"
+                      />
                     </div>
                   )}
                 </ThemedCard>

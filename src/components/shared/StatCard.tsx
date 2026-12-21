@@ -36,25 +36,22 @@ const StatCard: React.FC<StatCardProps> = ({
     red: 'text-red-600 ',
   };
 
+  // The value takes the card's full width and wraps rather than truncating: an amount
+  // cut to "N$1,248,3…" is worse than one on two lines, and `title` is not available on touch.
   return (
     <ThemedCard className={className}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-muted-foreground mb-1">{label}</p>
-          <h3
-            className="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate tabular-nums"
-            title={String(value)}
-          >
-            {value}
-          </h3>
-          {subValue && (
-            <p className={cn('text-xs font-medium mt-1', iconColorStyles[color])}>{subValue}</p>
-          )}
-        </div>
-        <div className={cn('p-3 rounded-xl', colorStyles[color])}>
-          <Icon size={24} className={iconColorStyles[color]} />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <div className={cn('shrink-0 rounded-xl p-2.5', colorStyles[color])} aria-hidden>
+          <Icon size={20} className={iconColorStyles[color]} />
         </div>
       </div>
+      <p className="mt-2 text-xl font-bold tabular-nums tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-2xl">
+        {value}
+      </p>
+      {subValue && (
+        <p className={cn('mt-1 text-xs font-medium', iconColorStyles[color])}>{subValue}</p>
+      )}
     </ThemedCard>
   );
 };

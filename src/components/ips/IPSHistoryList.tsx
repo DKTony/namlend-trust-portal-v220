@@ -89,7 +89,12 @@ export function IPSHistoryList({
     transaction_type: (txn.direction === 'outbound'
       ? 'DISBURSEMENT'
       : 'REPAYMENT') as IPSTransactionType,
-    status: txn.status === 'completed' ? 'success' : (txn.status as IPSTransactionStatus),
+    status: (txn.status === 'completed'
+      ? 'success'
+      : txn.status === 'processing'
+        ? 'pending'
+        : txn.status) as IPSTransactionStatus,
+    reference: txn.msgId,
     amount: txn.amount,
     payer_vpa: txn.debtorVpa ?? '',
     payee_vpa: txn.creditorVpa ?? '',
@@ -148,6 +153,7 @@ interface TransactionRowProps {
     id: string;
     transaction_type: IPSTransactionType;
     status: IPSTransactionStatus;
+    reference: string;
     amount: number;
     payer_vpa: string;
     payee_vpa: string;
@@ -181,7 +187,7 @@ function TransactionRow({ transaction }: TransactionRowProps) {
   };
 
   return (
-    <div className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors">
+    <div className="flex flex-wrap items-center gap-3 p-4 hover:bg-muted/50 transition-colors">
       {/* Icon */}
       <div
         className={cn(
@@ -197,16 +203,22 @@ function TransactionRow({ transaction }: TransactionRowProps) {
       </div>
 
       {/* Details */}
-      <div className="flex-1 min-w-0">
+      <div className="min-w-[8rem] flex-1">
         <div className="flex items-center gap-2">
           <span className="font-medium text-sm text-foreground">
             {isDisbursement ? 'Disbursement' : 'Payment'}
           </span>
           <StatusIcon />
         </div>
-        <div className="text-xs text-muted-foreground truncate">
-          {isDisbursement ? `To: ${transaction.payee_vpa}` : `From: ${transaction.payer_vpa}`}
+        <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {!isDisbursement && transaction.payer_vpa && <p>From {transaction.payer_vpa}</p>}
+          <p>
+            {transaction.payee_vpa
+              ? `To ${transaction.payee_vpa}`
+              : 'Recipient unavailable. Verify with your lender.'}
+          </p>
         </div>
+        <div className="break-all text-xs text-muted-foreground">Ref: {transaction.reference}</div>
         <div className="text-xs text-muted-foreground">
           {new Date(transaction.initiated_at).toLocaleDateString('en-ZA', {
             day: 'numeric',
@@ -220,8 +232,8 @@ function TransactionRow({ transaction }: TransactionRowProps) {
 
       {/* Amount and Status */}
       <div className="text-right">
-        <div className={cn('font-semibold', isDisbursement ? 'text-blue-600 ' : 'text-green-600 ')}>
-          {isDisbursement ? '-' : '+'}
+        <div className={cn('font-semibold tabular-nums', isSuccess && 'text-primary')}>
+          {isSuccess && (isDisbursement ? '-' : '+')}
           {formatNAD(transaction.amount)}
         </div>
         <Badge variant="secondary" className={cn('text-xs', IPS_STATUS_COLORS[transaction.status])}>

@@ -1,84 +1,39 @@
-/**
- * Payment Methods Tab Component
- * Lists available payment methods including IPP, Bank EFT, Mobile Money, and Debit Card.
- */
-
-import { Badge } from '@/components/ui/badge';
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ThemedCard } from '@/components/ui/ThemedCard';
-import type { OnboardingData } from '@/hooks/useIPPOnboarding';
-import { Building2, CreditCard, Smartphone, Zap } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { useEntitlements } from '@/hooks/useEntitlements';
+import { repaymentMethods } from '@/lib/paymentMethods';
 
-interface PaymentMethodsTabProps {
-  isReady: boolean;
-  onboardingData: OnboardingData | null;
-}
-
-export function PaymentMethodsTab({ isReady, onboardingData }: PaymentMethodsTabProps) {
+export function PaymentMethodsTab({ isReady }: { isReady: boolean }) {
+  const entitlements = useEntitlements();
+  const methods = repaymentMethods(entitlements);
   return (
-    <ThemedCard>
-      <CardHeader>
-        <CardTitle>Payment Methods</CardTitle>
-        <CardDescription>Available payment options for loan repayments</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* IPP */}
-        <div
-          className={`p-4 border rounded-lg flex items-center gap-4 ${isReady ? 'border-green-500 bg-green-50/50 ' : ''}`}
-        >
-          <div className={`p-3 rounded-xl ${isReady ? 'bg-green-100 ' : 'bg-muted'}`}>
-            <Zap className={`h-6 w-6 ${isReady ? 'text-green-600 ' : 'text-muted-foreground'}`} />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium">IPP Instant Payment</p>
-            <p className="text-sm text-muted-foreground">
-              {isReady ? onboardingData?.long_alias : 'Instant bank-to-bank transfers'}
-            </p>
-          </div>
-          <Badge
-            variant={isReady ? 'default' : 'secondary'}
-            className={isReady ? 'bg-green-600' : ''}
-          >
-            {isReady ? 'Active' : 'Setup Required'}
-          </Badge>
-        </div>
-
-        {/* Bank EFT */}
-        <div className="p-4 border rounded-lg flex items-center gap-4">
-          <div className="p-3 bg-muted rounded-xl">
-            <Building2 className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium">Bank EFT</p>
-            <p className="text-sm text-muted-foreground">Standard bank transfer</p>
-          </div>
-          <Badge variant="outline">Available</Badge>
-        </div>
-
-        {/* Mobile Money */}
-        <div className="p-4 border rounded-lg flex items-center gap-4">
-          <div className="p-3 bg-muted rounded-xl">
-            <Smartphone className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium">Mobile Money</p>
-            <p className="text-sm text-muted-foreground">MTC MoMo, TN Mobile Money</p>
-          </div>
-          <Badge variant="outline">Available</Badge>
-        </div>
-
-        {/* Debit Card */}
-        <div className="p-4 border rounded-lg flex items-center gap-4">
-          <div className="p-3 bg-muted rounded-xl">
-            <CreditCard className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium">Debit Card</p>
-            <p className="text-sm text-muted-foreground">Visa, Mastercard</p>
-          </div>
-          <Badge variant="outline">Available</Badge>
-        </div>
-      </CardContent>
+    <ThemedCard hoverEffect={false}>
+      <h3 className="text-xl font-semibold text-foreground">Payment methods</h3>
+      <p className="mt-2 text-sm text-muted-foreground" role="status">
+        {entitlements.isLoading
+          ? 'Checking payment methods…'
+          : methods.length
+            ? 'Use the contact details in your loan agreement to verify instructions before paying.'
+            : 'No payment methods are available. Contact your lender for repayment instructions.'}
+      </p>
+      <ul className="mt-3 divide-y divide-border" data-testid="banking-payment-methods">
+        {methods.map(({ id, label, guidance, icon: Icon }) => (
+          <li key={id} className="flex items-start gap-3 py-4 last:pb-0">
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-foreground" data-testid={`banking-method-${id}`}>
+                  {label}
+                </span>
+                <Badge variant="secondary">
+                  {id === 'ips' ? (isReady ? 'Request' : 'Setup required') : 'Instruction'}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">{guidance}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </ThemedCard>
   );
 }

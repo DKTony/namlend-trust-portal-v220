@@ -1,6 +1,6 @@
 {
   "title": "Make a Payment",
-  "subtitle": "Pay your loan installment securely with multiple payment options",
+  "subtitle": "Choose how to repay your loan and review the total.",
   "backToDashboard": "Back to Dashboard",
   "noActiveLoans": {
     "title": "No Active Loans",
@@ -12,74 +12,42 @@
     "paymentDetailsSubtitle": "Select your loan and payment method",
     "selectLoan": "Select Loan",
     "selectLoanPlaceholder": "Choose a loan to pay",
-    "loanOption": "{{amount}} Loan - Due: {{monthly}}",
+    "monthly": "Monthly ({{amount}})",
     "paymentAmount": "Payment Amount (NAD)",
-    "enterAmount": "Enter amount",
-    "paymentMethod": "Payment Method"
+    "enterAmount": "Enter amount"
   },
-  "methods": {
-    "ips": {
-      "label": "IPS",
-      "title": "Instant Payment Solution",
-      "description": "Secure bank-to-bank transfer. Instant clearing and zero fees."
-    },
-    "card": {
-      "label": "Debit order",
-      "title": "Debit order",
-      "description": "We collect the payment from your registered bank account by debit order. A processing fee applies."
-    },
-    "mobile": {
-      "label": "Mobile",
-      "title": "Mobile Money",
-      "description": "Pay using eWallet or BlueWallet. Standard network fees apply."
-    },
-    "agent": {
-      "title": "Agent Location",
-      "description": "Pay cash at any of our authorized agent locations",
-      "processingTime": "1-2 hours",
-      "selectLocation": "Select Nearest Location",
-      "locationPlaceholder": "Choose location",
-      "locations": {
-        "windhoekCbd": "Windhoek CBD - Independence Ave",
-        "katutura": "Katutura - Main Center",
-        "swakopmund": "Swakopmund - Sam Nujoma Ave",
-        "oshakati": "Oshakati - Main Street"
-      }
-    }
+  "loadingFee": "Checking the fee…",
+  "recording": "Recording your instruction…",
+  "actions": {
+    "choose": "Choose a payment method",
+    "reviewIps": "Review IPS payment",
+    "getInstructions": "Get payment instructions",
+    "getDebitReference": "Get debit order reference"
   },
-  "security": {
-    "title": "Secure Payment",
-    "description": "All payments are encrypted and processed securely"
-  },
-  "processing": "Processing...",
-  "payButton": "Pay {{amount}}",
   "summary": {
     "title": "Payment Summary",
     "paymentAmount": "Payment Amount",
     "processingFee": "Processing Fee",
-    "totalAmount": "Total Amount"
+    "totalAmount": "Total Amount",
+    "groupLabel": "Payment total",
+    "calculatingFee": "Calculating fee…",
+    "totalPending": "Pending",
+    "announce": "Total to pay {{total}}, including a processing fee of {{fee}}."
   },
-  "benefits": {
-    "title": "Benefits",
-    "instantConfirmation": "Instant payment confirmation",
-    "autoBalanceUpdate": "Automatic loan balance update",
-    "receipts": "SMS and email receipts",
-    "earlyDiscount": "Early payment discounts available"
-  },
-  "important": {
-    "title": "Important",
-    "afterHours": "Payments made after 6 PM may be processed the next business day",
-    "keepReference": "Keep your payment reference number for future correspondence",
-    "contactSupport": "Contact support if payment fails or you need assistance"
+  "nextSteps": {
+    "title": "Next steps",
+    "ips": "Choose your registered payment address and review the IPS request before sending it. Check the request status before trying again.",
+    "bank_transfer": "Enter the reference when you make the transfer through your bank. Keep your transfer receipt.",
+    "mobile_money": "Use the reference when sending mobile money. Keep your transaction ID with the reference.",
+    "debit_order": "If you need a debit order mandate, ask your lender how to authorize one before the collection date.",
+    "cash": "Show the agent your reference when paying cash. Check the amount on your receipt and keep it.",
+    "balance": "Your loan balance updates only after payment is confirmed.",
+    "receipts": "You can download receipts for completed payments in Self Service."
   },
   "toast": {
     "missingInfoTitle": "Missing Information",
     "missingInfoDescription": "Please fill in all required fields.",
-    "initiatedTitle": "Payment instruction recorded",
-    "initiatedDescription": "Quote reference {{reference}} when you pay {{total}}.",
-    "failedTitle": "Payment Failed",
-    "failedDescription": "Failed to process your payment. Please try again.",
-    "successTitle": "Payment Successful",
-    "successDescription": "Your IPS payment has been processed successfully."
+    "failedTitle": "Instruction not confirmed",
+    "failedDescription": "We could not confirm your payment reference. Check your payment history before trying again."
   }
 }

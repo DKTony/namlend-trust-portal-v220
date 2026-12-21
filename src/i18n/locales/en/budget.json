@@ -4,23 +4,24 @@
   "upload": {
     "processing": "Processing Statement...",
     "title": "Upload Bank Statement",
-    "description": "Drag & drop your CSV file here, or click to browse. We support Standard Bank, FNB, and Nedbank formats.",
-    "ariaLabel": "Upload CSV file"
+    "description": "Drop a CSV file here or choose one. After a header row, each line needs a date, a description and an amount (negative for money out).",
+    "ariaLabel": "Choose a bank statement CSV file"
   },
   "savings": {
     "target": "Target: {{deadline}}",
-    "of": "of N$ {{amount}}",
+    "of": "of {{amount}}",
     "addFunds": "+ Add Funds",
     "newGoal": "New Goal"
   },
   "spending": {
-    "title": "Monthly Spending Breakdown"
+    "title": "Spending by category",
+    "period": "Imported statements, {{from}} to {{to}}",
+    "noPeriod": "No spending imported yet"
   },
   "categories": {
     "title": "Category Budgets",
-    "editBudgets": "Edit Budgets",
-    "spent": "N$ {{spent}}",
-    "limit": " / N$ {{limit}}"
+    "spent": "{{spent}}",
+    "limit": " of {{limit}}"
   },
   "transactions": {
     "title": "Unified Transactions",

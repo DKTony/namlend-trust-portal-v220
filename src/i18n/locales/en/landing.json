@@ -11,49 +11,37 @@
     "badge": "Trusted by Namibians",
     "title": "Smart Lending for a",
     "titleHighlight": "Brighter Future",
-    "description": "Get instant access to fair, transparent loans powered by AI. From application to approval in minutes, not days.",
+    "description": "Estimate your repayments and apply for a loan after your documents are verified.",
     "applyButton": "Apply for a Loan",
-    "learnMore": "Learn More",
-    "stats": {
-      "approvalTime": "5 min",
-      "approvalLabel": "Avg. Approval",
-      "satisfied": "98%",
-      "satisfiedLabel": "Satisfaction",
-      "processed": "N$50M+",
-      "processedLabel": "Loans Processed"
-    }
+    "learnMore": "Learn More"
   },
   "features": {
     "sectionTitle": "Why OG Financial Services?",
     "sectionSubtitle": "Everything you need for a seamless lending experience",
-    "instantApproval": {
-      "title": "Instant AI Approval",
-      "description": "Our AI-powered credit scoring provides instant decisions, getting you funds faster than traditional lenders."
+    "creditReview": {
+      "title": "Credit review",
+      "description": "A loan officer reviews your application after you submit it."
     },
     "fairRates": {
       "title": "Fair & Transparent Rates",
       "description": "Competitive rates capped at 32% APR as per Namibian regulations. No hidden fees, ever."
     },
-    "securePlatform": {
-      "title": "Bank-Grade Security",
-      "description": "Your data is protected with enterprise-level encryption and compliant with data protection regulations."
-    },
     "mobileFirst": {
       "title": "Mobile-First Design",
       "description": "Apply, track, and manage your loans from any device. Designed for the modern Namibian lifestyle."
     },
-    "realTimeTracking": {
-      "title": "Real-Time Tracking",
-      "description": "Monitor your loan status, payments, and balance in real-time with our intuitive dashboard."
+    "tracking": {
+      "title": "Loan tracking",
+      "description": "Check your loan status, payments and balance on your dashboard."
     },
-    "multiChannel": {
-      "title": "Multi-Channel Support",
-      "description": "Get updates via SMS, WhatsApp, and in-app notifications. Stay informed your way."
+    "notifications": {
+      "title": "Account updates",
+      "description": "Open Notifications to read messages about your account."
     }
   },
   "calculator": {
     "title": "Loan Calculator",
-    "subtitle": "See what you could qualify for",
+    "subtitle": "Estimate your monthly repayments",
     "amountLabel": "Loan Amount",
     "termLabel": "Loan Term (months)",
     "interestLabel": "Interest Rate",

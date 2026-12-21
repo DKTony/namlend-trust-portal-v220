@@ -132,7 +132,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
       {showFilters && (
         <ThemedCard>
           <div className="mb-4">
-            <h3 className={cn('text-lg font-semibold', 'font-sans text-[#274F35]')}>
+            <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
               Filter Applications
             </h3>
           </div>
@@ -147,7 +147,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
                   onChange={(e) => setDateFrom(e.target.value)}
                   className={cn(
                     'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring focus:border-input text-foreground',
-                    'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                    'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
                   )}
                 />
               </div>
@@ -159,7 +159,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
                   onChange={(e) => setDateTo(e.target.value)}
                   className={cn(
                     'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring focus:border-input text-foreground',
-                    'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                    'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
                   )}
                 />
               </div>
@@ -174,7 +174,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
                   placeholder="0"
                   className={cn(
                     'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring focus:border-input text-foreground placeholder:text-muted-foreground',
-                    'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                    'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
                   )}
                 />
               </div>
@@ -187,7 +187,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
                   placeholder="100000"
                   className={cn(
                     'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring focus:border-input text-foreground placeholder:text-muted-foreground',
-                    'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                    'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
                   )}
                 />
               </div>
@@ -201,7 +201,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
                     onChange={(e) => setPriorityFilter(e.target.value)}
                     className={cn(
                       'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground',
-                      'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                      'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
                     )}
                   >
                     <option value="all">All Priorities</option>
@@ -266,7 +266,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
               onChange={(e) => setSearchTerm(e.target.value)}
               className={cn(
                 'w-full pl-10 pr-4 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring focus:border-input text-foreground placeholder:text-muted-foreground',
-                'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+                'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
               )}
             />
           </div>
@@ -275,7 +275,7 @@ const LoanManagementDashboard: React.FC<LoanManagementDashboardProps> = ({ onLoa
             onChange={(e) => setFilterStatus(e.target.value)}
             className={cn(
               'w-full px-3 py-2 bg-background border border-input rounded-md focus:ring-2 focus:ring-ring text-foreground sm:w-48',
-              'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20'
+              'rounded-xl border border-input bg-white text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
             )}
             data-testid="filter-status-select"
           >

@@ -440,8 +440,12 @@ export function BatchOperations() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="flex items-center justify-center h-64">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <div role="status" className="flex items-center justify-center h-64">
+                  <Loader2
+                    className="h-8 w-8 motion-safe:animate-spin text-muted-foreground"
+                    aria-hidden
+                  />
+                  <span className="sr-only">Loading…</span>
                 </div>
               ) : filteredLoans.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">No loans found</div>

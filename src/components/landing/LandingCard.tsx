@@ -22,8 +22,8 @@ const LandingCard: React.FC<LandingCardProps> = ({
     <div
       className={cn(
         'relative overflow-hidden',
-        'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
-        'font-sans text-[#274F35]',
+        'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
+        'font-sans text-foreground',
         hoverClass,
         className
       )}

@@ -84,7 +84,8 @@ describe('LoanAgreement (borrower)', () => {
   test('shows a waiting message before the agreement is issued', () => {
     agreementValue = null;
     renderPage();
-    expect(screen.getByText(/not available yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/not available yet/i)).toHaveTextContent(/check back here/i);
+    expect(screen.queryByText(/will be notified/i)).not.toBeInTheDocument();
   });
 
   test('acceptance requires every confirmation, then submits exactly what was entered', async () => {
@@ -143,5 +144,24 @@ describe('LoanAgreement (borrower)', () => {
     expect(
       await screen.findByText('Type your full name exactly as it appears on the agreement.')
     ).toBeInTheDocument();
+    // The error is attached to its field and focus moves there for the correction.
+    const name = screen.getByLabelText('Type your full name');
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(name).toHaveAccessibleDescription(
+      /As it appears on the agreement.*Type your full name exactly as it appears on the agreement\./
+    );
+  });
+
+  test('acceptance is offered after the document, with a direct route to the costs', () => {
+    agreementValue = issued('viewed');
+    renderPage();
+    const accept = screen.getByRole('button', { name: /accept agreement/i });
+    const document = screen.getByRole('document');
+    // DOCUMENT_POSITION_FOLLOWING: the accept action comes after the agreement pages.
+    expect(
+      document.compareDocumentPosition(accept) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Review costs and schedule' }));
+    expect(screen.getByRole('document')).toHaveAccessibleName(/transaction detail/i);
   });
 });

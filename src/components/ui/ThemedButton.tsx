@@ -57,21 +57,23 @@ export const ThemedButton = forwardRef<HTMLButtonElement, ThemedButtonProps>(
     switch (variant) {
       case 'primary':
       case 'default':
-        variantClass = `${'rounded-xl bg-[#3F713E] text-white shadow-sm transition-colors hover:bg-[#274F35]'} hover:opacity-90 shadow-lg`;
+        variantClass =
+          'rounded-xl bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-[hsl(var(--primary-hover))]';
         break;
       case 'secondary':
         variantClass =
-          'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] transition-colors hover:bg-[#EEF5EB]';
+          'rounded-xl border border-primary/40 bg-white text-foreground transition-colors hover:bg-primary/10';
         break;
       case 'outline':
-        variantClass = `bg-transparent border border-border hover:bg-accent hover:text-accent-foreground ${'font-sans text-[#274F35]'}`;
+        variantClass =
+          'bg-transparent border border-border font-sans text-foreground hover:bg-primary/10';
         break;
       case 'destructive':
         variantClass = 'bg-destructive text-destructive-foreground hover:bg-destructive/90';
         break;
       case 'ghost':
       default:
-        variantClass = `bg-transparent hover:bg-accent/10 ${'font-sans text-[#274F35]'}`;
+        variantClass = 'bg-transparent font-sans text-foreground hover:bg-primary/10';
         break;
     }
 

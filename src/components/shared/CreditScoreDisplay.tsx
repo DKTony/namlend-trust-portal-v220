@@ -105,7 +105,7 @@ export function CreditScoreDisplay({
 
   if (!score) {
     return (
-      <ThemedCard>
+      <ThemedCard className="p-0">
         <CardContent className="flex items-center justify-center h-48">
           <p className="text-muted-foreground">Unable to calculate credit score</p>
         </CardContent>
@@ -117,7 +117,7 @@ export function CreditScoreDisplay({
 
   if (compact) {
     return (
-      <ThemedCard>
+      <ThemedCard className="p-0">
         <CardContent className="pt-4">
           <div className="flex items-center justify-between">
             <div>
@@ -141,6 +141,8 @@ export function CreditScoreDisplay({
           </div>
           <Progress
             value={scorePercentage}
+            aria-label="Credit score on the 300 to 850 scale"
+            aria-valuetext={`${score.score} of 850`}
             className={cn('h-2 mt-3', SCORE_BG_COLORS[score.scoreRange])}
           />
         </CardContent>
@@ -151,7 +153,7 @@ export function CreditScoreDisplay({
   return (
     <div className="space-y-4">
       {/* Main Score Card */}
-      <ThemedCard>
+      <ThemedCard className="p-0">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -333,6 +335,7 @@ export function CreditScoreDisplay({
       {showRecommendation && recommendation && (
         <ThemedCard
           className={cn(
+            'p-0',
             'border-2',
             recommendation.approved ? 'border-green-500' : 'border-red-500'
           )}

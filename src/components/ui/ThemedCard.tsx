@@ -3,7 +3,8 @@
  *
  * A card using the immutable OG Financial Services presentation.
  *
- * Hover effects can be disabled for static/informational cards.
+ * Cards are static by default: a quiet border, the token radius and no shadow. A card with
+ * `onClick` becomes a keyboard-operable button with matched hover, press and focus states.
  *
  * @example
  * ```tsx
@@ -15,8 +16,8 @@
  *   <p>N$ 15,000.00</p>
  * </ThemedCard>
  *
- * // Static display card (no hover lift)
- * <ThemedCard hoverEffect={false} className="p-8">
+ * // Static display card (the default)
+ * <ThemedCard className="p-8">
  *   <StatDisplay value={42} label="Active Loans" />
  * </ThemedCard>
  * ```
@@ -29,39 +30,48 @@ import React from 'react';
  * Props for {@link ThemedCard}.
  *
  * @prop children - Card content.
- * @prop hoverEffect - Enable hover animation (lift/glow/offset). Defaults to `true`.
- * @prop onClick - Optional click handler; sets `cursor-pointer` automatically when `hoverEffect` is enabled.
+ * @prop hoverEffect - Show interactive hover/press styling. Defaults to whether `onClick` is set.
+ * @prop onClick - Makes the card a button: role, Tab stop, Enter/Space and a focus ring.
  * @prop data-testid - Forwarded to the root `div` for Playwright/testing-library selectors.
+ * Other HTML attributes (role, aria-*, id, style) are forwarded to the root `div` as well.
  */
-interface ThemedCardProps {
+interface ThemedCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  className?: string;
-  onClick?: () => void;
   hoverEffect?: boolean;
-  style?: React.CSSProperties;
   'data-testid'?: string;
 }
 
 export const ThemedCard: React.FC<ThemedCardProps> = ({
   children,
   className = '',
+  hoverEffect,
   onClick,
-  hoverEffect = true,
-  style,
-  'data-testid': dataTestId,
+  onKeyDown,
+  ...rest
 }) => {
+  const interactive = Boolean(onClick);
+  const showHover = hoverEffect ?? interactive;
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (!interactive || event.defaultPrevented || event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
+  };
   return (
     <div
+      {...(interactive ? { role: 'button', tabIndex: 0 } : {})}
+      {...rest}
       onClick={onClick}
-      style={style}
-      data-testid={dataTestId}
+      onKeyDown={handleKeyDown}
       className={cn(
-        'relative p-6 transition-all duration-500 ease-out',
-        'touch-no-hover',
-        'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]',
-        'font-sans text-[#274F35]',
-        'rounded-2xl',
-        hoverEffect && 'cursor-pointer hover:-translate-y-1 hover:shadow-lg',
+        'relative p-6',
+        'rounded-lg border border-border bg-card font-sans text-card-foreground',
+        showHover &&
+          'cursor-pointer transition-colors hover:border-primary/40 hover:bg-primary/5 motion-safe:active:scale-[0.99]',
+        interactive &&
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         className
       )}
     >

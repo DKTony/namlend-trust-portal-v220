@@ -1,14 +1,14 @@
+import { useEntitlements } from '@/hooks/useEntitlements';
 import { api } from '@/integrations/convex/api';
 import { useQuery } from 'convex/react';
 
 interface FinancialMetrics {
-  totalClients: number;
+  /** Undefined until getClientMetrics resolves (shown as loading, never as 0). */
+  totalClients: number | undefined;
   totalDisbursed: number;
   totalRepayments: number;
-  overduePayments: number;
-  totalLoans: number;
-  pendingAmount: number;
-  rejectedAmount: number;
+  /** Undefined until getRiskMetrics resolves. */
+  overduePayments: number | undefined;
 }
 
 interface RevenueData {
@@ -19,9 +19,15 @@ interface RevenueData {
 }
 
 export const useFinancialMetrics = () => {
+  // hasFeature is permissive during loading. Wait before subscribing to restricted queries.
+  const { hasFeature, isLoading } = useEntitlements();
+  const advancedAnalyticsEnabled = !isLoading && hasFeature('advancedAnalytics');
   const portfolio = useQuery(api.analytics.getPortfolioSummary, {});
-  const risk = useQuery(api.analytics.getRiskMetrics);
-  const trends = useQuery(api.analytics.getMonthlyTrends, { months: 6 });
+  const risk = useQuery(api.analytics.getRiskMetrics, advancedAnalyticsEnabled ? {} : 'skip');
+  const trends = useQuery(
+    api.analytics.getMonthlyTrends,
+    advancedAnalyticsEnabled ? { months: 6 } : 'skip'
+  );
   const clientMetrics = useQuery(api.analytics.getClientMetrics);
 
   const loading = portfolio === undefined;
@@ -29,13 +35,10 @@ export const useFinancialMetrics = () => {
 
   const metrics: FinancialMetrics | null = portfolio
     ? {
-        totalClients: clientMetrics?.totalClients ?? 0,
-        totalDisbursed: portfolio.portfolio?.totalDisbursed ?? 0,
-        totalRepayments: portfolio.portfolio?.totalRepaid ?? 0,
-        overduePayments: risk?.overdueAmount ?? 0,
-        totalLoans: portfolio.loans?.total ?? 0,
-        pendingAmount: 0, // not directly tracked
-        rejectedAmount: 0,
+        totalClients: clientMetrics?.totalClients,
+        totalDisbursed: portfolio.portfolio?.totalDisbursed,
+        totalRepayments: portfolio.portfolio?.totalRepaid,
+        overduePayments: risk?.overdueAmount,
       }
     : null;
 
@@ -54,6 +57,9 @@ export const useFinancialMetrics = () => {
     metrics,
     revenueData,
     loading,
+    /** The monthly series has its own query; until it resolves, the table shows loading, not "no activity". */
+    trendsLoading: advancedAnalyticsEnabled && trends === undefined,
+    advancedAnalyticsEnabled,
     error,
     refetch,
   };

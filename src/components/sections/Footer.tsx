@@ -1,231 +1,90 @@
-import { ThemedButton } from '@/components/ui/ThemedButton';
-import { cn } from '@/lib/utils';
-import { Facebook, Instagram, Mail, MapPin, Phone, Shield, Twitter } from 'lucide-react';
+import { PolicyContact } from '@/components/shared/PolicyContact';
+import { DEFAULT_BRANDING } from '@/types/branding';
+import { ExternalLink, MapPin, Shield } from 'lucide-react';
 
-const Footer = () => {
-  return (
-    <footer
-      id="contact"
-      className={cn(
-        'scroll-mt-24 border-t transition-colors duration-300',
-        'bg-[#F7FAF6]',
-        'border-[#DCE8D8]'
-      )}
-    >
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {/* Company Info */}
-          <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <img src="/og-financial-mark-v2.svg" alt="" className="h-10 w-10" />
-              <div>
-                <h3 className={cn('text-xl font-bold', 'font-sans text-[#274F35]')}>
-                  OG Financial Services
-                </h3>
-                <p className="text-sm text-muted-foreground">NAMFISA registered microlender</p>
-              </div>
-            </div>
-            <p className="mb-4 text-muted-foreground">
-              Providing accessible, transparent, and compliant microlending services to all
-              Namibians.
+const linkStyle =
+  'inline-flex min-h-10 scroll-my-24 items-center gap-2 rounded-sm text-primary underline underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
+const Footer = () => (
+  <footer
+    id="contact"
+    className="scroll-mt-24 border-t border-border bg-background text-foreground"
+  >
+    <div className="container mx-auto px-4 py-6 md:px-8 md:py-10">
+      <div className="grid gap-5 md:grid-cols-2 md:gap-8 lg:grid-cols-[1fr_0.8fr_1.2fr]">
+        <div>
+          <div className="mb-4 flex items-center gap-3">
+            <img src="/og-financial-mark-v2.svg" alt="" className="size-10" />
+            <h2 className="text-lg font-bold">{DEFAULT_BRANDING.general.company_name} CC</h2>
+          </div>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <p className="flex items-start gap-2">
+              <Shield className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                NAMFISA registered microlender
+                <br />
+                Licence 25/11/2366
+              </span>
             </p>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <div className="flex items-center space-x-2">
-                <Shield className="w-4 h-4 text-primary" />
-                <span>NAMFISA licence: 25/11/2366</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Services */}
-          <div>
-            <h4 className={cn('text-lg font-semibold mb-4', 'font-sans text-[#274F35]')}>
-              Our Services
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Personal Loans
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Emergency Loans
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  SME Loans
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Loan Calculator
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Financial Education
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h4 className={cn('text-lg font-semibold mb-4', 'font-sans text-[#274F35]')}>
-              Customer Support
-            </h4>
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3">
-                <Phone className="w-4 h-4 text-primary" />
-                <div>
-                  <p className={cn('text-sm font-medium', 'font-sans text-[#274F35]')}>
-                    +264 81 417 4288
-                  </p>
-                  <p className="text-xs text-muted-foreground">Customer support</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Mail className="w-4 h-4 text-primary" />
-                <div>
-                  <p className={cn('text-sm font-medium', 'font-sans text-[#274F35]')}>
-                    finance@mgholdingsptyltd.com
-                  </p>
-                  <p className="text-xs text-muted-foreground">Email Support</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <MapPin className="w-4 h-4 text-primary" />
-                <div>
-                  <p className={cn('text-sm font-medium', 'font-sans text-[#274F35]')}>
-                    Maerua Mall, Centaurus Road
-                  </p>
-                  <p className="text-xs text-muted-foreground">Contact office, Windhoek</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Legal & Compliance */}
-          <div>
-            <h4 className={cn('text-lg font-semibold mb-4', 'font-sans text-[#274F35]')}>
-              Legal & Compliance
-            </h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Terms & Conditions
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  NAMFISA Complaints
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Responsible Lending
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className="block py-2 text-muted-foreground hover:text-primary transition-smooth"
-                >
-                  Consumer Rights
-                </a>
-              </li>
-            </ul>
-
-            {/* Social Media */}
-            <div className="mt-6">
-              <h5 className={cn('text-sm font-semibold mb-3', 'font-sans text-[#274F35]')}>
-                Follow Us
-              </h5>
-              <div className="flex space-x-3">
-                <ThemedButton
-                  variant="secondary"
-                  size="icon"
-                  className="rounded-full"
-                  aria-label="Facebook"
-                >
-                  <Facebook className="w-5 h-5" />
-                </ThemedButton>
-                <ThemedButton
-                  variant="secondary"
-                  size="icon"
-                  className="rounded-full"
-                  aria-label="Twitter"
-                >
-                  <Twitter className="w-5 h-5" />
-                </ThemedButton>
-                <ThemedButton
-                  variant="secondary"
-                  size="icon"
-                  className="rounded-full"
-                  aria-label="Instagram"
-                >
-                  <Instagram className="w-5 h-5" />
-                </ThemedButton>
-              </div>
-            </div>
+            <p className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>
+                Maerua Mall, Centaurus Road
+                <br />
+                Windhoek
+              </span>
+            </p>
           </div>
         </div>
 
-        {/* Bottom Section */}
-        <div className={cn('border-t mt-8 pt-8', 'border-[#DCE8D8]')}>
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 text-muted-foreground">
-            <div className="text-sm">
-              <p>
-                &copy; {new Date().getFullYear()} OG Financial Services CC. All rights reserved.
-              </p>
-              <p>NAMFISA-registered microlender, licence 25/11/2366.</p>
-            </div>
+        <nav aria-label="Loan information" className="text-sm">
+          <h2 className="mb-2 text-lg font-semibold">Loan information</h2>
+          <ul className="grid grid-cols-2 gap-x-3 md:grid-cols-1">
+            <li>
+              <a className={linkStyle} href="#loans">
+                Loan calculator
+              </a>
+            </li>
+            <li>
+              <a className={linkStyle} href="#how-it-works">
+                How it works
+              </a>
+            </li>
+            <li>
+              <a className={linkStyle} href="#about">
+                Lender licence
+              </a>
+            </li>
+            <li>
+              <a
+                className={linkStyle}
+                href="https://www.namfisa.com.na/consumer-complaints/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                NAMFISA complaints
+                <ExternalLink className="size-4" aria-hidden />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
 
-            <div className="text-sm text-center md:text-right">
-              <p>
-                <strong>Representative APR:</strong> up to 32% p.a.
-              </p>
-              <p>Rates depend on loan amount, term, and credit assessment.</p>
-            </div>
-          </div>
+        <div className="md:col-span-2 lg:col-span-1">
+          <h2 className="mb-3 text-lg font-semibold">Terms and privacy</h2>
+          <PolicyContact contact={DEFAULT_BRANDING.general} />
         </div>
       </div>
-    </footer>
-  );
-};
+
+      <div className="mt-5 flex flex-col justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground md:mt-8 md:flex-row md:pt-6">
+        <p>&copy; {new Date().getFullYear()} OG Financial Services CC. All rights reserved.</p>
+        <div className="md:text-right">
+          <p className="font-semibold text-foreground">Representative APR up to 32% p.a.</p>
+          <p>Rates depend on loan amount, term, and credit assessment.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+);
 
 export default Footer;

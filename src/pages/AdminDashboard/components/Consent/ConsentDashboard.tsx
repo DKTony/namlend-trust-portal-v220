@@ -90,8 +90,12 @@ const ConsentDashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+            <div role="status" className="flex items-center justify-center py-12">
+              <RefreshCw
+                className="h-6 w-6 motion-safe:animate-spin text-muted-foreground"
+                aria-hidden
+              />
+              <span className="sr-only">Loading…</span>
             </div>
           ) : !consents || consents.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">

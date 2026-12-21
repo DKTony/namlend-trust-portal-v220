@@ -100,10 +100,7 @@ const ClientPortfolioOverview: React.FC = () => {
         return (
           <ThemedCard
             key={index}
-            className={cn(
-              'hover:shadow-lg transition-all duration-200',
-              card.urgent && 'ring-2 ring-orange-200  shadow-md'
-            )}
+            className={cn(card.urgent && 'ring-2 ring-orange-200  shadow-md')}
           >
             <div className="flex flex-row items-center justify-between space-y-0 pb-2 mb-2">
               <h3
@@ -125,7 +122,7 @@ const ClientPortfolioOverview: React.FC = () => {
               <div
                 className={cn(
                   'text-xl sm:text-2xl font-bold mb-1 truncate tabular-nums',
-                  'font-sans text-[#274F35]'
+                  'font-sans text-foreground'
                 )}
                 title={typeof card.value === 'string' ? card.value : card.value.toLocaleString()}
               >

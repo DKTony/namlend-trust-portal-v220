@@ -73,7 +73,7 @@ export default function LoanAgreement() {
   if (agreement === undefined) {
     return frame(
       <div className="flex items-center justify-center py-24" role="status">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <Loader2 className="h-6 w-6 text-primary motion-safe:animate-spin" aria-hidden />
         <span className="sr-only">Loading your agreement…</span>
       </div>
     );
@@ -88,7 +88,7 @@ export default function LoanAgreement() {
         />
         <Card>
           <CardContent className="p-6 text-muted-foreground">
-            Your agreement is not available yet. You will be notified when it is ready to review.
+            Your agreement is not available yet. Check back here for updates.
           </CardContent>
         </Card>
       </div>
@@ -140,12 +140,6 @@ export default function LoanAgreement() {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        {agreement.canAccept && (
-          <Button onClick={() => setAccepting(true)}>
-            <PenLine className="mr-2 h-4 w-4" />
-            Accept agreement
-          </Button>
-        )}
         <Button
           variant="outline"
           disabled={!agreement.hasIssuedPdf}
@@ -180,6 +174,27 @@ export default function LoanAgreement() {
         acceptance={agreement.acceptance}
       />
 
+      {agreement.canAccept && (
+        <section
+          aria-labelledby="accept-heading"
+          className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <h2 id="accept-heading" className="font-semibold text-foreground">
+              Ready to accept?
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Accept only after reading every page, including the cost of credit and the repayment
+              schedule.
+            </p>
+          </div>
+          <Button className="shrink-0" onClick={() => setAccepting(true)}>
+            <PenLine className="mr-2 h-4 w-4" aria-hidden />
+            Accept agreement
+          </Button>
+        </section>
+      )}
+
       <AcceptDialog
         open={accepting}
         onOpenChange={setAccepting}
@@ -208,6 +223,15 @@ function AcceptDialog(props: {
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  // Server-side field errors: move focus to the first invalid control so keyboard and
+  // screen-reader users land where the correction is needed.
+  useEffect(() => {
+    const first = FIELD_ORDER.find(([key]) => errors[key]);
+    if (first) document.getElementById(first[1])?.focus();
+  }, [errors]);
+  const describedBy = (key: string, ...extra: string[]) =>
+    [...extra, errors[key] ? `${key}-error` : ''].filter(Boolean).join(' ') || undefined;
 
   useEffect(() => {
     if (props.open) {
@@ -271,11 +295,12 @@ function AcceptDialog(props: {
               placeholder={props.fullName}
               onChange={(e) => setTypedName(e.target.value)}
               aria-invalid={Boolean(errors.typedName)}
+              aria-describedby={describedBy('typedName', 'typed-name-hint')}
             />
-            <p className="text-xs text-muted-foreground">
+            <p id="typed-name-hint" className="text-xs text-muted-foreground">
               As it appears on the agreement: {props.fullName}
             </p>
-            {errors.typedName && <p className="text-xs text-destructive">{errors.typedName}</p>}
+            <FieldError name="typedName" errors={errors} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -287,10 +312,9 @@ function AcceptDialog(props: {
                 value={idLast4}
                 onChange={(e) => setIdLast4(e.target.value)}
                 aria-invalid={Boolean(errors.idNumberLast4)}
+                aria-describedby={describedBy('idNumberLast4')}
               />
-              {errors.idNumberLast4 && (
-                <p className="text-xs text-destructive">{errors.idNumberLast4}</p>
-              )}
+              <FieldError name="idNumberLast4" errors={errors} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="place">Signed at (town / city)</Label>
@@ -301,19 +325,25 @@ function AcceptDialog(props: {
                 maxLength={80}
                 onChange={(e) => setPlace(e.target.value)}
                 aria-invalid={Boolean(errors.placeOfSigning)}
+                aria-describedby={describedBy('placeOfSigning')}
               />
-              {errors.placeOfSigning && (
-                <p className="text-xs text-destructive">{errors.placeOfSigning}</p>
-              )}
+              <FieldError name="placeOfSigning" errors={errors} />
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Checkbox id="agree" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
+            <Checkbox
+              id="agree"
+              checked={agreed}
+              onCheckedChange={(v) => setAgreed(v === true)}
+              aria-invalid={Boolean(errors.agreed)}
+              aria-describedby={describedBy('agreed')}
+            />
             <Label htmlFor="agree" className="text-sm font-normal leading-snug">
               I have read the Standard Terms and Schedule A, the cost of credit and repayment
               schedule were disclosed to me, and I accept this agreement.
             </Label>
           </div>
+          <FieldError name="agreed" errors={errors} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => props.onOpenChange(false)} disabled={saving}>
@@ -325,10 +355,28 @@ function AcceptDialog(props: {
               saving || !agreed || !typedName.trim() || idLast4.trim().length !== 4 || !place.trim()
             }
           >
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}I accept
+            {saving && <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden />}I
+            accept
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Field key from the server's ConvexError → id of the control that fixes it. */
+const FIELD_ORDER = [
+  ['typedName', 'typed-name'],
+  ['idNumberLast4', 'id-last4'],
+  ['placeOfSigning', 'place'],
+  ['agreed', 'agree'],
+] as const;
+
+function FieldError({ name, errors }: { name: string; errors: Record<string, string> }) {
+  if (!errors[name]) return null;
+  return (
+    <p id={`${name}-error`} className="text-xs text-destructive">
+      {errors[name]}
+    </p>
   );
 }

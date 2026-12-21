@@ -223,6 +223,7 @@ export default function DocumentVerificationSystem(_props: DocumentUploadProps) 
           <div className="space-y-2">
             <Progress
               value={calculateProgress()}
+              aria-label="Verification progress"
               className="h-2 bg-muted"
               indicatorClassName={cn(
                 'transition-all duration-500',

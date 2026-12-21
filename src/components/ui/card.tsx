@@ -7,7 +7,8 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
     <div
       ref={ref}
       className={cn(
-        'rounded-3xl border bg-card text-card-foreground shadow-soft hover:-translate-y-1 hover:shadow-medium transition-all duration-300',
+        // Static by default: interactive surfaces use a named button or link instead.
+        'rounded-lg border bg-card text-card-foreground',
         className
       )}
       {...props}

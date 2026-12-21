@@ -1,3 +1,5 @@
+import { PaymentStatusGlyph, StatusBadge } from '@/components/shared/StatusBadge';
+import { repaymentMethods } from '@/lib/paymentMethods';
 /**
  * Loan Details Page
  *
@@ -7,27 +9,26 @@
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { LoanAgreementCard } from '@/components/agreement/LoanAgreementCard';
 import { LoanDocumentsPanel } from '@/components/documents/LoanDocumentsPanel';
-import { IPSHistoryList, IPSPaymentModal } from '@/components/ips';
-import { ThemedBadge } from '@/components/ui/ThemedBadge';
+import { IPSHistoryList } from '@/components/ips/IPSHistoryList';
+import { IPSPaymentModal } from '@/components/ips/IPSPaymentModal';
+import { RepaymentSummary } from '@/components/payments/RepaymentSummary';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { api } from '@/integrations/convex/api';
+import { repaymentProgressPercent } from '@/lib/loanProgress';
 import { cn } from '@/lib/utils';
 import type { Id } from '@/types/convex';
 import { formatNAD } from '@/utils/currency';
 import { useQuery } from 'convex/react';
 import {
   AlertCircle,
-  Calendar,
   CheckCircle,
   CreditCard,
-  DollarSign,
   FileText,
   History,
   Loader2,
@@ -38,15 +39,15 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 
 interface Loan {
   id: string;
+  loanNumber?: string;
   user_id: string;
   amount: number;
   purpose: string;
   term_months: number;
   interest_rate: number;
   monthly_payment: number;
-  total_repayment: number;
-  total_paid: number;
-  outstanding_balance: number;
+  total_repayment?: number;
+  total_paid?: number;
   status: string;
   created_at: string;
   disbursed_at: string | null;
@@ -75,12 +76,12 @@ function formatDateSafe(
 export default function LoanDetails() {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading } = useAuth();
-  const { hasFeature } = useEntitlements();
+  const entitlements = useEntitlements();
+  const methods = repaymentMethods(entitlements);
   const navigate = useNavigate();
-  const paymentsEnabled = hasFeature('clientPayments');
-  const bankingEnabled = hasFeature('clientBanking');
-  const ipsEnabled = paymentsEnabled && bankingEnabled;
-  const documentsEnabled = hasFeature('clientDocuments');
+  const paymentsEnabled = methods.length > 0;
+  const ipsEnabled = methods.some(({ id }) => id === 'ips');
+  const documentsEnabled = entitlements.hasFeature('clientDocuments');
 
   // Validate ID format before passing to Convex (prevents ArgumentValidationError on invalid URLs)
   const isValidConvexId = id ? /^[a-zA-Z0-9_-]{10,}$/.test(id) : false;
@@ -95,19 +96,26 @@ export default function LoanDetails() {
     isValidConvexId ? { loanId: id as Id<'loans'> } : 'skip'
   );
 
+  const isActive = !!rawLoan && ['active', 'disbursed', 'funded'].includes(rawLoan.status);
+  const hasBalance = isActive && (rawLoan.outstandingBalance ?? rawLoan.principal) > 0;
+  const payoffQuote = useQuery(
+    api.payments.getPayoffQuote,
+    hasBalance ? { loanId: rawLoan._id } : 'skip'
+  );
+
   // Map Convex loan document to Loan shape
   const loan: Loan | null = rawLoan
     ? {
         id: rawLoan._id,
+        loanNumber: rawLoan.loanNumber,
         user_id: rawLoan.userId,
         amount: rawLoan.principal ?? rawLoan.amount ?? 0,
         purpose: rawLoan.purpose ?? '',
         term_months: rawLoan.termMonths ?? 0,
         interest_rate: rawLoan.interestRate ?? 0,
         monthly_payment: rawLoan.monthlyPayment ?? 0,
-        total_repayment: rawLoan.totalRepayment ?? rawLoan.principal ?? 0,
-        total_paid: rawLoan.totalPaid ?? 0,
-        outstanding_balance: rawLoan.outstandingBalance ?? rawLoan.principal ?? 0,
+        total_repayment: rawLoan.totalRepayment,
+        total_paid: rawLoan.totalPaid,
         status: rawLoan.status,
         created_at: rawLoan.createdAt ? new Date(rawLoan.createdAt).toISOString() : '',
         disbursed_at: rawLoan.disbursedAt ? new Date(rawLoan.disbursedAt).toISOString() : null,
@@ -131,6 +139,7 @@ export default function LoanDetails() {
 
   const loading = isValidConvexId && rawLoan === undefined;
   const [showIPSModal, setShowIPSModal] = useState(false);
+  const [ipsAmount, setIpsAmount] = useState('');
   const [activeTab] = useState('loans');
 
   const handleTabChange = (tab: string) => {
@@ -152,8 +161,9 @@ export default function LoanDetails() {
   if (authLoading || loading) {
     return (
       <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title="Loan Details">
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className={cn('h-8 w-8 animate-spin', 'font-sans text-[#274F35]')} />
+        <div role="status" className="flex items-center justify-center py-16">
+          <Loader2 className="h-8 w-8 motion-safe:animate-spin text-foreground" aria-hidden />
+          <span className="sr-only">Loading…</span>
         </div>
       </DashboardLayout>
     );
@@ -163,14 +173,14 @@ export default function LoanDetails() {
     return <Navigate to="/auth" replace />;
   }
 
-  if (!loan) {
+  if (!loan || !rawLoan) {
     return (
       <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title="Loan Details">
         <div className="max-w-4xl">
           <ThemedCard>
             <div className="flex flex-col items-center justify-center py-12">
               <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-[#274F35]')}>
+              <h3 className={cn('text-lg font-medium mb-2', 'font-sans text-foreground')}>
                 Loan Not Found
               </h3>
               <p className="text-muted-foreground text-center mb-4">
@@ -186,19 +196,14 @@ export default function LoanDetails() {
     );
   }
 
-  const isActive = ['active', 'disbursed', 'funded'].includes(loan.status);
   const isSettled = loan.status === 'paid_off';
-  const rawProgress =
-    loan.total_paid && loan.total_repayment
-      ? Math.round((loan.total_paid / loan.total_repayment) * 100)
-      : 0;
-  const progressPercent = Number.isFinite(rawProgress)
-    ? Math.min(100, Math.max(0, rawProgress))
-    : 0;
-  const outstandingBalance = Math.max(
-    0,
-    loan.outstanding_balance || loan.total_repayment - (loan.total_paid || 0)
-  );
+  const progressPercent = repaymentProgressPercent(rawLoan);
+  // Early settlement can close a loan for less than its original schedule.
+  const outstandingBalance = isSettled ? 0 : (rawLoan.outstandingBalance ?? loan.amount);
+  const balanceLabel = isSettled ? 'Amount due' : 'Outstanding principal';
+  const scheduledTotal =
+    loan.total_repayment == null ? 'Unavailable' : formatNAD(loan.total_repayment);
+  const paidTotal = loan.total_paid == null ? 'Unavailable' : formatNAD(loan.total_paid);
 
   return (
     <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title="Loan Details">
@@ -212,23 +217,19 @@ export default function LoanDetails() {
           <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div>
               <h1
-                className={cn('text-3xl font-bold', 'font-sans text-[#274F35]')}
+                className={cn('text-3xl font-bold', 'font-sans text-foreground')}
                 data-testid="loan-amount"
               >
                 {formatNAD(loan.amount)}
               </h1>
               <p className="text-muted-foreground">{loan.purpose}</p>
             </div>
-            <ThemedBadge
-              variant="default" // ThemedBadge handles variants differently, let's use className for specific colors if needed
-              className={cn(
-                'text-sm px-3 py-1',
-                isSettled ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary/90'
-              )}
+            <StatusBadge
+              kind="loan"
+              status={loan.status}
+              className="px-3 py-1 text-sm"
               data-testid="loan-status"
-            >
-              {isSettled ? '✓ Settled' : loan.status}
-            </ThemedBadge>
+            />
           </div>
         </div>
 
@@ -238,29 +239,31 @@ export default function LoanDetails() {
             {/* Progress Card */}
             <ThemedCard data-testid="loan-progress-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                   Payment Progress
                 </h3>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-4 tabular-nums">
                 <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
+                  <div className="flex flex-wrap justify-between gap-2 text-sm">
                     <span className="text-muted-foreground">
-                      {formatNAD(loan.total_paid || 0)} paid
+                      {loan.total_paid == null ? 'Total paid unavailable' : `${paidTotal} paid`}
                     </span>
-                    <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                    <span className={cn('font-medium', 'font-sans text-foreground')}>
                       {progressPercent}%
                     </span>
                   </div>
                   <Progress
                     value={progressPercent}
-                    className={`h-3 ${isSettled ? '[&>div]:bg-green-600' : ''}`}
+                    aria-label="Payment progress"
+                    className="h-3"
+                    indicatorClassName="motion-reduce:transition-none"
                     data-testid="payment-progress"
                   />
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Outstanding</span>
+                  <div className="flex flex-wrap justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">{balanceLabel}</span>
                     <span
-                      className={cn('font-semibold', 'font-sans text-[#274F35]')}
+                      className={cn('font-semibold', 'font-sans text-foreground')}
                       data-testid="outstanding-balance"
                     >
                       {formatNAD(outstandingBalance)}
@@ -269,14 +272,15 @@ export default function LoanDetails() {
                 </div>
 
                 {isSettled && loan.settled_at && (
-                  <div className="flex items-center gap-2 text-green-600 bg-green-50  p-3 rounded-lg">
-                    <CheckCircle className="h-5 w-5" />
-                    <span className="text-sm font-medium">
+                  <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-foreground">
+                    <CheckCircle className="h-5 w-5 shrink-0" aria-hidden />
+                    <span className="text-sm font-medium" data-testid="loan-settled-on">
                       Settled on{' '}
                       {formatDateSafe(loan.settled_at, {
                         day: 'numeric',
                         month: 'long',
                         year: 'numeric',
+                        timeZone: 'Africa/Windhoek',
                       })}
                     </span>
                   </div>
@@ -287,47 +291,45 @@ export default function LoanDetails() {
             {/* Loan Details */}
             <ThemedCard data-testid="loan-details-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                   Loan Details
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Term</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.term_months} months
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Interest Rate</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.interest_rate}%
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Monthly Payment</p>
+                  <p className="text-sm text-muted-foreground">Scheduled monthly payment</p>
                   <p
-                    className={cn('font-medium', 'font-sans text-[#274F35]')}
+                    className={cn('font-medium', 'font-sans text-foreground')}
                     data-testid="monthly-payment"
                   >
                     {formatNAD(loan.monthly_payment)}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Total Repayment</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
-                    {formatNAD(loan.total_repayment)}
-                  </p>
+                  <p className="text-sm text-muted-foreground">Scheduled total</p>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>{scheduledTotal}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Disbursed</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {loan.disbursed_at ? formatDateSafe(loan.disbursed_at) : 'Pending'}
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Created</p>
-                  <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                  <p className={cn('font-medium', 'font-sans text-foreground')}>
                     {formatDateSafe(loan.created_at)}
                   </p>
                 </div>
@@ -383,11 +385,9 @@ export default function LoanDetails() {
                             className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
                           >
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-green-100  flex items-center justify-center">
-                                <DollarSign className="h-5 w-5 text-green-600 " />
-                              </div>
+                              <PaymentStatusGlyph status={payment.status} />
                               <div>
-                                <p className={cn('font-medium', 'font-sans text-[#274F35]')}>
+                                <p className={cn('font-medium', 'font-sans text-foreground')}>
                                   {formatNAD(payment.amount)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
@@ -395,7 +395,7 @@ export default function LoanDetails() {
                                 </p>
                               </div>
                             </div>
-                            <ThemedBadge variant="secondary">{payment.status}</ThemedBadge>
+                            <StatusBadge kind="payment" status={payment.status} />
                           </div>
                         ))}
                       </div>
@@ -432,13 +432,13 @@ export default function LoanDetails() {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Quick Actions */}
-            {paymentsEnabled && isActive && outstandingBalance > 0 && (
+            {paymentsEnabled && hasBalance && (
               <ThemedCard data-testid="quick-actions-card">
                 <div className="mb-4">
-                  <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
+                  <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>
                     Make a Payment
                   </h3>
-                  <p className="text-sm text-muted-foreground">Pay your loan instantly</p>
+                  <p className="text-sm text-muted-foreground">Review your repayment details</p>
                 </div>
                 <div className="space-y-3">
                   {ipsEnabled && (
@@ -470,69 +470,64 @@ export default function LoanDetails() {
                     data-testid="other-payment-button"
                   >
                     <CreditCard className="h-4 w-4" />
-                    Other Payment Methods
+                    {ipsEnabled ? 'Other payment methods' : 'Payment methods'}
                   </ThemedButton>
                 </div>
               </ThemedCard>
             )}
 
             {/* Payment Summary */}
-            <ThemedCard>
+            <ThemedCard data-testid="loan-summary-card">
               <div className="mb-4">
-                <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>Summary</h3>
+                <h3 className={cn('text-lg font-bold', 'font-sans text-foreground')}>Summary</h3>
               </div>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Principal</span>
-                  <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
+              <div className="space-y-3 tabular-nums">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">Original principal</span>
+                  <span className={cn('font-medium', 'font-sans text-foreground')}>
                     {formatNAD(loan.amount)}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Interest</span>
-                  <span className={cn('font-medium', 'font-sans text-[#274F35]')}>
-                    {formatNAD(loan.total_repayment - loan.amount)}
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">Scheduled interest</span>
+                  <span className={cn('font-medium', 'font-sans text-foreground')}>
+                    {loan.total_repayment == null
+                      ? 'Unavailable'
+                      : formatNAD(loan.total_repayment - loan.amount)}
                   </span>
                 </div>
                 <Separator />
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Total Due</span>
-                  <span className={cn('font-semibold', 'font-sans text-[#274F35]')}>
-                    {formatNAD(loan.total_repayment)}
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">Scheduled total</span>
+                  <span className={cn('font-semibold', 'font-sans text-foreground')}>
+                    {scheduledTotal}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Paid</span>
-                  <span className="font-medium text-green-600 ">
-                    {formatNAD(loan.total_paid || 0)}
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">Total paid</span>
+                  <span className="font-medium text-foreground" data-testid="loan-actual-paid">
+                    {paidTotal}
                   </span>
                 </div>
                 <Separator />
-                <div className="flex justify-between">
-                  <span className={cn('font-medium', 'font-sans text-[#274F35]')}>Outstanding</span>
-                  <span className={cn('font-bold text-lg', 'font-sans text-[#274F35]')}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium text-foreground">{balanceLabel}</span>
+                  <span
+                    className="text-lg font-bold text-foreground"
+                    data-testid="loan-summary-balance"
+                  >
                     {formatNAD(outstandingBalance)}
                   </span>
                 </div>
               </div>
             </ThemedCard>
 
-            {/* Next Payment Info */}
-            {isActive && (
-              <ThemedCard>
-                <div className="mb-4 flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <h3 className={cn('text-lg font-bold', 'font-sans text-[#274F35]')}>
-                    Next Payment
-                  </h3>
-                </div>
-                <div className="text-center py-2">
-                  <p className={cn('text-2xl font-bold', 'font-sans text-[#274F35]')}>
-                    {formatNAD(loan.monthly_payment)}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">Due monthly</p>
-                </div>
-              </ThemedCard>
+            {hasBalance && (
+              <RepaymentSummary
+                loanId={loan.id}
+                principal={outstandingBalance}
+                quote={payoffQuote}
+              />
             )}
           </div>
         </div>
@@ -541,25 +536,16 @@ export default function LoanDetails() {
         {ipsEnabled && (
           <IPSPaymentModal
             isOpen={showIPSModal}
-            onClose={() => setShowIPSModal(false)}
-            loanId={loan.id}
+            onClose={() => {
+              setShowIPSModal(false);
+              setIpsAmount('');
+            }}
+            amount={ipsAmount}
+            onAmountChange={setIpsAmount}
+            loan={loan}
+            available={hasBalance}
             outstandingBalance={outstandingBalance}
             monthlyPayment={loan.monthly_payment}
-            onSuccess={() => {
-              setShowIPSModal(false);
-              // Convex reactive query auto-updates — no manual refetch needed
-              toast({
-                title: 'Payment Successful',
-                description: 'Your IPS payment has been processed.',
-              });
-            }}
-            onError={(error) => {
-              toast({
-                title: 'Payment Failed',
-                description: error,
-                variant: 'destructive',
-              });
-            }}
           />
         )}
       </div>

@@ -72,8 +72,8 @@ export const ProtectedRoute = ({
   if (loading || (requiresRole && roleLoading) || (requiresPlatform && platformRoleLoading)) {
     return (
       <Centered>
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div role="status" className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 text-primary motion-safe:animate-spin" aria-hidden />
           <p className="text-sm text-muted-foreground">Loading...</p>
         </div>
       </Centered>
@@ -120,8 +120,8 @@ export const ProtectedRoute = ({
   if (!user) {
     return (
       <Centered>
-        <div className="flex flex-col items-center gap-4 text-center max-w-sm">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div role="status" className="flex flex-col items-center gap-4 text-center max-w-sm">
+          <Loader2 className="h-8 w-8 text-primary motion-safe:animate-spin" aria-hidden />
           <p className="text-sm text-muted-foreground">Finishing your account setup…</p>
         </div>
       </Centered>

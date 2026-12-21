@@ -120,7 +120,7 @@ export function IPSTransactionStatus({
   }
 
   return (
-    <ThemedCard className={className}>
+    <ThemedCard className={cn('p-0', className)}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between text-base">
           <div className="flex items-center gap-2">

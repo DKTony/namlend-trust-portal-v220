@@ -74,7 +74,7 @@ const QuickActions: React.FC = () => {
         <h3
           className={cn(
             'text-lg font-semibold flex items-center gap-2',
-            'font-sans text-[#274F35]'
+            'font-sans text-foreground'
           )}
         >
           <Plus className="h-5 w-5" />
@@ -106,7 +106,7 @@ const QuickActions: React.FC = () => {
                   <div
                     className={cn(
                       'font-medium text-sm leading-tight mb-1 truncate',
-                      'font-sans text-[#274F35]'
+                      'font-sans text-foreground'
                     )}
                     title={action.title}
                   >

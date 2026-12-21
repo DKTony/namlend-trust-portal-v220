@@ -96,13 +96,14 @@ async function openPaymentPageOrSkip(page: import('@playwright/test').Page) {
 
   // With multiple loans nothing is auto-selected (deliberate UX guard so a
   // payment can't silently target the wrong loan) — pick the first loan via
-  // the Radix select so the amount pre-fills and the Pay button enables.
+  // the Radix select, then explicitly choose the monthly amount.
   const loanTrigger = page.locator('#loan');
   if ((await loanTrigger.getAttribute('data-placeholder')) !== null) {
     await loanTrigger.click();
     await page.locator('[role="option"]').first().click();
     await page.waitForTimeout(300);
   }
+  await page.getByTestId('payment-monthly-button').click();
   return true;
 }
 

@@ -35,9 +35,9 @@ export const ThemedInput = React.forwardRef<HTMLInputElement, ThemedInputProps>(
       <input
         type={type}
         className={cn(
-          'flex h-10 w-full px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm transition-all duration-200',
-          'rounded-xl border border-[#B9CCB3] bg-white text-[#274F35] placeholder:text-slate-400 focus:border-[#3F713E] focus:ring-[#3F713E]/20',
-          'font-sans text-[#274F35]',
+          'flex h-10 w-full px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm transition-all duration-200',
+          'rounded-xl border border-input bg-card text-foreground focus:border-primary aria-[invalid=true]:border-destructive',
+          'font-sans',
           className
         )}
         ref={ref}

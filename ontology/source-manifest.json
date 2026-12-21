@@ -182,6 +182,40 @@
   ],
   "ciRuns": [
     {
+      "id": 50771354621,
+      "workflow": "CI - Web",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50771354621",
+      "headSha": "7f66db0b40b37d4782b0dfd90a61216722ba1826",
+      "conclusion": "success",
+      "completedAt": "2026-12-21T09:40:24.000Z",
+      "jobs": [
+        {
+          "id": 156674571483,
+          "name": "Unit Tests",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50771354621/job/156674571483",
+          "results": { "unitPassed": 532, "unitSkipped": 2 }
+        },
+        {
+          "id": 156674572173,
+          "name": "Convex Tests",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50771354621/job/156674572173",
+          "results": { "convexPassed": 296, "convexSkipped": 0 }
+        },
+        {
+          "id": 156675752562,
+          "name": "Current-SHA Behaviour Proof",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50771354621/job/156675752562",
+          "results": {}
+        },
+        {
+          "id": 156676464411,
+          "name": "Current-SHA Evidence Ledger",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50771354621/job/156676464411",
+          "results": {}
+        }
+      ]
+    },
+    {
       "id": 31501455195,
       "workflow": "CI - Web",
       "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/31501455195",

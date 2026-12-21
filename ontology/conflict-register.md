@@ -8,10 +8,21 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":92,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":79,"tier":"E2","source":"https://app.notion.com/p/37f83bbf405781698ceccec5515e39e8"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:cafdbc1b5b066d61`
+
+## CONFLICT-HAS_CONVEX_PASS_COUNT-6
+
+- Subject: `system:namlend-tests` / `HAS_CONVEX_PASS_COUNT`
+- Status: resolved
+- Winner: `{"value":296,"tier":"E1","source":"current CI evidence"}`
+- Contradicted source: `{"value":83,"tier":"E2","source":"https://app.notion.com/p/38083bbf40578138b99ce861927b22df"}`
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
+- Owner: NamLend Engineering
+- Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
+- Evidence: `evidence:fda3ea76613fb681`
 
 ## CONFLICT-HAS_E2E_PASS_COUNT-7
 
@@ -19,7 +30,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":117,"tier":"E1","source":"current CI evidence"}`
 - Contradicted source: `{"value":110,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a38abaef6b84eafb56"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:f6a6b95e52dcf3e6`
@@ -30,7 +41,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":206,"tier":"E1","source":"current CI evidence"}`
 - Contradicted source: `{"value":204,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a38abaef6b84eafb56"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:f6a6b95e52dcf3e6`
@@ -41,7 +52,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":99,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":86,"tier":"E2","source":"https://app.notion.com/p/37f83bbf405781698ceccec5515e39e8"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:cafdbc1b5b066d61`
@@ -52,7 +63,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":99,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":86,"tier":"E2","source":"https://app.notion.com/p/38083bbf40578138b99ce861927b22df"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:fda3ea76613fb681`
@@ -63,7 +74,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":32,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":23,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a58e6fff94949afced"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:6821a6c4d4d38244`
@@ -74,7 +85,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":63,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":42,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a58e6fff94949afced"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:6821a6c4d4d38244`
@@ -85,7 +96,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":63,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":41,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a38abaef6b84eafb56"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:f6a6b95e52dcf3e6`
@@ -96,7 +107,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":10,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":8,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a58e6fff94949afced"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:6821a6c4d4d38244`
@@ -107,7 +118,7 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 - Status: resolved
 - Winner: `{"value":10,"tier":"E0","source":"current extraction"}`
 - Contradicted source: `{"value":7,"tier":"E2","source":"https://app.notion.com/p/38083bbf405781a38abaef6b84eafb56"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:f6a6b95e52dcf3e6`
@@ -116,9 +127,9 @@ Code-derived E0 and named execution E1 evidence take precedence over E2 document
 
 - Subject: `system:namlend-tests` / `HAS_UNIT_PASS_COUNT`
 - Status: resolved
-- Winner: `{"value":296,"tier":"E1","source":"current CI evidence"}`
+- Winner: `{"value":532,"tier":"E1","source":"current CI evidence"}`
 - Contradicted source: `{"value":200,"tier":"E2","source":"https://app.notion.com/p/38083bbf40578138b99ce861927b22df"}`
-- Resolution: Current code at ef4362d87da6ea314d9005d2ddf3d3c287c3b836 wins over the older documented count.
+- Resolution: Current code at 2049569e1a53cd7a55cec5d9c423d00f0ab86f85 wins over the older documented count.
 - Owner: NamLend Engineering
 - Next action: Refresh the Notion page from the current generated coverage report; this implementation remains read-only.
 - Evidence: `evidence:fda3ea76613fb681`

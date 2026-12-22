@@ -9,7 +9,7 @@
  *
  * Run: npm run test:convex
  */
-import { convexTest } from 'convex-test';
+import { convexTest, type TestConvex } from 'convex-test';
 import { describe, expect, test } from 'vitest';
 import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
@@ -96,7 +96,7 @@ async function seedLoan(
 const loanStatus = (t: ReturnType<typeof convexTest>, loanId: Id<'loans'>) =>
   t.run(async (ctx) => (await ctx.db.get(loanId))?.status);
 
-const outboxCount = (t: ReturnType<typeof convexTest>, sourceId: string) =>
+const outboxCount = (t: TestConvex<typeof schema>, sourceId: string) =>
   t.run(
     async (ctx) =>
       (
@@ -408,7 +408,7 @@ describe('stale disbursement completion (Fix 3)', () => {
 // ---------------------------------------------------------------------------
 
 describe('approval requests are deduplicated per loan (no double queue entry)', () => {
-  const approvalCount = (t: ReturnType<typeof convexTest>, loanId: Id<'loans'>) =>
+  const approvalCount = (t: TestConvex<typeof schema>, loanId: Id<'loans'>) =>
     t.run(
       async (ctx) =>
         (
@@ -441,7 +441,7 @@ describe('approval requests are deduplicated per loan (no double queue entry)', 
 });
 
 describe('createLoan stores income on the loan without touching the profile', () => {
-  const profileIncome = (t: ReturnType<typeof convexTest>, userId: Id<'users'>) =>
+  const profileIncome = (t: TestConvex<typeof schema>, userId: Id<'users'>) =>
     t.run(
       async (ctx) =>
         (

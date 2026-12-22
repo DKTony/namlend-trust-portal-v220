@@ -10,7 +10,7 @@
  *
  * Run: npm run test:convex
  */
-import { convexTest } from 'convex-test';
+import { convexTest, type TestConvex } from 'convex-test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
@@ -22,7 +22,7 @@ import schema from './schema';
 
 vi.stubEnv('CONVEX_SITE_URL', 'https://test.convex.site');
 const modules = import.meta.glob('./**/*.*s');
-type T = ReturnType<typeof convexTest>;
+type T = TestConvex<typeof schema>;
 const as = (t: T, userId: Id<'users'>) => t.withIdentity({ subject: `${userId}|testsession` });
 const settle = (t: T) => t.finishAllScheduledFunctions(() => vi.runAllTimers());
 

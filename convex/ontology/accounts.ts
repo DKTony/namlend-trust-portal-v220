@@ -29,7 +29,7 @@ import {
 } from '../lib/auth';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
-import { resolveRecordInstitution } from '../lib/tenancy';
+import { listForTenant, resolveRecordInstitution } from '../lib/tenancy';
 import { accountStatus, accountType } from '../schema';
 
 // ---------------------------------------------------------------------------
@@ -351,7 +351,9 @@ export const listAccounts = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const results = await ctx.db.query('accounts').take(limit ?? 200);
+    const results = await listForTenant(ctx, ctx.db.query('accounts'), limit ?? 200, (account) =>
+      accountLender(ctx, account)
+    );
     if (status) return results.filter((a) => a.status === status);
     return results;
   },

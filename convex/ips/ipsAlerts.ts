@@ -6,16 +6,21 @@ import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { assertOwnerOrTenantStaff, assertStaff, assertTenantStaff } from '../lib/auth';
 import { resolveAlertInstitution } from '../lib/ipsTenancy';
+import { listForTenant } from '../lib/tenancy';
 
 export const getActiveAlerts = query({
   args: {},
   handler: async (ctx) => {
     await assertStaff(ctx);
-    return ctx.db
-      .query('ipsAlerts')
-      .withIndex('by_isResolved', (q) => q.eq('isResolved', false))
-      .order('desc')
-      .collect();
+    return listForTenant(
+      ctx,
+      ctx.db
+        .query('ipsAlerts')
+        .withIndex('by_isResolved', (q) => q.eq('isResolved', false))
+        .order('desc'),
+      undefined,
+      (alert) => resolveAlertInstitution(ctx, alert)
+    );
   },
 });
 

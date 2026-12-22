@@ -230,6 +230,48 @@ export async function takeVisible<T>(
   return visible;
 }
 
+type Lender = Id<'institutions'> | null | undefined;
+type ListRows<T> = AsyncIterable<T> & { take(n: number): Promise<T[]> };
+
+/**
+ * Rows for a staff list: the first `limit` (every row when omitted) belonging to the caller's
+ * lender, in the order `rows` gives them. Plain `take`/`collect` until TENANCY_ENFORCEMENT is
+ * on, and rows whose lender is unknown stay visible.
+ */
+export async function listForTenant<T>(
+  ctx: AnyCtx,
+  rows: ListRows<T> & { collect(): Promise<T[]> },
+  limit: number | undefined,
+  lenderOf: (row: T) => Lender | Promise<Lender>
+): Promise<T[]> {
+  const scope = await tenantReadScope(ctx);
+  if (!scope) return limit === undefined ? rows.collect() : rows.take(limit);
+  return takeVisible(rows, limit ?? Infinity, async (row) => {
+    const lender = await lenderOf(row);
+    return !lender || lender === scope;
+  });
+}
+
+/**
+ * `listForTenant` for the newest rows of a table with a `by_institutionId` index, without
+ * reading through other lenders' rows. `newestOf` gives one lender's rows, newest first; rows
+ * with no lender are read the same way and merged in.
+ */
+export async function listNewestForTenant<T extends { _creationTime: number }>(
+  ctx: AnyCtx,
+  rows: ListRows<T>,
+  limit: number,
+  newestOf: (institutionId: Id<'institutions'> | undefined) => ListRows<T>
+): Promise<T[]> {
+  const scope = await tenantReadScope(ctx);
+  if (!scope) return rows.take(limit);
+  const [own, unstamped] = await Promise.all([
+    newestOf(scope).take(limit),
+    newestOf(undefined).take(limit),
+  ]);
+  return [...own, ...unstamped].sort((a, b) => b._creationTime - a._creationTime).slice(0, limit);
+}
+
 /**
  * Defense-in-depth single-row check: throws if enforcement is on and the row belongs to a
  * different tenant. No-op when off or when the row is unstamped legacy data.

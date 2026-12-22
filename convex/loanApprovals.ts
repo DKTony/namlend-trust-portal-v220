@@ -7,6 +7,7 @@
 import { v } from 'convex/values';
 import { query } from './_generated/server';
 import { assertOwnerOrTenantStaff, assertStaff } from './lib/auth';
+import { listForTenant, resolveRecordInstitution } from './lib/tenancy';
 
 export const getLoanApprovals = query({
   args: { loanId: v.id('loans') },
@@ -30,10 +31,12 @@ export const adminListApprovalDecisions = query({
   },
   handler: async (ctx, { decision, limit }) => {
     await assertStaff(ctx);
-    const all = await ctx.db
-      .query('loanApprovals')
-      .order('desc')
-      .take(limit ?? 100);
+    const all = await listForTenant(
+      ctx,
+      ctx.db.query('loanApprovals').order('desc'),
+      limit ?? 100,
+      (approval) => resolveRecordInstitution(ctx, approval)
+    );
     if (decision) {
       return all.filter((a) => a.decision === decision);
     }

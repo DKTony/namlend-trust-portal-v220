@@ -20,6 +20,7 @@ import {
   assertOwner,
   assertOwnerOrTenantStaff,
   assertStaff,
+  assertTenantStaff,
 } from './lib/auth';
 import { assertLoanWithinCreditPolicy } from './lib/creditPolicy';
 import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
@@ -34,6 +35,7 @@ import { emitRelationship } from './lib/relationshipEmitter';
 import {
   applyTenantScope,
   assertSameTenant,
+  resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
 } from './lib/tenancy';
@@ -281,6 +283,8 @@ export const getLoanWithHistory = query({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) return null;
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     assertSameTenant(await tenantReadScope(ctx), loan.institutionId);
 
     const approvals = await ctx.db
@@ -625,6 +629,8 @@ export const moveToReview = mutation({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     if (loan.status !== 'submitted') {
       throw new ConvexError({
@@ -667,6 +673,8 @@ export const approveLoan = mutation({
   },
   handler: async (ctx, { loanId, notes }) => {
     const staffId = await assertStaff(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     // All readiness invariants (KYC, scoring, DTI, recommendation, state) and the
     // canonical transition live in approveLoanCore — shared with processApprovalRequest.
     await approveLoanCore(ctx, { loanId, actorUserId: staffId, source: 'direct', notes });
@@ -687,6 +695,8 @@ export const rejectLoan = mutation({
     const staffId = await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const rejectable = ['submitted', 'under_review', 'approved'];
     if (!rejectable.includes(loan.status)) {
@@ -884,6 +894,8 @@ export const batchUpdateLoanStatus = mutation({
     for (const loanId of loanIds) {
       const loan = await ctx.db.get(loanId);
       if (!loan) continue;
+      const institutionId = await resolveRecordInstitution(ctx, { loanId });
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
 
       const oldStatus = loan.status;
       await ctx.db.patch(loanId, { status: newStatus, updatedAt: now });

@@ -80,7 +80,7 @@ describe('LoanDetails cross-feature actions', () => {
     });
 
     expect(screen.getByTestId('payment-progress')).toHaveAttribute('aria-valuenow', '100');
-    expect(screen.getByTestId('loan-settled-on')).toHaveTextContent('12 December 2026');
+    expect(screen.getByTestId('loan-settled-on')).toHaveTextContent('12 Dec 2026');
     expect(screen.getByTestId('loan-summary-card')).toHaveTextContent(/N\$\s*5,201\.31/);
     expect(screen.getByTestId('loan-actual-paid')).toHaveTextContent(/N\$\s*5,050\.00/);
     expect(screen.getByTestId('outstanding-balance')).toHaveTextContent(/N\$\s*0\.00/);

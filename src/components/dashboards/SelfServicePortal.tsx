@@ -4,6 +4,7 @@ import { recordedPaymentMethod } from '@/lib/paymentMethods';
  * Allows clients to manage their loans and request services
  */
 
+import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -30,7 +31,9 @@ import { ThemedCard } from '@/components/ui/ThemedCard';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/integrations/convex/api';
+import { loanStatusPresentation } from '@/lib/statusPresentation';
 import { formatNAD } from '@/utils/currency';
+import { formatDate, formatDateTime } from '@/utils/date';
 import { useMutation, useQuery as useConvexQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
 import type { Id } from '@/integrations/convex/api';
@@ -182,7 +185,7 @@ Personal reference only. ${activityScope}
 For a complete statement, contact your lender using the details in your loan agreement.
 
 Account Holder: ${user?.email || 'Unavailable'}
-Downloaded: ${new Date().toLocaleDateString('en-ZA')}
+Downloaded: ${formatDate(Date.now())}
 
 LOAN DETAILS
 -------------------------------------
@@ -192,8 +195,8 @@ Interest Rate: ${loan.interest_rate}% APR
 Term: ${loan.term_months} months
 Monthly Payment: ${loan.monthly_payment == null ? 'Unavailable' : formatNAD(loan.monthly_payment)}
 Scheduled Repayment: ${loan.total_repayment == null ? 'Unavailable' : formatNAD(loan.total_repayment)}
-Status: ${loan.status.toUpperCase()}
-Disbursed: ${loan.disbursed_at ? new Date(loan.disbursed_at).toLocaleDateString('en-ZA') : 'N/A'}
+Status: ${loanStatusPresentation(loan.status).label}
+Disbursed: ${formatDate(loan.disbursed_at)}
 
 RECENT PAYMENT ACTIVITY
 -------------------------------------
@@ -202,7 +205,7 @@ ${
     ? loanPayments
         .map(
           (p) =>
-            `${recordedAt(p).toLocaleDateString('en-ZA')} - ${paymentLabels[p.status]} - ${formatNAD(p.amount)} - ${paymentMethod(p)} - Ref: ${paymentReference(p)}`
+            `${formatDate(recordedAt(p))} - ${paymentLabels[p.status]} - ${formatNAD(p.amount)} - ${paymentMethod(p)} - Ref: ${paymentReference(p)}`
         )
         .join('\n')
     : 'No entries for this loan in the recent records.'
@@ -225,7 +228,7 @@ ${
 PAYMENT RECEIPT
 =====================================
 
-Recorded: ${date.toLocaleString('en-ZA')}
+Recorded: ${formatDateTime(date)}
 
 PAYMENT DETAILS
 -------------------------------------
@@ -388,16 +391,14 @@ For queries, contact your lender using the details in your loan agreement.
                           <h4 className="font-medium tabular-nums text-foreground">
                             {formatNAD(loan.amount)}
                           </h4>
-                          <Badge variant={loan.status === 'active' ? 'default' : 'secondary'}>
-                            {loan.status}
-                          </Badge>
+                          <StatusBadge kind="loan" status={loan.status} />
                         </div>
                         <p className="text-sm">Loan {loan.number}</p>
                         <p className="text-sm text-muted-foreground">
                           {loan.purpose} • {loan.term_months} months • {loan.interest_rate}% APR
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Created: {new Date(loan.created_at).toLocaleDateString('en-ZA')}
+                          Created: {formatDate(loan.created_at)}
                         </p>
                       </div>
                       <ThemedButton
@@ -460,7 +461,7 @@ For queries, contact your lender using the details in your loan agreement.
                           {paymentMethod(payment)} • Ref: {paymentReference(payment)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Recorded {recordedAt(payment).toLocaleString('en-ZA')}
+                          Recorded {formatDateTime(recordedAt(payment))}
                         </p>
                       </div>
                       {canDownloadReceipt(payment) && (
@@ -523,8 +524,8 @@ For queries, contact your lender using the details in your loan agreement.
                         <div>
                           <h4 className="font-medium">Payment Reschedule Request</h4>
                           <p className="text-sm text-muted-foreground">
-                            From {new Date(request.original_due_date).toLocaleDateString('en-ZA')}{' '}
-                            to {new Date(request.requested_date).toLocaleDateString('en-ZA')}
+                            From {formatDate(request.original_due_date)} to{' '}
+                            {formatDate(request.requested_date)}
                           </p>
                         </div>
                         {getStatusBadge(request.status)}
@@ -536,7 +537,7 @@ For queries, contact your lender using the details in your loan agreement.
                         </div>
                       )}
                       <p className="text-xs text-muted-foreground mt-2">
-                        Submitted: {new Date(request.created_at).toLocaleDateString('en-ZA')}
+                        Submitted: {formatDate(request.created_at)}
                       </p>
                     </div>
                   ))}
@@ -561,7 +562,7 @@ For queries, contact your lender using the details in your loan agreement.
                 </p>
                 <p>
                   <strong>Reschedule Requests:</strong> Submit your request at least 3 days before
-                  the original due date. Requests are typically processed within 24-48 hours.
+                  the original due date, then check this tab for the decision.
                 </p>
                 <p>Use the contact details in your loan agreement to reach your lender.</p>
               </div>
@@ -576,8 +577,7 @@ For queries, contact your lender using the details in your loan agreement.
           <DialogHeader>
             <DialogTitle>Request Payment Reschedule</DialogTitle>
             <DialogDescription>
-              Submit a request to change your payment due date. Requests are reviewed within 24-48
-              hours.
+              Ask to change your payment due date. The decision will appear under Requests.
             </DialogDescription>
           </DialogHeader>
 

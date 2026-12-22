@@ -2,9 +2,13 @@ import { PaymentStatusGlyph, StatusBadge } from '@/components/shared/StatusBadge
 import { BankingSection } from '@/components/BankingSection';
 import ClientProfileDashboard from '@/components/ClientProfileDashboard';
 import { SelfServicePortal } from '@/components/dashboards/SelfServicePortal';
+import { KycStatusCard } from '@/components/dashboards/KycStatusCard';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import PaymentModal from '@/components/modals/PaymentModal';
 import StatCard from '@/components/shared/StatCard';
+import { SectionError } from '@/components/system/SectionError';
+import { SectionErrorBoundary } from '@/components/system/SectionErrorBoundary';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { getEnabledClientNavItems, normalizeClientTab } from '@/config/clientNav';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -14,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ThemedBadge } from '@/components/ui/ThemedBadge';
 import { ThemedButton } from '@/components/ui/ThemedButton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import { LoanStatusTimeline } from '@/components/workflow/LoanStatusTimeline';
@@ -23,7 +26,7 @@ import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useEntitlements } from '@/hooks/useEntitlements';
-import { useKYCEligibility } from '@/hooks/useKYCEligibility';
+import { useQueryResult } from '@/hooks/useQueryResult';
 import { api, type Id } from '@/integrations/convex/api';
 import {
   applicationNextStep,
@@ -35,11 +38,11 @@ import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { monthlyPaidActivity } from '@/lib/paymentActivity';
 import { formatNAD } from '@/utils/currency';
+import { formatDate } from '@/utils/date';
 import { useMutation, useQuery } from 'convex/react';
 import {
   ArrowUpRight,
   Calendar,
-  CheckCircle,
   CreditCard,
   DollarSign,
   FileText,
@@ -65,19 +68,20 @@ export default function Dashboard() {
   const { hasFeature, isLoading: entitlementsLoading } = useEntitlements();
   const clientMenuItems = useMemo(() => getEnabledClientNavItems(hasFeature), [hasFeature]);
 
-  // Convex reactive queries — no as any (N2)
+  // Read as results, not thrown: one failed query must not replace the whole dashboard.
   const profile = useQuery(api.users.getMyProfile);
-  const rawLoans = useQuery(api.loans.getMyLoans, {});
-  const portfolioSummary = useQuery(api.loans.getMyPortfolioSummary, {});
+  const loansQuery = useQueryResult(api.loans.getMyLoans, {});
+  const summaryQuery = useQueryResult(api.loans.getMyPortfolioSummary, {});
+  const portfolioSummary = summaryQuery.data;
   // Built from the loans themselves so each application follows its loan through
   // review, approval, agreement and payout.
-  const rawApplications = useQuery(api.loans.getMyApplications, {});
+  const applicationsQuery = useQueryResult(api.loans.getMyApplications, {});
   const submitDraftMutation = useMutation(api.loans.submitLoan);
   const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null);
-  const rawPayments = useQuery(api.payments.getMyPayments, { limit: RECENT_PAYMENT_LIMIT });
+  const paymentsQuery = useQueryResult(api.payments.getMyPayments, { limit: RECENT_PAYMENT_LIMIT });
 
-  const loans = rawLoans ?? [];
-  const payments = useMemo(() => rawPayments ?? [], [rawPayments]);
+  const loans = loansQuery.data ?? [];
+  const payments = useMemo(() => paymentsQuery.data ?? [], [paymentsQuery.data]);
 
   const activeLoan = loans.find(
     (loan) =>
@@ -85,7 +89,7 @@ export default function Dashboard() {
       (loan.outstandingBalance ?? loan.principal) > 0
   );
 
-  const applications = rawApplications ?? [];
+  const applications = applicationsQuery.data ?? [];
 
   // UI State
   const location = useLocation();
@@ -128,20 +132,14 @@ export default function Dashboard() {
     setShowPaymentModal(true);
   };
 
-  // Data is loading if any query hasn't returned yet
+  // Data is loading if any query hasn't returned yet. A failed one has: its section says so.
+  const isPending = (query: { data: unknown; error?: Error }) =>
+    query.data === undefined && !query.error;
   const loading =
     profile === undefined ||
-    rawLoans === undefined ||
-    portfolioSummary === undefined ||
+    isPending(loansQuery) ||
+    isPending(summaryQuery) ||
     entitlementsLoading;
-
-  // KYC eligibility for status indicator
-  const {
-    eligibility,
-    isEligible,
-    verificationProgress,
-    loading: eligibilityLoading,
-  } = useKYCEligibility();
 
   // Chart period, driven by the header Select (6 months vs this year)
   const [chartPeriod, setChartPeriod] = useState<'6months' | 'year'>('6months');
@@ -154,10 +152,6 @@ export default function Dashboard() {
   const chartTotal = chartData.reduce((sum, b) => sum + Math.round(b.amount * 100), 0) / 100;
   const maxChartAmount = Math.max(...chartData.map((b) => b.amount), 1);
   const hasChartData = chartData.some((b) => b.amount > 0);
-
-  const nextPaymentDate = portfolioSummary?.nextInstallment
-    ? new Date(portfolioSummary.nextInstallment.dueDate)
-    : null;
 
   useEffect(() => {
     if (user) {
@@ -277,239 +271,182 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-              <StatCard
-                label={t('stats.totalBalance')}
-                value={formatNAD(portfolioSummary?.outstandingPrincipal ?? 0)}
-                icon={Wallet}
-                color="black"
-              />
-              <StatCard
-                label={t('stats.creditScore')}
-                value={(() => {
-                  return portfolioSummary?.latestCreditScore ?? 'N/A';
-                })()}
-                subValue={(() => {
-                  const score = portfolioSummary?.latestCreditScore;
-                  if (!score) return '';
-                  if (score >= 750) return 'Excellent';
-                  if (score >= 670) return 'Good';
-                  if (score >= 580) return 'Fair';
-                  return 'Poor';
-                })()}
-                icon={Gauge}
-                color="black"
-              />
-              <StatCard
-                label={t('stats.nextPayment')}
-                value={
-                  nextPaymentDate
-                    ? nextPaymentDate.toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                    : '--'
-                }
-                subValue={
-                  portfolioSummary?.nextInstallment
-                    ? formatNAD(portfolioSummary.nextInstallment.amountDue)
-                    : ''
-                }
-                icon={Calendar}
-                color="blue"
-              />
-            </div>
-
-            {/* KYC Verification Status Card */}
-            {!eligibilityLoading && !isEligible && (
-              <ThemedCard className="border-yellow-500/20 bg-gradient-to-r from-yellow-500/5 to-transparent">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-xl bg-yellow-500/10 flex items-center justify-center">
-                      <Shield className="h-6 w-6 text-yellow-500" />
-                    </div>
-                    <div>
-                      <h3 className={cn('font-bold', 'font-sans text-foreground')}>
-                        {t('kyc.completeVerification')}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        {eligibility
-                          ? t('kyc.docsVerified', {
-                              verified: eligibility.verified_docs,
-                              required: eligibility.required_docs,
-                            })
-                          : t('kyc.uploadDocuments')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 w-full md:w-auto">
-                    {eligibility && (
-                      <div className="flex-1 md:w-32">
-                        <Progress
-                          value={verificationProgress}
-                          aria-label={t('kyc.progressLabel')}
-                          className="h-2 bg-muted"
-                        />
-                        <p className="text-xs text-muted-foreground mt-1 text-center">
-                          {verificationProgress}%
-                        </p>
-                      </div>
-                    )}
-                    {hasFeature('clientDocuments') && (
-                      <ThemedButton
-                        onClick={() => navigate('/kyc')}
-                        variant="secondary"
-                        className="whitespace-nowrap"
-                      >
-                        <FileText className="h-4 w-4 mr-2" />
-                        {t('kyc.uploadButton')}
-                      </ThemedButton>
-                    )}
-                  </div>
-                </div>
-              </ThemedCard>
+            {/* Stat Cards. A balance that could not be loaded is never shown as zero. */}
+            {summaryQuery.error ? (
+              <SectionError title={t('sectionErrors.balance')} onRetry={summaryQuery.retry} />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                <StatCard
+                  label={t('stats.totalBalance')}
+                  value={formatNAD(portfolioSummary?.outstandingPrincipal ?? 0)}
+                  icon={Wallet}
+                  color="black"
+                />
+                <StatCard
+                  label={t('stats.creditScore')}
+                  value={(() => {
+                    return portfolioSummary?.latestCreditScore ?? 'N/A';
+                  })()}
+                  subValue={(() => {
+                    const score = portfolioSummary?.latestCreditScore;
+                    if (!score) return '';
+                    if (score >= 750) return 'Excellent';
+                    if (score >= 670) return 'Good';
+                    if (score >= 580) return 'Fair';
+                    return 'Poor';
+                  })()}
+                  icon={Gauge}
+                  color="black"
+                />
+                <StatCard
+                  label={t('stats.nextPayment')}
+                  value={formatDate(portfolioSummary?.nextInstallment?.dueDate, '--')}
+                  subValue={
+                    portfolioSummary?.nextInstallment
+                      ? formatNAD(portfolioSummary.nextInstallment.amountDue)
+                      : ''
+                  }
+                  icon={Calendar}
+                  color="blue"
+                />
+              </div>
             )}
 
-            {/* KYC Verified Success Badge */}
-            {!eligibilityLoading && isEligible && (
-              <ThemedCard className="border-green-500/20 bg-gradient-to-r from-green-500/5 to-transparent">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                      <CheckCircle className="h-5 w-5 text-green-500" />
-                    </div>
-                    <div>
-                      <h3 className={cn('font-medium', 'font-sans text-foreground')}>
-                        {t('kyc.verificationComplete')}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">{t('kyc.creditReview')}</p>
-                    </div>
-                  </div>
-                  <ThemedBadge className="bg-green-500/10 text-green-500 border-green-500/20">
-                    {t('kyc.verified')}
-                  </ThemedBadge>
-                </div>
-              </ThemedCard>
-            )}
+            <SectionErrorBoundary
+              name="kyc"
+              fallback={(retry) => (
+                <SectionError title={t('sectionErrors.verification')} onRetry={retry} />
+              )}
+            >
+              <KycStatusCard />
+            </SectionErrorBoundary>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Main Chart Section */}
               <div className="lg:col-span-2">
-                <ThemedCard className="h-full">
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-2">
-                    <div>
-                      <h3
-                        id="payment-activity-title"
-                        className={cn('text-xl font-bold', 'font-sans text-foreground')}
-                      >
-                        {t('chart.title')}
-                      </h3>
-                      <p className="text-sm text-muted-foreground" data-testid="chart-total">
-                        {rawPayments === undefined
-                          ? t('chart.subtitle')
-                          : t(
-                              payments.length === RECENT_PAYMENT_LIMIT
-                                ? 'chart.recentTotal'
-                                : 'chart.total',
-                              {
-                                amount: formatNAD(chartTotal),
-                                limit: RECENT_PAYMENT_LIMIT,
-                              }
-                            )}
-                      </p>
-                    </div>
-                    <Select
-                      value={chartPeriod}
-                      onValueChange={(v) => setChartPeriod(v as '6months' | 'year')}
-                    >
-                      <SelectTrigger
-                        aria-label={t('chart.periodLabel')}
-                        className="w-auto h-8 text-sm font-medium bg-muted border-none text-foreground"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="6months">{t('chart.last6Months')}</SelectItem>
-                        <SelectItem value="year">{t('chart.thisYear')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div
-                    aria-busy={rawPayments === undefined}
-                    className="h-48 sm:h-64 md:h-72 flex items-end justify-between gap-2 px-4 pb-4 pt-8 bg-gradient-to-b from-transparent to-primary/5 rounded-xl border-b border-l border-border/50"
-                  >
-                    {rawPayments === undefined ? (
-                      <div className="flex h-full w-full items-end justify-between gap-2">
-                        {[40, 65, 30, 80, 55, 70].map((h, i) => (
-                          <div
-                            key={i}
-                            className="w-full max-w-[40px] rounded-t-lg bg-muted motion-safe:animate-pulse"
-                            style={{ height: `${h}%` }}
-                          />
-                        ))}
-                      </div>
-                    ) : hasChartData ? (
-                      chartData.map((item) => (
-                        // Decorative: the same figures are in the table below for assistive tech.
-                        <div
-                          key={`${item.year}-${item.month}`}
-                          aria-hidden
-                          className="flex flex-col items-center gap-2 w-full group"
+                {paymentsQuery.error ? (
+                  <SectionError title={t('sectionErrors.payments')} onRetry={paymentsQuery.retry} />
+                ) : (
+                  <ThemedCard className="h-full">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-2">
+                      <div>
+                        <h3
+                          id="payment-activity-title"
+                          className={cn('text-xl font-bold', 'font-sans text-foreground')}
                         >
-                          <div className="relative w-full flex items-end justify-center h-32 sm:h-48">
-                            <div
-                              className="w-full max-w-[40px] bg-primary/20 rounded-t-lg motion-safe:transition-colors group-hover:bg-primary/40 relative overflow-hidden"
-                              style={{ height: `${(item.amount / maxChartAmount) * 100}%` }}
-                            >
-                              <div className="absolute bottom-0 left-0 w-full h-full bg-gradient-to-t from-primary/30 to-transparent" />
-                            </div>
-                            <div className="absolute -top-8 whitespace-nowrap opacity-0 group-hover:opacity-100 motion-safe:transition-opacity text-xs font-bold bg-foreground text-background px-2 py-1 rounded">
-                              {formatNAD(item.amount)}
-                            </div>
-                          </div>
-                          <span className="text-xs text-muted-foreground font-medium">
-                            {item.label}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
-                        <TrendingUp className="h-8 w-8 text-muted-foreground/40" />
-                        <p className="text-sm font-medium text-muted-foreground">
-                          {t('chart.empty')}
+                          {t('chart.title')}
+                        </h3>
+                        <p className="text-sm text-muted-foreground" data-testid="chart-total">
+                          {paymentsQuery.data === undefined
+                            ? t('chart.subtitle')
+                            : t(
+                                payments.length === RECENT_PAYMENT_LIMIT
+                                  ? 'chart.recentTotal'
+                                  : 'chart.total',
+                                {
+                                  amount: formatNAD(chartTotal),
+                                  limit: RECENT_PAYMENT_LIMIT,
+                                }
+                              )}
                         </p>
-                        {hasFeature('clientPayments') && (
-                          <p className="text-xs text-muted-foreground">{t('chart.emptyHint')}</p>
-                        )}
                       </div>
-                    )}
-                  </div>
-                  {hasChartData && (
-                    <table className="sr-only" aria-labelledby="payment-activity-title">
-                      <thead>
-                        <tr>
-                          <th scope="col">{t('chart.month')}</th>
-                          <th scope="col">{t('chart.paid')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {chartData.map((item) => (
-                          <tr key={`${item.year}-${item.month}`}>
-                            <th scope="row">{item.fullLabel}</th>
-                            <td>{formatNAD(item.amount)}</td>
+                      <Select
+                        value={chartPeriod}
+                        onValueChange={(v) => setChartPeriod(v as '6months' | 'year')}
+                      >
+                        <SelectTrigger
+                          aria-label={t('chart.periodLabel')}
+                          className="w-auto h-8 text-sm font-medium bg-muted border-none text-foreground"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="6months">{t('chart.last6Months')}</SelectItem>
+                          <SelectItem value="year">{t('chart.thisYear')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div
+                      aria-busy={paymentsQuery.data === undefined}
+                      className="h-48 sm:h-64 md:h-72 flex items-end justify-between gap-2 px-4 pb-4 pt-8 bg-gradient-to-b from-transparent to-primary/5 rounded-xl border-b border-l border-border/50"
+                    >
+                      {paymentsQuery.data === undefined ? (
+                        <div className="flex h-full w-full items-end justify-between gap-2">
+                          {[40, 65, 30, 80, 55, 70].map((h, i) => (
+                            <div
+                              key={i}
+                              className="w-full max-w-[40px] rounded-t-lg bg-muted motion-safe:animate-pulse"
+                              style={{ height: `${h}%` }}
+                            />
+                          ))}
+                        </div>
+                      ) : hasChartData ? (
+                        chartData.map((item) => (
+                          // Decorative: the same figures are in the table below for assistive tech.
+                          <div
+                            key={`${item.year}-${item.month}`}
+                            aria-hidden
+                            className="flex flex-col items-center gap-2 w-full group"
+                          >
+                            <div className="relative w-full flex items-end justify-center h-32 sm:h-48">
+                              <div
+                                className="w-full max-w-[40px] bg-primary/20 rounded-t-lg motion-safe:transition-colors group-hover:bg-primary/40 relative overflow-hidden"
+                                style={{ height: `${(item.amount / maxChartAmount) * 100}%` }}
+                              >
+                                <div className="absolute bottom-0 left-0 w-full h-full bg-gradient-to-t from-primary/30 to-transparent" />
+                              </div>
+                              <div className="absolute -top-8 whitespace-nowrap opacity-0 group-hover:opacity-100 motion-safe:transition-opacity text-xs font-bold bg-foreground text-background px-2 py-1 rounded">
+                                {formatNAD(item.amount)}
+                              </div>
+                            </div>
+                            <span className="text-xs text-muted-foreground font-medium">
+                              {item.label}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
+                          <TrendingUp className="h-8 w-8 text-muted-foreground/40" />
+                          <p className="text-sm font-medium text-muted-foreground">
+                            {t('chart.empty')}
+                          </p>
+                          {hasFeature('clientPayments') && (
+                            <p className="text-xs text-muted-foreground">{t('chart.emptyHint')}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {hasChartData && (
+                      <table className="sr-only" aria-labelledby="payment-activity-title">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t('chart.month')}</th>
+                            <th scope="col">{t('chart.paid')}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </ThemedCard>
+                        </thead>
+                        <tbody>
+                          {chartData.map((item) => (
+                            <tr key={`${item.year}-${item.month}`}>
+                              <th scope="row">{item.fullLabel}</th>
+                              <td>{formatNAD(item.amount)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </ThemedCard>
+                )}
               </div>
 
               {/* Side Action Panel */}
               <div className="space-y-6">
-                {hasFeature('clientApplications') && rawApplications && (
+                {hasFeature('clientApplications') && applicationsQuery.error && (
+                  <SectionError
+                    title={t('sectionErrors.applications')}
+                    onRetry={applicationsQuery.retry}
+                  />
+                )}
+                {hasFeature('clientApplications') && applicationsQuery.data && (
                   <div className="rounded-2xl bg-primary p-8 text-primary-foreground shadow-lg">
                     <h3 className="text-lg font-bold mb-2">
                       {pendingApplication ? t('needFunds.processing') : t('needFunds.title')}
@@ -552,6 +489,11 @@ export default function Dashboard() {
                       </ThemedButton>
                     )}
                   </div>
+                )}
+
+                {/* Without the loans there is nothing to pay against, so say why the button is off. */}
+                {loansQuery.error && (
+                  <SectionError title={t('sectionErrors.loans')} onRetry={loansQuery.retry} />
                 )}
 
                 <ThemedCard>
@@ -597,7 +539,9 @@ export default function Dashboard() {
             <h2 className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
               {t('loans.title')}
             </h2>
-            {loans.length > 0 ? (
+            {loansQuery.error ? (
+              <SectionError title={t('sectionErrors.loans')} onRetry={loansQuery.retry} />
+            ) : loans.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {loans.map((loan) => {
                   const loanKey = loan.id ?? loan._id;
@@ -724,12 +668,7 @@ export default function Dashboard() {
                         {isSettled && loan.completedAt && (
                           <p className="text-center text-sm text-foreground">
                             {t('loans.settledOn', {
-                              date: new Date(loan.completedAt).toLocaleDateString('en-ZA', {
-                                day: 'numeric',
-                                month: 'long',
-                                year: 'numeric',
-                                timeZone: 'Africa/Windhoek',
-                              }),
+                              date: formatDate(loan.completedAt),
                             })}
                           </p>
                         )}
@@ -772,6 +711,12 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-4">
+              {applicationsQuery.error && (
+                <SectionError
+                  title={t('sectionErrors.applications')}
+                  onRetry={applicationsQuery.retry}
+                />
+              )}
               {applications.map((application) => {
                 const next = applicationNextStep(application);
                 return (
@@ -791,9 +736,11 @@ export default function Dashboard() {
                             .join(' · ')}
                         </p>
                       </div>
-                      <ThemedBadge className="w-fit">
-                        {applicationStatusLabel(application, t)}
-                      </ThemedBadge>
+                      <StatusBadge
+                        kind="loan"
+                        status={application.status}
+                        label={applicationStatusLabel(application, t)}
+                      />
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-border">
@@ -850,7 +797,7 @@ export default function Dashboard() {
                 );
               })}
 
-              {applications.length === 0 && (
+              {applicationsQuery.data?.length === 0 && (
                 <ThemedCard className="text-center py-12">
                   <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <h3 className={cn('text-lg font-semibold', 'font-sans text-foreground')}>
@@ -874,37 +821,39 @@ export default function Dashboard() {
             <h2 className={cn('text-2xl font-bold', 'font-sans text-foreground')}>
               {t('payments.title')}
             </h2>
-            <ThemedCard className="overflow-hidden p-0">
-              {payments.length > 0 ? (
-                <div className="divide-y divide-border">
-                  {payments.map((payment) => (
-                    <div
-                      key={payment._id}
-                      className="flex flex-col gap-3 p-4 hover:bg-muted/50 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex items-center gap-4">
-                        <PaymentStatusGlyph status={payment.status} />
-                        <div>
-                          <p className="font-semibold text-foreground">
-                            {formatNAD(payment.amount)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(
-                              payment.paymentDate ?? payment.createdAt
-                            ).toLocaleDateString()}
-                          </p>
+            {paymentsQuery.error ? (
+              <SectionError title={t('sectionErrors.payments')} onRetry={paymentsQuery.retry} />
+            ) : (
+              <ThemedCard className="overflow-hidden p-0">
+                {payments.length > 0 ? (
+                  <div className="divide-y divide-border">
+                    {payments.map((payment) => (
+                      <div
+                        key={payment._id}
+                        className="flex flex-col gap-3 p-4 hover:bg-muted/50 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-center gap-4">
+                          <PaymentStatusGlyph status={payment.status} />
+                          <div>
+                            <p className="font-semibold text-foreground">
+                              {formatNAD(payment.amount)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDate(payment.paymentDate ?? payment.createdAt)}
+                            </p>
+                          </div>
                         </div>
+                        <StatusBadge kind="payment" status={payment.status} />
                       </div>
-                      <StatusBadge kind="payment" status={payment.status} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-12 text-center text-muted-foreground">
-                  {t('payments.noPayments')}
-                </div>
-              )}
-            </ThemedCard>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-12 text-center text-muted-foreground">
+                    {paymentsQuery.data ? t('payments.noPayments') : t('payments.loading')}
+                  </div>
+                )}
+              </ThemedCard>
+            )}
           </div>
         );
 
@@ -957,15 +906,42 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          <div className="relative z-10">{renderContent()}</div>
+          {/* Keyed by tab, so moving to another one clears a section that broke. */}
+          <SectionErrorBoundary
+            key={activeTab}
+            name={activeTab}
+            fallback={(retry) => (
+              <SectionError title={t('sectionErrors.section')} onRetry={retry} />
+            )}
+          >
+            <div className="relative z-10">{renderContent()}</div>
+          </SectionErrorBoundary>
 
           {!entitlementsLoading && hasFeature('clientPayments') && (
-            <PaymentModal
-              isOpen={showPaymentModal}
-              onClose={() => setShowPaymentModal(false)}
-              userId={user?.id || ''}
-              initialLoanId={paymentLoanId}
-            />
+            <SectionErrorBoundary
+              name="payment"
+              fallback={(retry) => (
+                <Dialog
+                  open={showPaymentModal}
+                  onOpenChange={() => {
+                    setShowPaymentModal(false);
+                    retry();
+                  }}
+                >
+                  <DialogContent aria-describedby={undefined}>
+                    <DialogTitle>{t('quickActions.makePayment')}</DialogTitle>
+                    <SectionError title={t('sectionErrors.payment')} onRetry={retry} />
+                  </DialogContent>
+                </Dialog>
+              )}
+            >
+              <PaymentModal
+                isOpen={showPaymentModal}
+                onClose={() => setShowPaymentModal(false)}
+                userId={user?.id || ''}
+                initialLoanId={paymentLoanId}
+              />
+            </SectionErrorBoundary>
           )}
         </>
       )}

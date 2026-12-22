@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import { formatNAD } from '@/utils/currency';
+import { formatDateTime } from '@/utils/date';
 import { useLoanIPSTransactions } from '@/hooks/useIPSTransactionStatus';
 import { cn } from '@/lib/utils';
 import type { IPSTransactionStatus, IPSTransactionType } from '@/types/ips';
@@ -220,13 +221,7 @@ function TransactionRow({ transaction }: TransactionRowProps) {
         </div>
         <div className="break-all text-xs text-muted-foreground">Ref: {transaction.reference}</div>
         <div className="text-xs text-muted-foreground">
-          {new Date(transaction.initiated_at).toLocaleDateString('en-ZA', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          {formatDateTime(transaction.initiated_at)}
         </div>
       </div>
 

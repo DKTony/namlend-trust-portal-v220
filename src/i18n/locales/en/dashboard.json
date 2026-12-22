@@ -74,11 +74,17 @@
     "progressLabel": "Application progress",
     "stages": {
       "submitted": "Submitted",
-      "review": "Review",
+      "submittedPending": "Submit application",
+      "review": "Reviewed",
+      "reviewPending": "Review",
       "notApproved": "Your application was not approved",
       "approved": "Approved",
+      "approvedPending": "Decision",
       "agreement": "Agreement signed",
-      "funded": "Funds sent"
+      "agreementPending": "Agreement",
+      "agreementToSign": "Sign agreement",
+      "funded": "Funds sent",
+      "fundedPending": "Payout"
     },
     "next": {
       "submit_draft": "This application hasn't been submitted yet. Submit it when your documents are verified.",
@@ -98,6 +104,15 @@
       "viewLoanAction": "View loan"
     }
   },
+  "sectionErrors": {
+    "balance": "Your balance couldn't be loaded",
+    "loans": "Your loans couldn't be loaded",
+    "applications": "Your applications couldn't be loaded",
+    "payments": "Your payments couldn't be loaded",
+    "verification": "Your verification status couldn't be loaded",
+    "payment": "The payment form couldn't be loaded",
+    "section": "This section couldn't be loaded"
+  },
   "paymentStatus": {
     "pending": "Pending",
     "processing": "Processing",
@@ -108,7 +123,8 @@
   },
   "payments": {
     "title": "Payment History",
-    "noPayments": "No payments found."
+    "noPayments": "No payments found.",
+    "loading": "Loading payments…"
   },
   "status": {
     "draft": "Not submitted",

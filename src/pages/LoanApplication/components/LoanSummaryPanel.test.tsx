@@ -21,6 +21,7 @@ describe('Loan review guidance', () => {
       />
     );
     expect(screen.getByText('32% APR')).toBeVisible();
+    expect(screen.getByTestId('loan-summary-fees')).toHaveTextContent(/excludes fees/i);
     expect(screen.getByRole('heading', { name: 'After you submit' })).toBeVisible();
     expect(screen.getByText(/a loan officer reviews/i)).toBeVisible();
     expect(screen.getByText(/check applications on your dashboard/i)).toBeVisible();

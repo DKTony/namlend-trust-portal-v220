@@ -11,13 +11,15 @@ import { Progress } from '@/components/ui/progress';
 import { ThemedCard } from '@/components/ui/ThemedCard';
 import type { ONBOARDING_STEPS, OnboardingData } from '@/hooks/useIPPOnboarding';
 import { IPP_ONBOARDING_STATE_LABELS } from '@/types/ips';
-import { AlertCircle, CheckCircle, ChevronRight, Wallet, Zap } from 'lucide-react';
+import { formatDateTime } from '@/utils/date';
+import { AlertCircle, CheckCircle, ChevronRight, Loader2, Wallet, Zap } from 'lucide-react';
 
 interface IPPOnboardingCardProps {
   onboardingData: OnboardingData | null;
   currentStep: (typeof ONBOARDING_STEPS)[number];
   progress: number;
   isReady: boolean;
+  actionLoading: boolean;
   onStartAction: (action: string) => void;
 }
 
@@ -26,6 +28,7 @@ export function IPPOnboardingCard({
   currentStep,
   progress,
   isReady,
+  actionLoading,
   onStartAction,
 }: IPPOnboardingCardProps) {
   return (
@@ -89,9 +92,16 @@ export function IPPOnboardingCard({
               <Button
                 size="lg"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg"
+                disabled={actionLoading}
                 onClick={() => onStartAction(currentStep.action!)}
               >
-                <span className="mr-2">👉</span>
+                {actionLoading ? (
+                  <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden />
+                ) : (
+                  <span className="mr-2" aria-hidden>
+                    👉
+                  </span>
+                )}
                 {currentStep.action === 'select_sov'
                   ? 'Select Your Bank'
                   : currentStep.action === 'select_account'
@@ -138,9 +148,8 @@ export function IPPOnboardingCard({
                     Alias registration is pending IPS confirmation
                   </p>
                   <p className="text-sm text-amber-700 ">
-                    Requested at{' '}
-                    {new Date(onboardingData.alias_registration_requested_at).toLocaleString()}. You
-                    cannot finish enrollment until the directory callback confirms the alias.
+                    Requested at {formatDateTime(onboardingData.alias_registration_requested_at)}.
+                    You cannot finish enrollment until the directory callback confirms the alias.
                   </p>
                 </div>
               </div>

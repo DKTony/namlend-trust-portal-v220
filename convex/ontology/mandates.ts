@@ -275,9 +275,12 @@ export const authorizeMandate = mutation({
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
     await assertOwner(ctx, mandate.debtorUserId);
 
-    const transition = validateMandateTransition(mandate.status as MandateStatus, 'active');
-    if (!transition.valid) {
-      throw new ConvexError({ code: 'INVALID_TRANSITION', message: transition.reason });
+    // The shared table also allows suspended -> active, but lifting a suspension is for staff.
+    if (mandate.status !== 'pending_authorization') {
+      throw new ConvexError({
+        code: 'INVALID_TRANSITION',
+        message: `Only a mandate awaiting authorization can be authorized; this one is "${mandate.status}"`,
+      });
     }
 
     const now = Date.now();
@@ -392,9 +395,12 @@ export const reactivateMandate = mutation({
     const institutionId = await mandateInstitution(ctx, mandate);
     if (institutionId) await assertTenantStaff(ctx, institutionId);
 
-    const transition = validateMandateTransition(mandate.status as MandateStatus, 'active');
-    if (!transition.valid) {
-      throw new ConvexError({ code: 'INVALID_TRANSITION', message: transition.reason });
+    // The shared table also allows pending_authorization -> active, but that step is the debtor's.
+    if (mandate.status !== 'suspended') {
+      throw new ConvexError({
+        code: 'INVALID_TRANSITION',
+        message: `Only a suspended mandate can be reactivated; this one is "${mandate.status}"`,
+      });
     }
 
     // Recalculate next execution date from now

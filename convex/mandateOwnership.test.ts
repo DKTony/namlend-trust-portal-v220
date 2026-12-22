@@ -3,7 +3,8 @@
  *
  * A mandate lets the lender debit the debtor's account, so holding its ID must not be enough
  * to change it. Only the debtor can authorize one. The debtor, or staff of the lender that
- * owns it, can submit or revoke one.
+ * owns it, can submit or revoke one. Two functions can make a mandate active, and each must
+ * accept only its own starting status, or one side could do the other's step.
  *
  * Run: npm run test:convex
  */
@@ -147,6 +148,7 @@ const unbindUser = (t: T, userId: Id<'users'>) =>
   });
 
 const FORBIDDEN = { data: { code: 'FORBIDDEN' } };
+const INVALID_TRANSITION = { data: { code: 'INVALID_TRANSITION' } };
 
 /** Every row in every table, plus the scheduler queue (audit and event writes). */
 async function snapshot(t: T) {
@@ -162,9 +164,13 @@ async function snapshot(t: T) {
 }
 
 /** The call is refused and neither a row nor a scheduled job is left behind. */
-async function expectRefusedUntouched(t: T, call: () => Promise<unknown>) {
+async function expectRefusedUntouched(
+  t: T,
+  call: () => Promise<unknown>,
+  error: typeof FORBIDDEN = FORBIDDEN
+) {
   const before = await snapshot(t);
-  await expect(call()).rejects.toMatchObject(FORBIDDEN);
+  await expect(call()).rejects.toMatchObject(error);
   expect(await snapshot(t)).toEqual(before);
 }
 
@@ -235,9 +241,7 @@ describe.each([submit, authorize, revoke].map((c) => [c.name, c] as const))(
       const mandateId = await seedMandate(t, w, 'expired');
 
       await expectRefusedUntouched(t, () => call(as(t, w.otherClient), mandateId));
-      await expect(call(as(t, w.debtor), mandateId)).rejects.toMatchObject({
-        data: { code: 'INVALID_TRANSITION' },
-      });
+      await expectRefusedUntouched(t, () => call(as(t, w.debtor), mandateId), INVALID_TRANSITION);
     });
   }
 );
@@ -261,8 +265,14 @@ const suspend: LifecycleCase = {
   to: 'suspended',
   call: (c, mandateId) => c.mutation(api.ontology.mandates.suspendMandate, { mandateId }),
 };
+const reactivate: LifecycleCase = {
+  name: 'reactivateMandate',
+  from: 'suspended',
+  to: 'active',
+  call: (c, mandateId) => c.mutation(api.ontology.mandates.reactivateMandate, { mandateId }),
+};
 
-describe.each([submit, revoke, suspend].map((c) => [c.name, c] as const))(
+describe.each([submit, revoke, suspend, reactivate].map((c) => [c.name, c] as const))(
   '%s by staff',
   (_name, { from, to, call }) => {
     test.each(['staffA', 'unboundStaff'] as const)('works for %s', async (person) => {
@@ -318,6 +328,60 @@ describe.each([submit, revoke, suspend].map((c) => [c.name, c] as const))(
     });
   }
 );
+
+describe('each way to make a mandate active accepts one starting status', () => {
+  const statuses = [
+    'draft',
+    'pending_authorization',
+    'active',
+    'suspended',
+    'revoked',
+    'expired',
+  ] as const;
+
+  test.each(statuses.filter((s) => s !== authorize.from))(
+    'the debtor cannot authorize a mandate that is %s',
+    async (status) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const mandateId = await seedMandate(t, w, status);
+
+      const call = (person: Person) => () => authorize.call(as(t, w[person]), mandateId);
+      await expectRefusedUntouched(t, call('otherClient'));
+      await expectRefusedUntouched(t, call('debtor'), INVALID_TRANSITION);
+    }
+  );
+
+  test.each(statuses.filter((s) => s !== reactivate.from))(
+    'staff cannot reactivate a mandate that is %s',
+    async (status) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const mandateId = await seedMandate(t, w, status);
+
+      const call = (person: Person) => () => reactivate.call(as(t, w[person]), mandateId);
+      await expectRefusedUntouched(t, call('staffB'));
+      await expectRefusedUntouched(t, call('staffA'), INVALID_TRANSITION);
+      await expectRefusedUntouched(t, call('unboundStaff'), INVALID_TRANSITION);
+    }
+  );
+
+  test('a mandate keeps the debtor’s authorization through a suspension', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const mandateId = await seedMandate(t, w, authorize.from);
+    const read = () => t.run(async (ctx) => (await ctx.db.get(mandateId))!);
+
+    await authorize.call(as(t, w.debtor), mandateId);
+    const { authorizedAt } = await read();
+    expect(authorizedAt).toBeTypeOf('number');
+
+    vi.advanceTimersByTime(1000);
+    await suspend.call(as(t, w.staffA), mandateId);
+    await reactivate.call(as(t, w.staffA), mandateId);
+    expect(await read()).toMatchObject({ status: 'active', authorizedAt });
+  });
+});
 
 // ---------------------------------------------------------------------------
 // createMandate

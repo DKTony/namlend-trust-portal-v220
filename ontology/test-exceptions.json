@@ -361,16 +361,6 @@
       "testId": "describe:e2e:e2e/backoffice-disbursement.e2e.ts#fc5ec7e8ab67236ef6bd"
     },
     {
-      "anchorLine": 20,
-      "file": "e2e/budget-tracker.e2e.ts",
-      "id": "skip:e2e/budget-tracker.e2e.ts#d031690fda9ddf00",
-      "issue": "./gap-register.md#gap-test-skip-1b985c7bf34b",
-      "owner": "NamLend Engineering",
-      "reason": "Client credentials not available; skipping budget tracker tests.",
-      "reviewDate": "2026-12-31",
-      "testId": "describe:e2e:e2e/budget-tracker.e2e.ts#9339b8a5801c2c8f3065"
-    },
-    {
       "anchorLine": 6,
       "file": "e2e/dashboard-nav.e2e.ts",
       "id": "skip:e2e/dashboard-nav.e2e.ts#77226fdfb741c199",

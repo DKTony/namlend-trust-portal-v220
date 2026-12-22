@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import appSource from '@/App.tsx?raw';
 import {
   buildAuthRedirect,
   canAccessPath,
@@ -109,6 +110,18 @@ describe('canAccessPath', () => {
     expect(canAccessPath('/dashboard', PLATFORM)).toBe(false);
     expect(canAccessPath('/kyc', DUAL)).toBe(false);
     expect(canAccessPath('/loans/abc123', STAFF)).toBe(false);
+  });
+
+  // The list in routing.ts is kept by hand, so read the real guards: a client route added to
+  // App.tsx but not to that list would send staff to Access Denied after sign-in.
+  it('covers every requireClient route mounted in App.tsx', () => {
+    const clientRoutes = [
+      ...appSource.matchAll(/path="([^"]+)"\s*element=\{\s*<ProtectedRoute requireClient\b/g),
+    ].map(([, path]) => path.replace(/:\w+/g, 'abc123'));
+
+    expect(clientRoutes).toContain('/dashboard');
+    expect(clientRoutes.filter((path) => canAccessPath(path, STAFF))).toEqual([]);
+    expect(clientRoutes.filter((path) => !canAccessPath(path, CLIENT))).toEqual([]);
   });
 
   it('ignores query and hash when checking the prefix', () => {

@@ -79,19 +79,17 @@ export function sanitizeNextPath(raw: string | null | undefined): string | null 
  * identities must not be sent here as `?next=` — a `tenant_admin` / `platform_owner` hitting
  * `/dashboard` after Google OAuth is an Access Denied dead end.
  */
+const CLIENT_PORTAL_PATHS = [
+  '/dashboard',
+  '/loan-application',
+  '/payment',
+  '/loans',
+  '/kyc',
+  '/budget',
+];
+
 function isClientPortalPath(pathname: string): boolean {
-  return (
-    pathname === '/dashboard' ||
-    pathname.startsWith('/dashboard/') ||
-    pathname === '/kyc' ||
-    pathname.startsWith('/kyc/') ||
-    pathname === '/loan-application' ||
-    pathname.startsWith('/loan-application/') ||
-    pathname === '/payment' ||
-    pathname.startsWith('/payment/') ||
-    pathname === '/loans' ||
-    pathname.startsWith('/loans/')
-  );
+  return CLIENT_PORTAL_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }
 
 /**

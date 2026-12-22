@@ -15,12 +15,12 @@
  */
 
 import Google from '@auth/core/providers/google';
-import { Password } from '@convex-dev/auth/providers/Password';
 import { convexAuth } from '@convex-dev/auth/server';
 import type { GenericMutationCtx } from 'convex/server';
 import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { allowedOrigins, resolveRedirect } from './lib/authRedirect';
 import { enrollUser, resolveLinkTarget, type EnrollmentSource } from './lib/enrollment';
+import { passwordProvider } from './lib/passwordProvider';
 
 type MutCtx = GenericMutationCtx<DataModel>;
 
@@ -40,30 +40,20 @@ function sourceForProvider(providerId: string): EnrollmentSource {
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
-    Password({
+    // Not the library's `Password`: that one hashes inside a mutation and times out.
+    passwordProvider({
       /**
-       * Called for every Password flow. Without this, Convex Auth falls back to
-       * `defaultProfile`, which keeps ONLY the email — silently discarding the name
-       * and phone the sign-up form collects. That is why every profile row created
-       * before this change has `fullName: undefined`.
+       * Called for the signIn and signUp flows. Without this only the email would be kept,
+       * silently discarding the name and phone the sign-up form collects. That is why every
+       * profile row created before this change has `fullName: undefined`.
        *
        * `name`/`phone` are absent on the signIn flow; the fill-not-clobber logic
        * below and in `enrollUser` means that is harmless.
-       *
-       * CAREFUL: `Password.authorize` invokes this BEFORE it branches on `flow`
-       * (Password.js:56, branches at :61 onward), so it runs for every flow —
-       * including `reset-verification`, which carries no email at all. Only the
-       * account-bearing flows may demand one; throwing unconditionally would break
-       * password reset the moment a `reset` provider is configured.
        */
       profile(params) {
         const email = str(params.email)?.toLowerCase();
-        const flow = params.flow;
-        if (!email && (flow === 'signUp' || flow === 'signIn')) {
-          throw new Error('Email is required');
-        }
-        const profile = {} as AuthUserFields & { email: string; idNumber?: string };
-        if (email) profile.email = email;
+        if (!email) throw new Error('Email is required');
+        const profile: AuthUserFields & { email: string; idNumber?: string } = { email };
         const name = str(params.name);
         const phone = str(params.phone);
         const idNumber = str(params.idNumber);

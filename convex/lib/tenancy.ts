@@ -105,6 +105,27 @@ async function institutionForUser(
 }
 
 /**
+ * The lender that owns an existing record, for object-level staff checks: pass the result
+ * to `assertTenantStaff`. The loan decides, because everything that hangs off it moves that
+ * loan's money. Records from before `institutionId` was stamped on write fall back to the
+ * borrower's tenant (the same order `resolveWriteInstitution` stamps by), and only then to
+ * the record's own stamp, which can be wrong: on an unstamped loan it was copied from
+ * whoever wrote the record.
+ *
+ * Returns `null` when nothing identifies the lender. Callers then rely on their role check
+ * alone, so staff are not locked out of rows the tenancy backfill has not reached.
+ */
+export async function resolveRecordInstitution(
+  ctx: AnyCtx,
+  record: { loanId?: Id<'loans'>; institutionId?: Id<'institutions'> }
+): Promise<Id<'institutions'> | null> {
+  const loan = record.loanId ? await ctx.db.get(record.loanId) : null;
+  if (loan?.institutionId) return loan.institutionId;
+  const borrowerTenant = loan ? await institutionForUser(ctx, loan.userId) : null;
+  return borrowerTenant ?? record.institutionId ?? null;
+}
+
+/**
  * Resolve the `institutionId` to stamp on a new row.
  * Priority: parent loan → parent mandate → target user's tenant → caller's tenant → sole tenant.
  * Returns `undefined` (leave column null; backfill handles) only when not enforcing and

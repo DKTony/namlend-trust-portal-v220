@@ -5,6 +5,7 @@
  */
 import type { TimelineStep } from '@/components/workflow/LoanStatusTimeline';
 import type { api } from '@/integrations/convex/api';
+import { formatDate } from '@/utils/date';
 import type { FunctionReturnType } from 'convex/server';
 
 export type TrackedApplication = FunctionReturnType<typeof api.loans.getMyApplications>[number];
@@ -44,15 +45,16 @@ export function applicationNextStep(app: TrackedApplication): ApplicationNextSte
   return { kind: 'wait', reason: 'review' };
 }
 
-const formatDate = (ms?: number) =>
-  ms === undefined
-    ? undefined
-    : new Date(ms).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+/** A step with no recorded date shows none, rather than a placeholder. */
+const dateOf = (ms?: number) => (ms === undefined ? undefined : formatDate(ms));
 
 /**
  * Timeline steps: Submitted → Review → Approved → (Agreement) → Funds sent.
  * The agreement step appears only once an agreement has been issued, so lenders that
  * pay out without one never show a step that cannot complete.
+ *
+ * A step is worded as done ("Agreement signed") only once it is; until then it names what
+ * is still to happen ("Sign agreement").
  */
 export function buildApplicationTimeline(app: TrackedApplication, t: Translate): TimelineStep[] {
   const rejected = app.status === 'rejected';
@@ -65,16 +67,20 @@ export function buildApplicationTimeline(app: TrackedApplication, t: Translate):
   else if (app.status === 'approved') done = withAgreement && isAgreementAccepted(app) ? 4 : 3;
   else done = withAgreement ? 5 : 4; // funded
 
-  const stages: Array<Omit<TimelineStep, 'complete' | 'current'>> = [
+  const stages: Array<
+    Omit<TimelineStep, 'complete' | 'current' | 'label'> & { doneKey: string; pendingKey: string }
+  > = [
     {
       status: 'submitted',
-      label: t('applications.stages.submitted'),
-      date: formatDate(app.submittedAt),
+      doneKey: 'submitted',
+      pendingKey: 'submittedPending',
+      date: dateOf(app.submittedAt),
     },
     {
       status: 'under_review',
-      label: t('applications.stages.review'),
-      date: formatDate(rejected ? app.rejectedAt : app.reviewStartedAt),
+      doneKey: 'review',
+      pendingKey: 'reviewPending',
+      date: dateOf(rejected ? app.rejectedAt : app.reviewStartedAt),
       description: rejected
         ? app.rejectionReason || t('applications.stages.notApproved')
         : undefined,
@@ -82,30 +88,37 @@ export function buildApplicationTimeline(app: TrackedApplication, t: Translate):
     },
     {
       status: 'approved',
-      label: t('applications.stages.approved'),
-      date: formatDate(app.approvedAt),
+      doneKey: 'approved',
+      pendingKey: 'approvedPending',
+      date: dateOf(app.approvedAt),
     },
     ...(withAgreement
       ? [
           {
             status: 'agreement',
-            label: t('applications.stages.agreement'),
-            date: formatDate(app.agreement?.acceptedAt),
+            doneKey: 'agreement',
+            pendingKey: app.agreement?.canAccept ? 'agreementToSign' : 'agreementPending',
+            date: dateOf(app.agreement?.acceptedAt),
           },
         ]
       : []),
     {
       status: 'disbursed',
-      label: t('applications.stages.funded'),
-      date: formatDate(app.disbursedAt),
+      doneKey: 'funded',
+      pendingKey: 'fundedPending',
+      date: dateOf(app.disbursedAt),
     },
   ];
 
-  const steps = stages.map((stage, index) => ({
-    ...stage,
-    complete: index < done || (rejected && index === 1),
-    current: !rejected && index === done,
-  }));
+  const steps = stages.map(({ doneKey, pendingKey, ...stage }, index) => {
+    const complete = index < done || (rejected && index === 1);
+    return {
+      ...stage,
+      label: t(`applications.stages.${complete ? doneKey : pendingKey}`),
+      complete,
+      current: !rejected && index === done,
+    };
+  });
   // A declined application ends at review.
   return rejected ? steps.slice(0, 2) : steps;
 }

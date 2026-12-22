@@ -10,12 +10,14 @@ import { useTranslation } from 'react-i18next';
 interface StatusBadgeProps {
   kind: 'payment' | 'loan';
   status: string;
+  /** More specific wording for the same state; the tone and icon still come from `status`. */
+  label?: string;
   className?: string;
   'data-testid'?: string;
 }
 
 /** A status label with its tone and icon, so the state never depends on colour alone. */
-export function StatusBadge({ kind, status, className, ...rest }: StatusBadgeProps) {
+export function StatusBadge({ kind, status, label, className, ...rest }: StatusBadgeProps) {
   const { t } = useTranslation('dashboard');
   const p = kind === 'loan' ? loanStatusPresentation(status) : paymentStatusPresentation(status);
   const Icon = p.icon;
@@ -26,7 +28,7 @@ export function StatusBadge({ kind, status, className, ...rest }: StatusBadgePro
       className={cn('w-fit shrink-0 gap-1', STATUS_TONE_CLASSES[p.tone], className)}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
-      {t(p.labelKey, { defaultValue: p.label })}
+      {label ?? t(p.labelKey, { defaultValue: p.label })}
     </ThemedBadge>
   );
 }

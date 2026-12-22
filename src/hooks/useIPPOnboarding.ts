@@ -18,15 +18,16 @@ import {
   type IPPOnboardingProvider,
   type IPPVerificationMethod,
 } from '@/types/ips';
+import { userFacingError } from '@/lib/mutationError';
 import { useMutation, useQuery } from 'convex/react';
 import { useEffect, useMemo, useState } from 'react';
 
 export const ONBOARDING_STEPS = [
   {
     state: 'NOT_STARTED' as IPPOnboardingState,
-    label: 'Not Started',
-    description: 'Your IPP enrollment has not been initiated yet.',
-    action: null,
+    label: 'Start Enrollment',
+    description: 'Link your mobile number and bank account to make instant payments.',
+    action: 'start_enrollment',
     requiresInput: false,
   },
   {
@@ -123,6 +124,18 @@ export const ONBOARDING_STEPS = [
     requiresInput: false,
   },
 ];
+
+/**
+ * Shown for a state with no next step here: suspended, deregistered or rejected. Starting again
+ * would not help, because the server reads the borrower's existing record first.
+ */
+const CLOSED_STEP: (typeof ONBOARDING_STEPS)[number] = {
+  state: 'SUSPENDED',
+  label: 'Enrollment closed',
+  description: 'Contact your lender to use instant payments again.',
+  action: null,
+  requiresInput: false,
+};
 
 export type SovProvider = IPPOnboardingProvider;
 
@@ -372,9 +385,7 @@ export function useIPPOnboarding() {
 
   const getCurrentStep = () => {
     if (!onboardingData) return ONBOARDING_STEPS[0];
-    return (
-      ONBOARDING_STEPS.find((step) => step.state === onboardingData.state) ?? ONBOARDING_STEPS[0]
-    );
+    return ONBOARDING_STEPS.find((step) => step.state === onboardingData.state) ?? CLOSED_STEP;
   };
 
   const resetFormFields = () => {
@@ -389,7 +400,30 @@ export function useIPPOnboarding() {
     if (!open) resetFormFields();
   };
 
+  const startEnrollment = async () => {
+    if (actionLoading) return;
+    setActionLoading(true);
+    try {
+      await startOnboardingMutation({});
+      toast({ title: 'Enrollment started', description: 'Next, link your mobile number.' });
+    } catch (error) {
+      toast({
+        title: "Couldn't start enrollment",
+        description: userFacingError(error, 'Please try again.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleStartAction = (action: string) => {
+    // Nothing to fill in yet, so there is no dialog for this step.
+    if (action === 'start_enrollment') {
+      void startEnrollment();
+      return;
+    }
+
     setCurrentAction(action);
     setShowActionDialog(true);
 
@@ -410,18 +444,11 @@ export function useIPPOnboarding() {
   };
 
   const handleSubmitAction = async () => {
-    if (!currentAction || !user) return;
+    if (!currentAction || !user || !rawOnboarding) return;
 
     setActionLoading(true);
 
     try {
-      if (!rawOnboarding) {
-        await startOnboardingMutation({});
-        toast({ title: 'Onboarding Started', description: 'Your IPP enrollment has begun.' });
-        setShowActionDialog(false);
-        return;
-      }
-
       const appId = rawOnboarding._id;
 
       if (isLegacyState(rawOnboarding.status)) {

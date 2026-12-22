@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { getFunctionName, type FunctionReference } from 'convex/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n';
 import { SelfServicePortal } from './SelfServicePortal';
 
 const loan = {
@@ -61,6 +62,7 @@ function openReceipts() {
 
 describe('Self-service payment records', () => {
   beforeEach(() => {
+    loan.status = 'active';
     payments = ['pending', 'processing', 'completed', 'failed', 'reversed', 'refunded'].map(
       (status) => record(status)
     );
@@ -82,6 +84,7 @@ describe('Self-service payment records', () => {
     expect(screen.getAllByRole('button', { name: /receipt/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Receipt for REF-loan-1-completed' }));
     const receipt = await readDownload();
+    expect(receipt).toContain('Recorded: 2 Feb 2026');
     expect(receipt).toContain('Status: COMPLETED');
     expect(receipt).toContain('Reference: REF-loan-1-completed');
     expect(receipt).toContain('Loan: LN-123');
@@ -99,11 +102,29 @@ describe('Self-service payment records', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download activity for loan LN-123' }));
     const activity = await readDownload();
     expect(activity).toContain('RECENT LOAN ACTIVITY');
+    expect(activity).toContain('2 Feb 2026 - Completed');
     expect(activity).toContain('latest 50 payment records across your loans');
     expect(activity).toMatch(/Failed attempt .* REF-loan-1-failed/);
     expect(activity).toMatch(/Pending instruction .* REF-loan-1-pending/);
     expect(activity).toMatch(/Completed .* REF-loan-1-completed/);
     expect(activity).not.toMatch(/loan-2|total paid|remaining|this is an official statement/i);
+  });
+
+  it('shows the loan status in plain words', () => {
+    loan.status = 'paid_off';
+    render(<SelfServicePortal />);
+    expect(screen.getByText('Paid off')).toBeVisible();
+    expect(screen.getByText('Created: 1 Feb 2026')).toBeVisible();
+    expect(screen.queryByText('paid_off')).not.toBeInTheDocument();
+  });
+
+  it('gives no turnaround time for a reschedule request', () => {
+    render(<SelfServicePortal />);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Requests' }), { button: 0 });
+    expect(screen.getByText('Need Help?')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Request Reschedule' }));
+    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/\d+\s*(-\s*\d+\s*)?h(ou)?rs/i);
   });
 
   it('waits for payment records before enabling exports or reporting an empty list', () => {

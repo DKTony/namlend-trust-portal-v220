@@ -66,20 +66,20 @@ function isValidPhoneNumber(phone: string): boolean {
 // SMS Templates (ported from smsGateway.ts)
 // ---------------------------------------------------------------------------
 
-const SMS_TEMPLATES: Record<
+export const SMS_TEMPLATES: Record<
   string,
   { category: SMSCategory; template: string; variables: string[] }
 > = {
   LOAN_SUBMITTED: {
     category: 'loan_notification',
     template:
-      "Hi {firstName}, your loan application for {amount} has been submitted. Ref: {reference}. We'll review it within 24hrs. - OG Financial",
+      'Hi {firstName}, your loan application for {amount} has been submitted for review. Check your dashboard for updates. Ref: {reference} - OG Financial',
     variables: ['firstName', 'amount', 'reference'],
   },
   LOAN_APPROVED: {
     category: 'loan_notification',
     template:
-      'Great news {firstName}! Your loan of {amount} has been approved. Funds will be disbursed within 24hrs. Ref: {reference} - OG Financial',
+      'Great news {firstName}! Your loan of {amount} has been approved. Check your dashboard for the next step. Ref: {reference} - OG Financial',
     variables: ['firstName', 'amount', 'reference'],
   },
   LOAN_REJECTED: {

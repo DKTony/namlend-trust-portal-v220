@@ -2,62 +2,82 @@
  * Daily maintenance tasks — runs at 02:00 UTC via crons.ts.
  * Replaces: supabase/functions/scheduled-tasks/index.ts
  *
- * Tasks:
- *   1. Mark overdue payment schedules
- *   2. Process notification queue (retry failed sends)
- *   3. Check promise-to-pay deadlines
+ * Tasks (each runs even if an earlier one fails):
+ *   1. Mark overdue payment schedules  — batched index sweep
+ *   2. Check promise-to-pay deadlines   — batched index sweep
+ *   3. Process notification queue
  */
 
+import { v } from 'convex/values';
 import { internal } from '../_generated/api';
-import { internalAction, internalMutation } from '../_generated/server';
+import { type ActionCtx, internalAction, internalMutation } from '../_generated/server';
 
-/** Mark payment schedule installments as overdue if past their due date. */
+/**
+ * Rows changed per transaction. Each sweep reads an index range of exactly the rows
+ * it will change, so a batch stays far below Convex's per-mutation limits however
+ * large the tables grow. (The previous version read the whole table in one mutation,
+ * which fails outright once the table passes those limits.)
+ */
+export const SWEEP_BATCH_SIZE = 200;
+
+/** Upper bound on batches per sweep, so a sweep can never spin until the action dies. */
+const MAX_SWEEP_BATCHES = 1_000;
+
+/**
+ * Mark up to `limit` installments that are past due as overdue. Returns how many it
+ * changed; changed rows leave the `scheduled` range, so calling again picks up the next.
+ *
+ * 'partially_paid' is deliberately NOT flipped to 'overdue' — the status is sticky so
+ * payment progress stays visible. Consumers that surface overdue items
+ * (getOverduePayments, collections, analytics) additionally check partially_paid rows
+ * with dueDate < now.
+ */
 export const markOverduePayments = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
-    // Get all scheduled installments (no compound index needed — small table scan ok for daily)
-    const scheduled = await ctx.db.query('paymentSchedules').collect();
-
-    let marked = 0;
-    for (const s of scheduled) {
-      // Note: 'partially_paid' is deliberately NOT flipped to 'overdue' — the
-      // status is sticky so payment progress stays visible. Consumers that
-      // surface overdue items (getOverduePayments, collections, analytics)
-      // additionally check partially_paid rows with dueDate < now.
-      if (s.status === 'scheduled' && s.dueDate < now) {
-        await ctx.db.patch(s._id, { status: 'overdue' });
-        marked++;
-      }
+  args: { asOf: v.number(), limit: v.optional(v.number()) },
+  handler: async (ctx, { asOf, limit }) => {
+    const due = await ctx.db
+      .query('paymentSchedules')
+      .withIndex('by_status_dueDate', (q) => q.eq('status', 'scheduled').lt('dueDate', asOf))
+      .take(limit ?? SWEEP_BATCH_SIZE);
+    for (const installment of due) {
+      await ctx.db.patch(installment._id, { status: 'overdue' });
     }
-
-    console.log(`[dailyTasks] Marked ${marked} installments as overdue`);
-    return marked;
+    return due.length;
   },
 });
 
-/** Check promises-to-pay that have passed their deadline without being kept. */
+/** Mark up to `limit` pending promises-to-pay whose date has passed as broken. */
 export const checkPromiseToPay = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { asOf: v.number(), limit: v.optional(v.number()) },
+  handler: async (ctx, { asOf, limit }) => {
+    const lapsed = await ctx.db
+      .query('promiseToPay')
+      .withIndex('by_status_promiseDate', (q) => q.eq('status', 'pending').lt('promiseDate', asOf))
+      .take(limit ?? SWEEP_BATCH_SIZE);
     const now = Date.now();
-    const pending = await ctx.db.query('promiseToPay').collect();
-
-    let broken = 0;
-    for (const p of pending) {
-      if (p.status === 'pending' && p.promiseDate < now) {
-        await ctx.db.patch(p._id, {
-          status: 'broken',
-          updatedAt: now,
-        });
-        broken++;
-      }
+    for (const promise of lapsed) {
+      await ctx.db.patch(promise._id, { status: 'broken', updatedAt: now });
     }
-
-    console.log(`[dailyTasks] Marked ${broken} promises as broken`);
-    return broken;
+    return lapsed.length;
   },
 });
+
+type Sweep =
+  | typeof internal.scheduled.dailyTasks.markOverduePayments
+  | typeof internal.scheduled.dailyTasks.checkPromiseToPay;
+
+/** Run a batched sweep until a batch comes back short. Returns the total changed. */
+async function drainSweep(ctx: ActionCtx, sweep: Sweep, asOf: number): Promise<number> {
+  let total = 0;
+  for (let batch = 0; batch < MAX_SWEEP_BATCHES; batch++) {
+    const changed: number = await ctx.runMutation(sweep, { asOf, limit: SWEEP_BATCH_SIZE });
+    total += changed;
+    if (changed < SWEEP_BATCH_SIZE) return total;
+  }
+  throw new Error(
+    `Sweep stopped after ${MAX_SWEEP_BATCHES} batches (${total} rows); the next run continues`
+  );
+}
 
 /** Process the notification queue — dispatch pending items to SMS/WhatsApp. */
 export const processNotificationQueue = internalAction({
@@ -112,7 +132,14 @@ export const processNotificationQueue = internalAction({
   },
 });
 
-/** Main daily tasks orchestrator — called by cron. */
+/**
+ * Main daily tasks orchestrator — called by cron.
+ *
+ * Each task runs on its own: one failing no longer stops the others (before, an
+ * overdue-sweep failure meant promises were never checked and notifications never
+ * sent). Failures are collected and rethrown at the end so the cron run is still
+ * reported as failed in the Convex dashboard.
+ */
 export const runDailyTasks = internalAction({
   args: {},
   handler: async (
@@ -121,23 +148,46 @@ export const runDailyTasks = internalAction({
     const startTime = Date.now();
     console.log('[dailyTasks] Starting daily maintenance at', new Date().toISOString());
 
-    const overdueCount: number = await ctx.runMutation(
-      internal.scheduled.dailyTasks.markOverduePayments,
-      {}
-    );
+    const failures: string[] = [];
+    async function runTask<T>(name: string, task: () => Promise<T>, fallback: T): Promise<T> {
+      try {
+        return await task();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${name}: ${message}`);
+        console.error(`[dailyTasks] ${name} failed:`, message);
+        return fallback;
+      }
+    }
 
-    const brokenPtpCount: number = await ctx.runMutation(
-      internal.scheduled.dailyTasks.checkPromiseToPay,
-      {}
+    const overdueCount = await runTask(
+      'markOverduePayments',
+      () => drainSweep(ctx, internal.scheduled.dailyTasks.markOverduePayments, startTime),
+      0
     );
+    console.log(`[dailyTasks] Marked ${overdueCount} installments as overdue`);
 
-    await ctx.runAction(internal.scheduled.dailyTasks.processNotificationQueue, {});
+    const brokenPtpCount = await runTask(
+      'checkPromiseToPay',
+      () => drainSweep(ctx, internal.scheduled.dailyTasks.checkPromiseToPay, startTime),
+      0
+    );
+    console.log(`[dailyTasks] Marked ${brokenPtpCount} promises as broken`);
+
+    await runTask(
+      'processNotificationQueue',
+      () => ctx.runAction(internal.scheduled.dailyTasks.processNotificationQueue, {}),
+      undefined
+    );
 
     const durationMs = Date.now() - startTime;
     console.log(
       `[dailyTasks] Completed in ${durationMs}ms: ${overdueCount} overdue, ${brokenPtpCount} broken PTP`
     );
 
+    if (failures.length > 0) {
+      throw new Error(`[dailyTasks] ${failures.length} task(s) failed — ${failures.join('; ')}`);
+    }
     return { overdueCount, brokenPtpCount, durationMs };
   },
 });

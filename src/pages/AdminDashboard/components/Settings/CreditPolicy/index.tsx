@@ -72,7 +72,9 @@ const DEFAULT_POLICY: CreditPolicy = {
   autoApproveThreshold: 80,
   autoRejectThreshold: 30,
   manualReviewRequired: true,
-  originationFeePercent: 2,
+  // Must match DEFAULT_CREDIT_POLICY in convex/lib/creditPolicy.ts (0% — no origination
+  // fee is collected by the repayment engine).
+  originationFeePercent: 0,
   latePaymentFeePercent: 5,
   gracePeriodDays: 5,
 };
@@ -147,8 +149,9 @@ export function CreditPolicyConfig() {
 
   if (remotePolicy === undefined) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div role="status" className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 motion-safe:animate-spin text-muted-foreground" aria-hidden />
+        <span className="sr-only">Loading…</span>
       </div>
     );
   }

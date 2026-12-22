@@ -15,7 +15,7 @@ interface LinkedAccountsTabProps {
 
 export function LinkedAccountsTab({ onboardingData }: LinkedAccountsTabProps) {
   return (
-    <ThemedCard>
+    <ThemedCard className="p-0">
       <CardHeader>
         <CardTitle>Linked Accounts</CardTitle>
         <CardDescription>Bank accounts connected to your profile</CardDescription>

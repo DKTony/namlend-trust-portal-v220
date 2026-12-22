@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 /**
  * IPS Disbursement Form Component
  *
@@ -108,7 +109,7 @@ export function IPSDisbursementForm({
   };
 
   return (
-    <ThemedCard className={className}>
+    <ThemedCard className={cn('p-0', className)}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Wallet className="h-5 w-5" />

@@ -6,8 +6,10 @@
  * AUDIT: Every status change is fire-and-forget logged via scheduleAuditLog().
  */
 
-import { ConvexError, v } from 'convex/values';
+import { GenericMutationCtx } from 'convex/server';
+import { ConvexError, type ObjectType, v } from 'convex/values';
 import { internal } from './_generated/api';
+import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { internalMutation, mutation, query } from './_generated/server';
 import { approveLoanCore } from './lib/approvalReadiness';
 import { scheduleAuditEntry, scheduleAuditLog } from './lib/audit';
@@ -24,6 +26,9 @@ import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
 import { emitEvent, generateCorrelationId } from './lib/eventEmitter';
 import { assertCallerClientFeatureEnabled } from './lib/entitlements';
 import { assertKycVerifiedForUser } from './lib/kyc';
+import { cancelOpenAgreements } from './lib/agreement/service';
+import { CLIENT_VISIBLE_STATUSES } from './lib/agreement/types';
+import { allocateLoanNumber } from './lib/referenceNumbers';
 import { APR_LIMIT, isValidAPR } from './lib/regulatory';
 import { emitRelationship } from './lib/relationshipEmitter';
 import {
@@ -52,6 +57,96 @@ export const getMyLoans = query({
       return loans.filter((l) => l.status === status);
     }
     return loans;
+  },
+});
+
+/** Statuses an application moves through before it becomes a running loan. */
+const IN_PROGRESS_STATUSES = new Set(['draft', 'submitted', 'under_review', 'approved']);
+const FUNDED_STATUSES = new Set(['funded', 'disbursed', 'active']);
+/** How long a decided application stays on the tracker after its last step. */
+const RECENTLY_DECIDED_MS = 30 * 24 * 60 * 60_000;
+const RECENTLY_FUNDED_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * The borrower's applications with where each one stands: open applications, plus
+ * ones rejected in the last 30 days or funded in the last 7, so the outcome is shown
+ * before the application leaves the tracker.
+ *
+ * Built from the loans themselves, not from approval requests: requests are a staff
+ * workflow, and their status does not follow the loan through approval, agreement
+ * and disbursement.
+ */
+export const getMyApplications = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await assertClient(ctx);
+    const now = Date.now();
+    const loans = await ctx.db
+      .query('loans')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .order('desc')
+      .take(50);
+
+    const tracked = loans.filter((loan) => {
+      if (IN_PROGRESS_STATUSES.has(loan.status)) return true;
+      if (loan.status === 'rejected') {
+        return now - (loan.rejectedAt ?? loan.updatedAt) < RECENTLY_DECIDED_MS;
+      }
+      if (FUNDED_STATUSES.has(loan.status)) {
+        return loan.disbursedAt !== undefined && now - loan.disbursedAt < RECENTLY_FUNDED_MS;
+      }
+      return false;
+    });
+
+    return Promise.all(
+      tracked.map(async (loan) => {
+        // When each status was first reached. Written by scheduleAuditLog moments
+        // after the change, so a just-moved loan may briefly lack its newest date.
+        const transitions = await ctx.db
+          .query('stateTransitions')
+          .withIndex('by_entityId', (q) => q.eq('entityType', 'loan').eq('entityId', loan._id))
+          .take(50);
+        const reachedAt = (status: string) =>
+          transitions
+            .filter((t) => t.toState === status)
+            .reduce<
+              number | undefined
+            >((first, t) => Math.min(first ?? t.timestamp, t.timestamp), undefined);
+
+        const agreements = await ctx.db
+          .query('loanAgreements')
+          .withIndex('by_loanId', (q) => q.eq('loanId', loan._id))
+          .collect();
+        const agreement = agreements
+          .filter((a) => CLIENT_VISIBLE_STATUSES.includes(a.status) && a.snapshot)
+          .sort((a, b) => b.version - a.version)[0];
+
+        return {
+          loanId: loan._id,
+          loanNumber: loan.loanNumber,
+          principal: loan.principal,
+          termMonths: loan.termMonths,
+          monthlyPayment: loan.monthlyPayment,
+          purpose: loan.purpose,
+          status: loan.status,
+          createdAt: loan.createdAt,
+          submittedAt: reachedAt('submitted'),
+          reviewStartedAt: reachedAt('under_review'),
+          approvedAt: reachedAt('approved'),
+          rejectedAt: loan.rejectedAt ?? reachedAt('rejected'),
+          rejectionReason: loan.status === 'rejected' ? loan.rejectionReason : undefined,
+          disbursedAt: loan.disbursedAt ?? reachedAt('funded'),
+          agreement: agreement
+            ? {
+                status: agreement.status,
+                acceptedAt: agreement.acceptance?.acceptedAt,
+                canAccept:
+                  ['sent', 'viewed'].includes(agreement.status) && loan.status === 'approved',
+              }
+            : null,
+        };
+      })
+    );
   },
 });
 
@@ -211,97 +306,226 @@ export const getLoanWithHistory = query({
  * Create a new loan application.
  * REGULATORY: Rejects any APR > 32% (APR_LIMIT).
  */
+/** Terms a borrower applies with — shared by createLoan and applyForLoan. */
+const loanApplicationArgs = {
+  principal: v.number(),
+  interestRate: v.number(),
+  termMonths: v.number(),
+  purpose: v.optional(v.string()),
+  monthlyPayment: v.optional(v.number()),
+  productVersionId: v.optional(v.id('productVersions')),
+  monthlyIncome: v.optional(v.number()),
+  monthlyExpenses: v.optional(v.number()),
+  existingDebt: v.optional(v.number()),
+};
+type LoanApplicationArgs = ObjectType<typeof loanApplicationArgs>;
+type MutCtx = GenericMutationCtx<DataModel>;
+
+/**
+ * Validate application terms against regulation, credit policy and (if given) the
+ * product version. Returns the institution the loan will belong to.
+ */
+async function validateLoanTerms(
+  ctx: MutCtx,
+  userId: Id<'users'>,
+  args: LoanApplicationArgs
+): Promise<Id<'institutions'> | undefined> {
+  // --- REGULATORY GATE ---
+  if (!isValidAPR(args.interestRate)) {
+    throw new ConvexError({
+      code: 'REGULATORY_VIOLATION',
+      message: `Interest rate ${args.interestRate}% exceeds Namibian APR limit of ${APR_LIMIT}%. Loan rejected.`,
+    });
+  }
+
+  if (args.principal <= 0) {
+    throw new ConvexError({
+      code: 'VALIDATION_ERROR',
+      message: 'Principal amount must be positive.',
+    });
+  }
+
+  if (args.termMonths < 1 || args.termMonths > 360) {
+    throw new ConvexError({
+      code: 'VALIDATION_ERROR',
+      message: 'Term must be between 1 and 360 months.',
+    });
+  }
+
+  const institutionId = await resolveWriteInstitution(ctx, { userId });
+  await assertLoanWithinCreditPolicy(ctx, args, institutionId);
+
+  // --- PRODUCT VALIDATION (Ontology Phase 6) ---
+  // If a productVersionId is provided, validate loan params against product config.
+  if (args.productVersionId) {
+    const version = await ctx.db.get(args.productVersionId);
+    if (!version) {
+      throw new ConvexError({ code: 'NOT_FOUND', message: 'Product version not found.' });
+    }
+    if (!version.isCurrentVersion) {
+      throw new ConvexError({
+        code: 'INVALID_STATE',
+        message: 'Cannot create loan against a superseded product version.',
+      });
+    }
+    const cfg = version.config;
+    if (cfg.minAmount && args.principal < cfg.minAmount) {
+      throw new ConvexError({
+        code: 'PRODUCT_VIOLATION',
+        message: `Principal N$${args.principal} below product minimum N$${cfg.minAmount}.`,
+      });
+    }
+    if (cfg.maxAmount && args.principal > cfg.maxAmount) {
+      throw new ConvexError({
+        code: 'PRODUCT_VIOLATION',
+        message: `Principal N$${args.principal} exceeds product maximum N$${cfg.maxAmount}.`,
+      });
+    }
+    if (cfg.minTermMonths && args.termMonths < cfg.minTermMonths) {
+      throw new ConvexError({
+        code: 'PRODUCT_VIOLATION',
+        message: `Term ${args.termMonths}mo below product minimum ${cfg.minTermMonths}mo.`,
+      });
+    }
+    if (cfg.maxTermMonths && args.termMonths > cfg.maxTermMonths) {
+      throw new ConvexError({
+        code: 'PRODUCT_VIOLATION',
+        message: `Term ${args.termMonths}mo exceeds product maximum ${cfg.maxTermMonths}mo.`,
+      });
+    }
+    if (cfg.maxInterestRate && args.interestRate > cfg.maxInterestRate) {
+      throw new ConvexError({
+        code: 'PRODUCT_VIOLATION',
+        message: `Interest rate ${args.interestRate}% exceeds product max ${cfg.maxInterestRate}%.`,
+      });
+    }
+  }
+
+  return institutionId;
+}
+
+/** Insert a draft loan with its loan number, audit log, events and ontology edges. */
+async function insertDraftLoan(
+  ctx: MutCtx,
+  userId: Id<'users'>,
+  institutionId: Id<'institutions'> | undefined,
+  args: LoanApplicationArgs
+): Promise<Id<'loans'>> {
+  const now = Date.now();
+  // Issued at draft creation rather than at approval because staff and borrowers need
+  // something to quote from the first conversation onward, and the loan agreement
+  // prints it as "Loan reference".
+  const loanNumber = await allocateLoanNumber(ctx, institutionId);
+  const loanId = await ctx.db.insert('loans', {
+    userId,
+    institutionId,
+    loanNumber,
+    principal: args.principal,
+    interestRate: args.interestRate,
+    termMonths: args.termMonths,
+    monthlyPayment: args.monthlyPayment,
+    purpose: args.purpose,
+    productVersionId: args.productVersionId,
+    monthlyIncome: args.monthlyIncome,
+    monthlyExpenses: args.monthlyExpenses,
+    existingDebt: args.existingDebt,
+    status: 'draft',
+    outstandingBalance: args.principal,
+    totalPaid: 0,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  // NOTE: application income is intentionally NOT written back to the
+  // profile here. The credit-scoring action already prefers the loan's stored
+  // monthlyIncome (processLoanApplication.ts) so DTI is correct regardless,
+  // and persisting to the profile would flip FinancialInfoStep to its
+  // read-only "income on file" branch for every returning applicant — a UX
+  // decision to make deliberately alongside that form, not as a side effect.
+  scheduleAuditLog(ctx, 'loan', loanId, 'CREATE', 'none', 'draft');
+  emitDomainEvent(
+    ctx,
+    DOMAIN_EVENTS.LOAN_CREATED,
+    'loans',
+    loanId,
+    { principal: args.principal, interestRate: args.interestRate, termMonths: args.termMonths },
+    { actorId: userId, actorType: 'user' }
+  );
+
+  // Ontology: user -> borrowed -> loan
+  emitRelationship(ctx, { type: 'users', id: userId }, { type: 'loans', id: loanId }, 'borrowed');
+
+  // Ontology: loan -> instance_of -> productVersion (if product-backed)
+  if (args.productVersionId) {
+    emitRelationship(
+      ctx,
+      { type: 'loans', id: loanId },
+      { type: 'productVersions', id: args.productVersionId },
+      'instance_of'
+    );
+    emitEvent(ctx, {
+      eventType: 'loan.product_validated',
+      entityType: 'loans',
+      entityId: loanId,
+      domainSource: 'lending',
+      correlationId: generateCorrelationId(),
+      actorId: userId,
+      actorType: 'user',
+      payload: { productVersionId: args.productVersionId },
+    });
+  }
+
+  return loanId;
+}
+
+/** Move a draft to submitted and start credit scoring. Caller checks ownership and KYC. */
+async function submitDraftLoan(ctx: MutCtx, loan: Doc<'loans'>): Promise<void> {
+  if (loan.status !== 'draft') {
+    throw new ConvexError({
+      code: 'INVALID_STATE',
+      message: `Loan cannot be submitted from status '${loan.status}'.`,
+    });
+  }
+
+  await ctx.db.patch(loan._id, { status: 'submitted', updatedAt: Date.now() });
+  scheduleAuditLog(ctx, 'loan', loan._id, 'SUBMIT', 'draft', 'submitted');
+  emitDomainEvent(ctx, DOMAIN_EVENTS.LOAN_SUBMITTED, 'loans', loan._id, {
+    principal: loan.principal,
+  });
+
+  await ctx.scheduler.runAfter(0, internal.actions.processLoanApplication.processLoanApplication, {
+    loanId: loan._id,
+    userId: loan.userId,
+    amount: loan.principal,
+    interestRate: loan.interestRate,
+    termMonths: loan.termMonths,
+    purpose: loan.purpose,
+    monthlyIncome: loan.monthlyIncome,
+    monthlyExpenses: loan.monthlyExpenses,
+    existingDebt: loan.existingDebt,
+  });
+}
+
+const sameTerms = (loan: Doc<'loans'>, args: LoanApplicationArgs) =>
+  loan.principal === args.principal &&
+  loan.termMonths === args.termMonths &&
+  loan.interestRate === args.interestRate;
+
+/** How long a just-submitted application absorbs a repeat submit of the same terms. */
+const RESUBMIT_WINDOW_MS = 2 * 60_000;
+
 export const createLoan = mutation({
-  args: {
-    principal: v.number(),
-    interestRate: v.number(),
-    termMonths: v.number(),
-    purpose: v.optional(v.string()),
-    monthlyPayment: v.optional(v.number()),
-    productVersionId: v.optional(v.id('productVersions')),
-    monthlyIncome: v.optional(v.number()),
-    monthlyExpenses: v.optional(v.number()),
-    existingDebt: v.optional(v.number()),
-  },
+  args: loanApplicationArgs,
   handler: async (ctx, args) => {
     const userId = await assertClient(ctx);
     await assertCallerClientFeatureEnabled(ctx, 'clientApplications');
     // KYC is enforced at submission and beyond (not at draft creation) so applicants
     // can build a draft while verification is in progress. See submitLoan / approveLoanCore.
-
-    // --- REGULATORY GATE ---
-    if (!isValidAPR(args.interestRate)) {
-      throw new ConvexError({
-        code: 'REGULATORY_VIOLATION',
-        message: `Interest rate ${args.interestRate}% exceeds Namibian APR limit of ${APR_LIMIT}%. Loan rejected.`,
-      });
-    }
-
-    if (args.principal <= 0) {
-      throw new ConvexError({
-        code: 'VALIDATION_ERROR',
-        message: 'Principal amount must be positive.',
-      });
-    }
-
-    if (args.termMonths < 1 || args.termMonths > 360) {
-      throw new ConvexError({
-        code: 'VALIDATION_ERROR',
-        message: 'Term must be between 1 and 360 months.',
-      });
-    }
-
-    const institutionId = await resolveWriteInstitution(ctx, { userId });
-    await assertLoanWithinCreditPolicy(ctx, args, institutionId);
-
-    // --- PRODUCT VALIDATION (Ontology Phase 6) ---
-    // If a productVersionId is provided, validate loan params against product config.
-    if (args.productVersionId) {
-      const version = await ctx.db.get(args.productVersionId);
-      if (!version) {
-        throw new ConvexError({ code: 'NOT_FOUND', message: 'Product version not found.' });
-      }
-      if (!version.isCurrentVersion) {
-        throw new ConvexError({
-          code: 'INVALID_STATE',
-          message: 'Cannot create loan against a superseded product version.',
-        });
-      }
-      const cfg = version.config;
-      if (cfg.minAmount && args.principal < cfg.minAmount) {
-        throw new ConvexError({
-          code: 'PRODUCT_VIOLATION',
-          message: `Principal N$${args.principal} below product minimum N$${cfg.minAmount}.`,
-        });
-      }
-      if (cfg.maxAmount && args.principal > cfg.maxAmount) {
-        throw new ConvexError({
-          code: 'PRODUCT_VIOLATION',
-          message: `Principal N$${args.principal} exceeds product maximum N$${cfg.maxAmount}.`,
-        });
-      }
-      if (cfg.minTermMonths && args.termMonths < cfg.minTermMonths) {
-        throw new ConvexError({
-          code: 'PRODUCT_VIOLATION',
-          message: `Term ${args.termMonths}mo below product minimum ${cfg.minTermMonths}mo.`,
-        });
-      }
-      if (cfg.maxTermMonths && args.termMonths > cfg.maxTermMonths) {
-        throw new ConvexError({
-          code: 'PRODUCT_VIOLATION',
-          message: `Term ${args.termMonths}mo exceeds product maximum ${cfg.maxTermMonths}mo.`,
-        });
-      }
-      if (cfg.maxInterestRate && args.interestRate > cfg.maxInterestRate) {
-        throw new ConvexError({
-          code: 'PRODUCT_VIOLATION',
-          message: `Interest rate ${args.interestRate}% exceeds product max ${cfg.maxInterestRate}%.`,
-        });
-      }
-    }
+    const institutionId = await validateLoanTerms(ctx, userId, args);
 
     // --- IDEMPOTENCY GUARD ---
-    // Prevent duplicate loan creation from double-clicks (5-second window)
+    // Prevent duplicate loan creation from double-clicks (5-second window). Checked
+    // before the loan number is allocated, so a double-click does not burn a reference.
     const recentDuplicate = await ctx.db
       .query('loans')
       .withIndex('by_userId', (q) => q.eq('userId', userId))
@@ -309,73 +533,70 @@ export const createLoan = mutation({
       .first();
     if (
       recentDuplicate &&
-      recentDuplicate.principal === args.principal &&
-      recentDuplicate.termMonths === args.termMonths &&
-      recentDuplicate.interestRate === args.interestRate &&
+      sameTerms(recentDuplicate, args) &&
       Date.now() - recentDuplicate.createdAt < 5000
     ) {
       return recentDuplicate._id;
     }
 
-    const now = Date.now();
-    const loanId = await ctx.db.insert('loans', {
-      userId,
-      institutionId,
-      principal: args.principal,
-      interestRate: args.interestRate,
-      termMonths: args.termMonths,
-      monthlyPayment: args.monthlyPayment,
-      purpose: args.purpose,
-      productVersionId: args.productVersionId,
-      monthlyIncome: args.monthlyIncome,
-      monthlyExpenses: args.monthlyExpenses,
-      existingDebt: args.existingDebt,
-      status: 'draft',
-      outstandingBalance: args.principal,
-      totalPaid: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
+    return insertDraftLoan(ctx, userId, institutionId, args);
+  },
+});
 
-    // NOTE: application income is intentionally NOT written back to the
-    // profile here. The credit-scoring action already prefers the loan's stored
-    // monthlyIncome (processLoanApplication.ts) so DTI is correct regardless,
-    // and persisting to the profile would flip FinancialInfoStep to its
-    // read-only "income on file" branch for every returning applicant — a UX
-    // decision to make deliberately alongside that form, not as a side effect.
-    scheduleAuditLog(ctx, 'loan', loanId, 'CREATE', 'none', 'draft');
-    emitDomainEvent(
-      ctx,
-      DOMAIN_EVENTS.LOAN_CREATED,
-      'loans',
-      loanId,
-      { principal: args.principal, interestRate: args.interestRate, termMonths: args.termMonths },
-      { actorId: userId, actorType: 'user' }
+/**
+ * Apply for a loan in one step: validate, create and submit atomically.
+ *
+ * The application screen used to call createLoan and then submitLoan. When the second
+ * call failed (for example the KYC check, which runs at submission), the draft was left
+ * behind with a loan number spent, the borrower saw a generic error, and retrying
+ * created a second draft. Here, any failure rolls the whole application back.
+ *
+ * Retry-safe: a repeat of an application submitted moments ago returns that loan, and
+ * an abandoned draft with the same terms (left by the old two-step flow) is reused
+ * rather than duplicated.
+ */
+export const applyForLoan = mutation({
+  args: loanApplicationArgs,
+  handler: async (ctx, args) => {
+    const userId = await assertClient(ctx);
+    await assertCallerClientFeatureEnabled(ctx, 'clientApplications');
+    await assertKycVerifiedForUser(ctx, userId, 'submit a loan application');
+    const institutionId = await validateLoanTerms(ctx, userId, args);
+
+    const recent = await ctx.db
+      .query('loans')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .order('desc')
+      .take(10);
+
+    const justSubmitted = recent.find(
+      (loan) =>
+        loan.status === 'submitted' &&
+        sameTerms(loan, args) &&
+        Date.now() - loan.updatedAt < RESUBMIT_WINDOW_MS
     );
+    if (justSubmitted) return justSubmitted._id;
 
-    // Ontology: user -> borrowed -> loan
-    emitRelationship(ctx, { type: 'users', id: userId }, { type: 'loans', id: loanId }, 'borrowed');
-
-    // Ontology: loan -> instance_of -> productVersion (if product-backed)
-    if (args.productVersionId) {
-      emitRelationship(
-        ctx,
-        { type: 'loans', id: loanId },
-        { type: 'productVersions', id: args.productVersionId },
-        'instance_of'
-      );
-      emitEvent(ctx, {
-        eventType: 'loan.product_validated',
-        entityType: 'loans',
-        entityId: loanId,
-        domainSource: 'lending',
-        correlationId: generateCorrelationId(),
-        actorId: userId,
-        actorType: 'user',
-        payload: { productVersionId: args.productVersionId },
+    const abandonedDraft = recent.find((loan) => loan.status === 'draft' && sameTerms(loan, args));
+    let loanId: Id<'loans'>;
+    if (abandonedDraft) {
+      loanId = abandonedDraft._id;
+      await ctx.db.patch(loanId, {
+        purpose: args.purpose,
+        monthlyPayment: args.monthlyPayment,
+        productVersionId: args.productVersionId,
+        monthlyIncome: args.monthlyIncome,
+        monthlyExpenses: args.monthlyExpenses,
+        existingDebt: args.existingDebt,
+        updatedAt: Date.now(),
       });
+    } else {
+      loanId = await insertDraftLoan(ctx, userId, institutionId, args);
     }
 
+    const draft = await ctx.db.get(loanId);
+    if (!draft) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    await submitDraftLoan(ctx, draft);
     return loanId;
   },
 });
@@ -390,35 +611,7 @@ export const submitLoan = mutation({
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
     await assertOwner(ctx, loan.userId);
     await assertKycVerifiedForUser(ctx, loan.userId, 'submit a loan application');
-
-    if (loan.status !== 'draft') {
-      throw new ConvexError({
-        code: 'INVALID_STATE',
-        message: `Loan cannot be submitted from status '${loan.status}'.`,
-      });
-    }
-
-    await ctx.db.patch(loanId, { status: 'submitted', updatedAt: Date.now() });
-    scheduleAuditLog(ctx, 'loan', loanId, 'SUBMIT', 'draft', 'submitted');
-    emitDomainEvent(ctx, DOMAIN_EVENTS.LOAN_SUBMITTED, 'loans', loanId, {
-      principal: loan.principal,
-    });
-
-    await ctx.scheduler.runAfter(
-      0,
-      internal.actions.processLoanApplication.processLoanApplication,
-      {
-        loanId,
-        userId: loan.userId,
-        amount: loan.principal,
-        interestRate: loan.interestRate,
-        termMonths: loan.termMonths,
-        purpose: loan.purpose,
-        monthlyIncome: loan.monthlyIncome,
-        monthlyExpenses: loan.monthlyExpenses,
-        existingDebt: loan.existingDebt,
-      }
-    );
+    await submitDraftLoan(ctx, loan);
   },
 });
 
@@ -509,6 +702,7 @@ export const rejectLoan = mutation({
       rejectedAt: Date.now(),
       updatedAt: Date.now(),
     });
+    await cancelOpenAgreements(ctx, loanId, staffId, `Loan rejected: ${reason}`);
 
     await ctx.db.insert('loanApprovals', {
       loanId,

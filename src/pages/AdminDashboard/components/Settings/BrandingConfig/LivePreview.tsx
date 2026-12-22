@@ -13,7 +13,7 @@ interface LivePreviewProps {
 
 export function LivePreview({ config }: LivePreviewProps) {
   return (
-    <Card className="border-2 border-dashed border-[#B9CCB3]">
+    <Card className="border-2 border-dashed border-primary/35">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
           <Eye className="h-4 w-4" />
@@ -21,7 +21,7 @@ export function LivePreview({ config }: LivePreviewProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-[#DCE8D8]">
+        <div className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-border">
           {config.assets.logo_url ? (
             <img
               src={config.assets.logo_url}
@@ -34,7 +34,7 @@ export function LivePreview({ config }: LivePreviewProps) {
             />
           ) : (
             <div
-              className="flex items-center justify-center rounded-xl bg-[var(--brand-primary)] shadow-lg"
+              className="flex items-center justify-center rounded-xl bg-primary shadow-lg"
               style={{
                 width: Math.min(config.assets.logo_width, 40),
                 height: Math.min(config.assets.logo_height, 40),
@@ -45,10 +45,8 @@ export function LivePreview({ config }: LivePreviewProps) {
           )}
           {config.assets.show_company_name_with_logo && (
             <div>
-              <h1 className="text-xl font-bold text-[var(--brand-accent)]">
-                {config.general.company_name}
-              </h1>
-              <p className="text-xs text-slate-500">{config.general.company_tagline}</p>
+              <h1 className="text-xl font-bold text-foreground">{config.general.company_name}</h1>
+              <p className="text-xs text-muted-foreground">{config.general.company_tagline}</p>
             </div>
           )}
         </div>

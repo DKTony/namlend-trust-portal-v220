@@ -73,11 +73,15 @@ export function PersonalSection({
       <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         {fields.map((item) => (
           <div key={item.field} className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+            <label
+              htmlFor={isEditing && item.field !== 'id_number' ? item.field : undefined}
+              className="text-xs uppercase tracking-wider text-muted-foreground font-semibold"
+            >
               {item.label}
             </label>
-            {isEditing ? (
+            {isEditing && item.field !== 'id_number' ? (
               <input
+                id={item.field}
                 type="text"
                 className="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 value={editForm[item.field] || ''}
@@ -86,6 +90,11 @@ export function PersonalSection({
             ) : (
               <p className="text-foreground font-medium p-2.5 bg-muted/30 rounded-lg border border-transparent">
                 {item.value || <span className="text-muted-foreground italic">Not provided</span>}
+              </p>
+            )}
+            {item.field === 'id_number' && (
+              <p className="text-xs text-muted-foreground">
+                For ID or passport corrections, ask your lender for a KYC review.
               </p>
             )}
           </div>
@@ -101,7 +110,8 @@ export function PersonalSection({
       </div>
       <div className="px-6 py-4 bg-muted/30 border-t border-border">
         <p className="text-xs text-muted-foreground flex items-center gap-2">
-          <MapPin className="h-3.5 w-3.5" /> Address details managed separately.
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /> Contact your lender to correct
+          your residential address.
         </p>
       </div>
     </div>

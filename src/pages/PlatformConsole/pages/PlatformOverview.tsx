@@ -84,12 +84,14 @@ const PlatformOverview: React.FC = () => {
         <StatCard
           label="Entitlement Enforcement"
           value={
-            entitlementEnforced === undefined ? '—' : entitlementEnforced ? 'On' : 'Off (inert)'
+            entitlementEnforced === undefined ? 'Checking…' : entitlementEnforced ? 'On' : 'Off'
           }
           hint={
-            entitlementEnforced
-              ? 'Tenants see only entitled features'
-              : 'Flip in Phase 2 to enforce feature gating'
+            entitlementEnforced === undefined
+              ? 'Checking enforcement'
+              : entitlementEnforced
+                ? 'Tenants see only entitled features'
+                : 'Tenants see every feature until enforcement is on'
           }
           icon={
             entitlementEnforced ? (
@@ -102,7 +104,11 @@ const PlatformOverview: React.FC = () => {
         <StatCard
           label="Activation Readiness"
           value={
-            readiness === undefined ? '—' : readiness.readyForEntitlements ? 'Ready' : 'Blocked'
+            readiness === undefined
+              ? 'Checking…'
+              : readiness.readyForEntitlements
+                ? 'Ready'
+                : 'Blocked'
           }
           hint={
             readiness === undefined
@@ -153,11 +159,6 @@ const PlatformOverview: React.FC = () => {
           ))}
         </ul>
       </ThemedCard>
-
-      <p className="text-xs text-muted-foreground">
-        Owner console. Provision tenants, edit plans, and dispatch entitlements from the sections
-        above. Enforcement is inert until the kill-switch flags are flipped at go-live.
-      </p>
     </div>
   );
 };

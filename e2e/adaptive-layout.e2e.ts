@@ -12,6 +12,23 @@ const VIEWPORTS = [
   { width: 1536, height: 864 },
 ];
 
+async function expectRailBoundary(page: Page, railId: string) {
+  await page.setViewportSize({ width: 639, height: 900 });
+  const trigger = page.getByTestId('sidebar-trigger');
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(page.getByTestId('sidebar-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(page.getByTestId('sidebar-drawer')).toHaveCount(0);
+
+  for (const width of [640, 700, 767, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByTestId(railId)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+  }
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   await page.waitForLoadState('domcontentloaded');
   const overflow = await page.evaluate(() => {
@@ -47,11 +64,13 @@ test.describe('Adaptive layout regression', () => {
         await page.goto(`${baseURL}${route}`);
         await expectNoHorizontalOverflow(page);
 
-        if (route === '/' && viewport.width < 768) {
+        if (route === '/' && viewport.width < 1024) {
           const trigger = page.getByTestId('landing-mobile-menu-trigger');
           await expect(trigger).toBeVisible();
           await trigger.click();
           await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+          await expect(page.getByTestId('landing-signin-button-mobile')).toBeVisible();
+          await expect(page.getByTestId('landing-signup-button-mobile')).toBeVisible();
           await expectNoHorizontalOverflow(page);
         }
       }
@@ -65,6 +84,7 @@ test.describe('Adaptive layout regression', () => {
 
     const role = await login(page, false);
     if (role !== 'client') test.skip(true, 'Client credentials not available');
+    await expectRailBoundary(page, 'sidebar-rail');
 
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
@@ -83,6 +103,7 @@ test.describe('Adaptive layout regression', () => {
 
     const role = await login(page, true);
     if (role !== 'admin') test.skip(true, 'Admin credentials not available');
+    await expectRailBoundary(page, 'admin-sidebar-rail');
 
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);

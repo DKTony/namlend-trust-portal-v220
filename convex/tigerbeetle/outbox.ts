@@ -103,49 +103,141 @@ async function buildReconciliationReport(ctx: any, limit?: number) {
 // Internal: used by tigerBeetleOutboxWorker scheduled action
 // ---------------------------------------------------------------------------
 
-/** Claim a batch of pending entries for processing. */
+/** Attempts (failures plus expired claims) before an entry is parked as dead_letter. */
+export const MAX_OUTBOX_ATTEMPTS = 5;
+
+/**
+ * How long a claim may sit in `processing` before another worker takes it over.
+ *
+ * Must be longer than any single worker run can live — Convex kills actions at 10
+ * minutes — so a worker that is still running never has its batch taken from it.
+ * Taking over is safe for the ledger: transfer ids are derived deterministically from
+ * the source id, so TigerBeetle rejects a second post of the same transfer, and
+ * completeEntry below only applies for the claim that currently owns the row.
+ */
+export const CLAIM_LEASE_MS = 15 * 60_000;
+
+/**
+ * Claim a batch of entries for processing: abandoned claims first, then pending
+ * entries, then failed entries whose backoff has elapsed.
+ */
 export const claimPendingEntries = internalMutation({
   args: { batchSize: v.optional(v.number()) },
   handler: async (ctx, { batchSize }) => {
     const now = Date.now();
-    const candidates = await ctx.db
+    const limit = batchSize ?? 50;
+
+    // 1. Recover claims left behind by a worker that died mid-batch. Without this a
+    //    crash strands the row in `processing` forever and the shadow ledger drifts.
+    const inFlight = await ctx.db
+      .query('tigerBeetleOutbox')
+      .withIndex('by_status', (q) => q.eq('status', 'processing'))
+      .order('asc')
+      .take(limit);
+    const expired: typeof inFlight = [];
+    for (const entry of inFlight) {
+      if (entry.claimedAt === undefined) {
+        // Claimed before claim timestamps existed. Start its lease now instead of
+        // taking it over outright, in case the worker that holds it is still running.
+        await ctx.db.patch(entry._id, { claimedAt: now });
+        continue;
+      }
+      if (now - entry.claimedAt < CLAIM_LEASE_MS) continue;
+
+      // An expired claim counts as an attempt, so an entry that keeps killing its
+      // worker ends up in dead_letter instead of being retried forever.
+      const retryCount = (entry.retryCount ?? 0) + 1;
+      const lastError = `Worker claim expired after ${Math.round((now - entry.claimedAt) / 60_000)} min without completing`;
+      if (retryCount >= MAX_OUTBOX_ATTEMPTS) {
+        await ctx.db.patch(entry._id, {
+          status: 'dead_letter',
+          retryCount,
+          lastError,
+          claimedAt: undefined,
+        });
+        continue;
+      }
+      await ctx.db.patch(entry._id, { retryCount, lastError });
+      expired.push({ ...entry, retryCount, lastError });
+    }
+
+    const pending = await ctx.db
       .query('tigerBeetleOutbox')
       .withIndex('by_status', (q) => q.eq('status', 'pending'))
       .order('asc')
-      .take(batchSize ?? 50);
+      .take(limit);
 
-    const failedCandidates = await ctx.db
+    // Only failed rows that are due: reading the oldest N failed rows and filtering
+    // afterwards let rows still in backoff crowd out rows ready to retry.
+    const dueFailed = await ctx.db
       .query('tigerBeetleOutbox')
-      .withIndex('by_status', (q) => q.eq('status', 'failed'))
+      .withIndex('by_status_nextRetryAt', (q) => q.eq('status', 'failed').lte('nextRetryAt', now))
       .order('asc')
-      .take(batchSize ?? 50);
+      .take(limit);
 
-    // Filter failed candidates whose retry window has elapsed
-    const eligibleFailed = failedCandidates.filter((e) => !e.nextRetryAt || e.nextRetryAt <= now);
-
-    const all = [...candidates, ...eligibleFailed].slice(0, batchSize ?? 50);
-
-    // Mark all as processing
-    for (const entry of all) {
-      await ctx.db.patch(entry._id, { status: 'processing' });
+    const batch = [...expired, ...pending, ...dueFailed].slice(0, limit);
+    for (const entry of batch) {
+      await ctx.db.patch(entry._id, { status: 'processing', claimedAt: now });
     }
 
-    return all;
+    return batch.map((entry) => ({ ...entry, status: 'processing' as const, claimedAt: now }));
   },
 });
 
-/** Mark an entry as completed after successful TigerBeetle post. */
+/** True when `claimedAt` still names the claim that owns the row. */
+function ownsClaim(
+  entry: { status: string; claimedAt?: number },
+  claimedAt: number | undefined
+): boolean {
+  if (entry.status !== 'processing') return false;
+  // Callers from before claim tokens existed pass none; status alone guards them.
+  return claimedAt === undefined || entry.claimedAt === claimedAt;
+}
+
+/**
+ * Mark an entry as completed after a successful TigerBeetle post, and record its
+ * shadow transfers in the same transaction so a crash can't leave one without the
+ * other. A no-op when the claim was taken over, so a slow worker can never record a
+ * second set of transfers for an entry another worker already finished.
+ */
 export const completeEntry = internalMutation({
   args: {
     entryId: v.id('tigerBeetleOutbox'),
     tbTransferIds: v.array(v.string()),
+    claimedAt: v.optional(v.number()),
+    transfers: v.optional(
+      v.array(v.object({ id: v.string(), amountCents: v.number(), code: v.number() }))
+    ),
   },
-  handler: async (ctx, { entryId, tbTransferIds }) => {
+  handler: async (ctx, { entryId, tbTransferIds, claimedAt, transfers }) => {
+    const entry = await ctx.db.get(entryId);
+    if (!entry || !ownsClaim(entry, claimedAt)) return { applied: false };
+
+    const now = Date.now();
     await ctx.db.patch(entryId, {
       status: 'completed',
       tbTransferIds,
-      processedAt: Date.now(),
+      processedAt: now,
+      claimedAt: undefined,
     });
+
+    for (const transfer of transfers ?? []) {
+      const tbId = BigInt(transfer.id);
+      await ctx.db.insert('tigerBeetleTransfers', {
+        tbTransferIdHigh: Number(tbId >> 64n),
+        tbTransferIdLow: Number(tbId & 0xffffffffffffffffn),
+        amount: transfer.amountCents / 100,
+        tbLedger: 1,
+        tbCode: transfer.code,
+        sourceTable: entry.sourceTable,
+        sourceId: entry.sourceId,
+        outboxId: entryId,
+        isPosted: true,
+        userData128: entry.sourceId,
+        createdAt: now,
+      });
+    }
+    return { applied: true };
   },
 });
 
@@ -154,21 +246,23 @@ export const failEntry = internalMutation({
   args: {
     entryId: v.id('tigerBeetleOutbox'),
     errorMessage: v.string(),
+    claimedAt: v.optional(v.number()),
   },
-  handler: async (ctx, { entryId, errorMessage }) => {
+  handler: async (ctx, { entryId, errorMessage, claimedAt }) => {
     const entry = await ctx.db.get(entryId);
-    if (!entry) return;
+    if (!entry || !ownsClaim(entry, claimedAt)) return;
 
     const retryCount = (entry.retryCount ?? 0) + 1;
-    // Exponential backoff: 1, 2, 4, 8, 16 minutes
+    // Exponential backoff: 2, 4, 8, 16 minutes
     const nextRetryMs = Math.pow(2, retryCount) * 60_000;
     const nextRetryAt = Date.now() + nextRetryMs;
 
     await ctx.db.patch(entryId, {
-      status: retryCount >= 5 ? 'dead_letter' : 'failed',
+      status: retryCount >= MAX_OUTBOX_ATTEMPTS ? 'dead_letter' : 'failed',
       retryCount,
       nextRetryAt,
       lastError: errorMessage,
+      claimedAt: undefined,
     });
   },
 });

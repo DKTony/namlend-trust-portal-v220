@@ -26,6 +26,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface LoanRequestData {
   employment_status?: string;
@@ -118,7 +119,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
       <DialogContent
         className={cn(
           'max-w-2xl max-h-[min(85vh,calc(100dvh-2rem))] overflow-y-auto p-0 gap-0 border-border',
-          'rounded-2xl border border-[#DCE8D8] bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
+          'rounded-2xl border border-border bg-white shadow-[0_12px_32px_rgba(39,79,53,0.06)]'
         )}
       >
         {/* Header */}
@@ -130,7 +131,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
               </div>
               <div>
                 <DialogTitle
-                  className={cn('text-xl font-bold tracking-tight', 'font-sans text-[#274F35]')}
+                  className={cn('text-xl font-bold tracking-tight', 'font-sans text-foreground')}
                 >
                   Loan Details
                 </DialogTitle>
@@ -149,18 +150,18 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
         <div className="p-6 space-y-8">
           {/* Primary Stats - Hero Section */}
           <div className="grid grid-cols-2 gap-4">
-            <ThemedCard className="p-5 relative overflow-hidden group shadow-sm hover:shadow-medium transition-shadow">
+            <ThemedCard className="p-5 relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <DollarSign className="h-4 w-4" />
                 <span className="text-xs font-medium uppercase tracking-wider">Principal</span>
               </div>
-              <p className={cn('text-3xl font-bold tracking-tight', 'font-sans text-[#274F35]')}>
+              <p className={cn('text-3xl font-bold tracking-tight', 'font-sans text-foreground')}>
                 {formatNAD(loan.amount)}
               </p>
             </ThemedCard>
 
-            <ThemedCard className="p-5 relative overflow-hidden group shadow-sm hover:shadow-medium transition-shadow">
+            <ThemedCard className="p-5 relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <CreditCard className="h-4 w-4" />
@@ -199,7 +200,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                   <p
                     className={cn(
                       'text-sm font-semibold',
-                      'font-sans text-[#274F35]',
+                      'font-sans text-foreground',
                       item.capitalize && 'capitalize'
                     )}
                   >
@@ -223,7 +224,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                     <Briefcase className="h-3.5 w-3.5" /> Employment
                   </span>
                   <span
-                    className={cn('text-sm font-medium capitalize', 'font-sans text-[#274F35]')}
+                    className={cn('text-sm font-medium capitalize', 'font-sans text-foreground')}
                   >
                     {employmentStatus}
                   </span>
@@ -232,7 +233,9 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                   <span className="text-sm text-muted-foreground flex items-center gap-2">
                     <Wallet className="h-3.5 w-3.5" /> Income
                   </span>
-                  <span className={cn('text-sm font-medium font-mono', 'font-sans text-[#274F35]')}>
+                  <span
+                    className={cn('text-sm font-medium font-mono', 'font-sans text-foreground')}
+                  >
                     {formatNAD(monthlyIncome)}
                   </span>
                 </div>
@@ -310,7 +313,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                       <p
                         className={cn(
                           'text-sm font-medium transition-colors',
-                          step.active ? 'font-sans text-[#274F35]' : 'text-muted-foreground'
+                          step.active ? 'font-sans text-foreground' : 'text-muted-foreground'
                         )}
                       >
                         {step.label}
@@ -324,6 +327,10 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
               </div>
             </div>
           </div>
+
+          {['approved', 'funded', 'active', 'disbursed'].includes(loan.status) && (
+            <ViewContractRow loanId={loan.id} onNavigate={onClose} />
+          )}
 
           <div>
             <h3 className="mb-4 flex items-center gap-2 text-sm font-medium uppercase tracking-wider text-muted-foreground">
@@ -356,7 +363,7 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
                         {key.replace(/_/g, ' ')}
                       </span>
                       <span
-                        className={cn('text-sm font-medium truncate', 'font-sans text-[#274F35]')}
+                        className={cn('text-sm font-medium truncate', 'font-sans text-foreground')}
                       >
                         {typeof value === 'boolean'
                           ? value
@@ -378,3 +385,28 @@ export const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ open, onClos
 };
 
 export default LoanDetailsModal;
+
+/** "View contract" from the loan details screen (spec §3). */
+function ViewContractRow({ loanId, onNavigate }: { loanId: string; onNavigate: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <ThemedCard className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="font-medium">Loan agreement</p>
+        <p className="text-sm text-muted-foreground">
+          Prepare, review, issue or retrieve this loan’s contract.
+        </p>
+      </div>
+      <button
+        type="button"
+        className="inline-flex items-center justify-center rounded-md border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-accent"
+        onClick={() => {
+          onNavigate();
+          navigate(`/admin/loans/${loanId}/agreement`);
+        }}
+      >
+        View contract
+      </button>
+    </ThemedCard>
+  );
+}

@@ -44,7 +44,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             </div>
           )}
           <div className="min-w-0">
-            <h1 className={cn('text-2xl font-bold tracking-tight', 'font-sans text-[#274F35]')}>
+            <h1 className={cn('text-2xl font-bold tracking-tight', 'font-sans text-foreground')}>
               {title}
             </h1>
             {description && <p className="text-muted-foreground mt-1">{description}</p>}

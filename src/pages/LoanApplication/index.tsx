@@ -6,12 +6,12 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useKYCEligibility } from '@/hooks/useKYCEligibility';
 import { useLoanForm } from '@/hooks/useLoanForm';
-import type { Id } from '@/integrations/convex/api';
 import { api } from '@/integrations/convex/api';
+import { userFacingError } from '@/lib/mutationError';
 import { cn } from '@/lib/utils';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { Calculator, DollarSign, FileText, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import KYCEligibilityGate from './components/KYCEligibilityGate';
@@ -28,6 +28,7 @@ export default function LoanApplication() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [activeTab] = useState('applications');
 
   const handleTabChange = (tab: string) => {
@@ -43,8 +44,8 @@ export default function LoanApplication() {
     navigate('/dashboard', { state: { tab } });
   };
   const [loading, setLoading] = useState(false);
-  const createLoanMutation = useConvexMutation(api.loans.createLoan);
-  const submitLoanMutation = useConvexMutation(api.loans.submitLoan);
+  // One atomic call: if submission fails, nothing is left behind to retry into a duplicate.
+  const applyForLoanMutation = useConvexMutation(api.loans.applyForLoan);
 
   // KYC eligibility check - gates loan application
   const {
@@ -59,6 +60,16 @@ export default function LoanApplication() {
     user?.id
   );
 
+  // On every step change, start the new step at its heading. Next and Submit share a
+  // position, so focus must not stay on the action that sends the application, and
+  // Previous is disabled on step 1, which would otherwise drop focus to the page.
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
+
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
@@ -68,7 +79,9 @@ export default function LoanApplication() {
     return (
       <DashboardLayout activeTab={activeTab} onTabChange={handleTabChange} title={t('title')}>
         <div className="flex flex-col items-center justify-center py-16">
-          <Loader2 className={cn('h-8 w-8 animate-spin mb-4', 'font-sans text-[#274F35]')} />
+          <Loader2
+            className={cn('h-8 w-8 motion-safe:animate-spin mb-4', 'font-sans text-foreground')}
+          />
           <p className="text-muted-foreground">{t('checkingEligibility')}</p>
         </div>
       </DashboardLayout>
@@ -113,8 +126,9 @@ export default function LoanApplication() {
       const existingDebt = parseFloat(formData.existing_debt || '0');
       const monthlyExpenses = parseFloat(formData.monthly_expenses || '0');
 
-      // Step 1: Create the canonical loan record in the loans table
-      const loanId = (await createLoanMutation({
+      // Creates and submits the loan in one transaction. Submission schedules credit
+      // scoring server-side, which opens the approval request.
+      await applyForLoanMutation({
         principal: loanDetails.amount,
         interestRate: loanDetails.interestRate,
         termMonths: loanDetails.term,
@@ -123,12 +137,7 @@ export default function LoanApplication() {
         monthlyIncome,
         monthlyExpenses,
         existingDebt,
-      })) as Id<'loans'>;
-
-      // Step 2: Transition loan from draft → submitted
-      // This triggers processLoanApplication server-side which creates the approval request
-      // with credit scoring data. No client-side submitForApproval needed.
-      await submitLoanMutation({ loanId });
+      });
 
       toast({
         title: t('toast.submittedTitle'),
@@ -137,44 +146,17 @@ export default function LoanApplication() {
 
       navigate('/dashboard');
     } catch (error) {
-      // Enhanced error handling with specific error types
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const errorName = error instanceof Error ? error.name : 'Error';
-
-      console.error('Error submitting loan application:', {
-        name: errorName,
-        message: errorMessage,
-        userId: user?.id,
-        timestamp: new Date().toISOString(),
-        context: 'loan_application_submit',
-      });
-
-      // Provide specific error messages based on error type
-      let userMessage = t('toast.failedDescription');
-      let title = t('toast.failedTitle');
-
-      if (errorMessage.includes('row-level security')) {
-        title = t('toast.sessionExpiredTitle');
-        userMessage = t('toast.sessionExpiredDescription');
-      } else if (errorMessage.includes('schema cache') || errorMessage.includes('column')) {
-        title = t('toast.systemErrorTitle');
-        userMessage = t('toast.systemErrorDescription');
-      } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-        title = t('toast.connectionErrorTitle');
-        userMessage = t('toast.connectionErrorDescription');
-      }
-
+      // The server's own wording for policy, KYC and validation failures; a generic
+      // message for anything unexpected (which is also safe to retry).
       toast({
-        title,
-        description: userMessage,
+        title: t('toast.failedTitle'),
+        description: userFacingError(error, t('toast.failedDescription')),
         variant: 'destructive',
       });
     } finally {
       setLoading(false);
     }
   };
-
-  const progress = (step / 3) * 100;
 
   // Gate the Next button on validity, not just presence, so invalid data
   // can't ride through to a server-side rejection with a cryptic message.
@@ -200,7 +182,7 @@ export default function LoanApplication() {
       <div className="max-w-4xl">
         <LoanApplicationHeader
           step={step}
-          progress={progress}
+          submitting={loading}
           onBack={() => navigate('/dashboard')}
         />
 
@@ -215,14 +197,13 @@ export default function LoanApplication() {
         {/* Loan Application Form - Only shown when eligible */}
         {isEligible && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2">
-              <ThemedCard>
+            <div className={step === 3 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+              <ThemedCard hoverEffect={false}>
                 <div className="mb-6">
                   <h2
-                    className={cn(
-                      'text-xl font-bold flex items-center gap-2',
-                      'font-sans text-[#274F35]'
-                    )}
+                    ref={heading}
+                    tabIndex={-1}
+                    className="flex scroll-mt-20 items-center gap-2 text-xl font-bold text-foreground outline-none"
                   >
                     {step === 1 && <Calculator className="h-5 w-5" />}
                     {step === 2 && <FileText className="h-5 w-5" />}
@@ -255,7 +236,7 @@ export default function LoanApplication() {
 
                   {step === 3 && <ReviewSubmitStep formData={formData} loanDetails={loanDetails} />}
 
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap justify-between gap-2">
                     <ThemedButton
                       variant="secondary"
                       onClick={() => setStep(step - 1)}
@@ -287,7 +268,7 @@ export default function LoanApplication() {
               </ThemedCard>
             </div>
 
-            <LoanSummaryPanel loanDetails={loanDetails} />
+            {step < 3 && <LoanSummaryPanel loanDetails={loanDetails} />}
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { PageLoading } from '@/components/shared/PageLoading';
 import ErrorBoundary from '@/components/system/ErrorBoundary';
 import { EntitledRoute } from '@/components/system/EntitledRoute';
 import { ProtectedRoute } from '@/components/system/ProtectedRoute';
@@ -24,6 +25,7 @@ const PlatformLayout = React.lazy(() => import('@/pages/PlatformConsole/Platform
 const LoanApplication = React.lazy(() => import('@/pages/LoanApplication'));
 const Payment = React.lazy(() => import('@/pages/Payment'));
 const LoanDetails = React.lazy(() => import('@/pages/LoanDetails'));
+const LoanAgreement = React.lazy(() => import('@/pages/LoanAgreement'));
 const KYC = React.lazy(() => import('@/pages/KYC'));
 const BudgetTracker = React.lazy(() => import('@/pages/BudgetTracker'));
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
@@ -87,16 +89,7 @@ const App = () => (
                 <Sonner />
                 <Router>
                   <AuthEventBridge />
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-screen bg-background">
-                        <div className="flex flex-col items-center gap-3">
-                          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                          <p className="text-sm text-muted-foreground">Loading...</p>
-                        </div>
-                      </div>
-                    }
-                  >
+                  <Suspense fallback={<PageLoading fullScreen label="Loading page…" />}>
                     <Routes>
                       <Route path="/" element={<Index />} />
                       <Route path="/auth" element={<Auth />} />
@@ -154,6 +147,16 @@ const App = () => (
                           <ProtectedRoute requireClient>
                             <EntitledRoute featureKey="clientLoans">
                               <LoanDetails />
+                            </EntitledRoute>
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/loans/:id/agreement"
+                        element={
+                          <ProtectedRoute requireClient>
+                            <EntitledRoute featureKey="clientLoans">
+                              <LoanAgreement />
                             </EntitledRoute>
                           </ProtectedRoute>
                         }

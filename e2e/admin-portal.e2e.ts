@@ -113,9 +113,9 @@ test.describe('Admin Portal — Sidebar', () => {
     await ensureAdminReady(page);
 
     await openAdminTab(page, 'loans');
-    // Backdrop uses opacity-0 + pointer-events-none when closed (CSS transition).
-    // Check that it's not interactive rather than DOM hidden.
-    await expect(page.getByTestId('sidebar-backdrop')).toHaveCSS('pointer-events', 'none');
+    await expect(page.getByTestId('sidebar-drawer')).toHaveCount(0);
+    await expect(page.getByTestId('sidebar-backdrop')).toHaveCount(0);
+    await expect(page.getByTestId('sidebar-trigger')).toHaveAttribute('aria-expanded', 'false');
   });
 });
 

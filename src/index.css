@@ -29,7 +29,7 @@
     --success: 145 63% 32%;
     --success-foreground: 0 0% 100%;
     --border: 105 26% 88%;
-    --input: 105 18% 75%;
+    --input: 105 14% 47%; /* input boundary: ≥3:1 on card and muted surfaces */
     --ring: 119 29% 35%;
     --radius: 0.875rem;
 
@@ -46,9 +46,9 @@
     --brand-secondary: #7ca05c;
     --brand-accent: #274f35;
 
-    --status-pending: 43 96% 36%;
+    --status-pending: 43 96% 28%;
     --status-pending-bg: 48 100% 95%;
-    --status-approved: 145 63% 32%;
+    --status-approved: 145 63% 29%;
     --status-approved-bg: 145 55% 94%;
     --status-rejected: 0 72% 46%;
     --status-rejected-bg: 0 78% 96%;
@@ -81,7 +81,7 @@
   }
 
   html {
-    background: #f7faf6;
+    background: hsl(var(--background));
   }
 
   body {
@@ -91,8 +91,8 @@
   }
 
   ::selection {
-    background: rgba(124, 160, 92, 0.35);
-    color: #274f35;
+    background: hsl(var(--accent-hover));
+    color: hsl(var(--foreground));
   }
 }
 
@@ -137,5 +137,21 @@
       transform: none !important;
       box-shadow: inherit;
     }
+  }
+}
+
+/*
+ * Reduced motion (WCAG 2.3.3): when the OS asks for less motion, every animation and transition
+ * completes at once in its end state and scrolling jumps instead of gliding. Enter animations end
+ * visible, and Radix still receives animationend for exit animations.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

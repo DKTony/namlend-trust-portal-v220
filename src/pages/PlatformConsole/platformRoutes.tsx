@@ -1,3 +1,4 @@
+import { PageLoading } from '@/components/shared/PageLoading';
 /**
  * Platform Console route definitions (nested under /platform, lazy-loaded).
  *
@@ -15,6 +16,7 @@ import { Navigate, Route } from 'react-router-dom';
 // Platform-only pages
 const PlatformOverview = React.lazy(() => import('./pages/PlatformOverview'));
 const TenantsView = React.lazy(() => import('./pages/TenantsView'));
+const TenantOverviewPage = React.lazy(() => import('./pages/TenantOverviewPage'));
 const TenantInfoPage = React.lazy(() => import('../TenantInfo/TenantInfoPage'));
 const PlansView = React.lazy(() => import('./pages/PlansView'));
 const EntitlementsView = React.lazy(() => import('./pages/EntitlementsView'));
@@ -40,18 +42,7 @@ const PaymentRailsDashboard = React.lazy(
 function PageSuspense({ children }: { children: React.ReactNode }) {
   return (
     <ConvexErrorBoundary>
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-20">
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="text-sm text-muted-foreground">Loading...</p>
-            </div>
-          </div>
-        }
-      >
-        {children}
-      </Suspense>
+      <Suspense fallback={<PageLoading label="Loading page…" />}>{children}</Suspense>
     </ConvexErrorBoundary>
   );
 }
@@ -75,6 +66,16 @@ export function platformRoutes() {
           <PageSuspense>
             <TenantsView />
           </PageSuspense>
+        }
+      />
+      <Route
+        path="tenants/:institutionId"
+        element={
+          <ProtectedRoute requirePlatformOwner>
+            <PageSuspense>
+              <TenantOverviewPage />
+            </PageSuspense>
+          </ProtectedRoute>
         }
       />
       <Route

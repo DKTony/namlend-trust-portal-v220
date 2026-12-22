@@ -14,6 +14,7 @@ import { scheduleAuditLog } from './lib/audit';
 import {
   assertAdmin,
   assertAuthenticated,
+  assertOwnerOrTenantStaff,
   assertOwnerOrTenantStaffForUser,
   assertStaff,
 } from './lib/auth';
@@ -21,7 +22,7 @@ import { kycDocumentTypeValidator } from './lib/documentPolicy';
 import { emitDomainEvent } from './lib/domainEvents';
 import { enrollUser } from './lib/enrollment';
 import { deactivateRelationship, emitRelationship } from './lib/relationshipEmitter';
-import { applyTenantScope, tenantReadScope } from './lib/tenancy';
+import { applyTenantScope, getCallerInstitution, tenantReadScope } from './lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Profile queries
@@ -84,7 +85,7 @@ export const listUsers = query({
     const profiles = await ctx.db
       .query('profiles')
       .order('desc')
-      .take(limit ?? 100);
+      .take(limit ?? 250);
 
     const result = await Promise.all(
       profiles.map(async (profile) => {
@@ -95,13 +96,14 @@ export const listUsers = query({
         return {
           ...profile,
           role: roleDoc?.role ?? 'client',
-          institutionId: roleDoc?.institutionId,
+          signupSource: profile.signupSource,
+          institutionId: roleDoc?.institutionId ?? profile.institutionId,
         };
       })
     );
 
-    // Tenant scope (profiles have no own institutionId — derive from the role row).
-    // No-op while enforcement is off; null-institution rows treated as the caller's tenant.
+    // Tenant scope from the role row, falling back to the profile stamp.
+    // No-op while enforcement is off; unstamped rows are treated as the caller's tenant.
     const scoped = applyTenantScope(result, scope);
 
     if (role) {
@@ -177,6 +179,7 @@ export const adminListClientsWithPortfolio = query({
           kycStatus: profile.kycStatus,
           profileStatus: profile.status,
           joinedAt: profile.createdAt,
+          signupSource: profile.signupSource,
           latestActivity: Math.max(profile.updatedAt, latestLoanActivity),
           loanCount: loans.length,
           activeLoanCount: activeLoans.length,
@@ -213,13 +216,39 @@ export const adminListClientsWithPortfolio = query({
 export const updateMyProfile = mutation({
   args: {
     fullName: v.optional(v.string()),
+    /**
+     * Surname / first names are accepted separately because Schedule A of the loan
+     * agreement prints them in separate cells. `fullName` stays the display name.
+     */
+    surname: v.optional(v.string()),
+    firstNames: v.optional(v.string()),
     phone: v.optional(v.string()),
     address: v.optional(v.string()),
+    addressLine1: v.optional(v.string()),
+    addressLine2: v.optional(v.string()),
     city: v.optional(v.string()),
     country: v.optional(v.string()),
+    postalCode: v.optional(v.string()),
     dateOfBirth: v.optional(v.string()),
     employmentStatus: v.optional(v.string()),
     monthlyIncome: v.optional(v.number()),
+    // Employment + banking detail. Previously these were rendered as editable inputs
+    // by the profile UI but were never in this arg list, so "Save Changes" discarded
+    // them silently. The loan agreement needs every one of them.
+    employerName: v.optional(v.string()),
+    employerPhone: v.optional(v.string()),
+    employerContactPerson: v.optional(v.string()),
+    employeeNumber: v.optional(v.string()),
+    workAddress: v.optional(v.string()),
+    bankName: v.optional(v.string()),
+    accountNumber: v.optional(v.string()),
+    accountHolderName: v.optional(v.string()),
+    accountType: v.optional(v.string()),
+    branchCode: v.optional(v.string()),
+    branchName: v.optional(v.string()),
+    // NOTE: `idNumber` is deliberately NOT accepted here. It is identity evidence tied
+    // to a verified KYC package, so it is fill-not-clobber via `completeEnrollment`
+    // and otherwise only changeable by staff.
   },
   handler: async (ctx, args) => {
     const userId = await assertAuthenticated(ctx);
@@ -239,6 +268,14 @@ export const updateMyProfile = mutation({
     await ctx.db.patch(profile._id, {
       ...args,
       updatedAt: Date.now(),
+    });
+
+    // Clause 11 of the standard terms obliges the borrower to notify changes to
+    // employment, banking and contact details, so a self-service edit is a reportable
+    // event rather than a silent write.
+    emitDomainEvent(ctx, 'user.profile_updated', 'profiles', profile._id, {
+      userId,
+      fields: Object.keys(args),
     });
   },
 });
@@ -304,36 +341,65 @@ export const completeEnrollment = mutation({
 export const assignRole = mutation({
   args: {
     targetUserId: v.id('users'),
-    // Mirrors the `userRoles.role` union in schema.ts. `tenant_admin` is the multi-tenant
-    // successor to `admin` and is what the backoffice guards already treat as primary;
-    // without it here the User Management UI cannot assign it at all.
-    role: v.union(
-      v.literal('client'),
-      v.literal('loan_officer'),
-      v.literal('admin'),
-      v.literal('tenant_admin')
-    ),
+    // Legacy `admin` rows remain readable, but new tenant assignments use `tenant_admin`.
+    role: v.union(v.literal('client'), v.literal('loan_officer'), v.literal('tenant_admin')),
   },
+  returns: v.null(),
   handler: async (ctx, { targetUserId, role }) => {
     const adminId = await assertAdmin(ctx);
+    if (targetUserId === adminId) {
+      throw new ConvexError({
+        code: 'FORBIDDEN',
+        message: 'You cannot change your own role.',
+      });
+    }
 
+    const callerTenant = await getCallerInstitution(ctx);
     const existing = await ctx.db
       .query('userRoles')
       .withIndex('by_userId', (q) => q.eq('userId', targetUserId))
       .first();
+    const profile = await ctx.db
+      .query('profiles')
+      .withIndex('by_userId', (q) => q.eq('userId', targetUserId))
+      .first();
 
+    if (
+      existing?.institutionId &&
+      profile?.institutionId &&
+      existing.institutionId !== profile.institutionId
+    ) {
+      throw new ConvexError({
+        code: 'FORBIDDEN',
+        message: 'The target user has conflicting tenant bindings.',
+      });
+    }
+
+    const targetInstitutionId = existing?.institutionId ?? profile?.institutionId;
+    await assertOwnerOrTenantStaff(ctx, targetUserId, targetInstitutionId);
+
+    const institutionId = targetInstitutionId ?? callerTenant.institutionId ?? undefined;
     const previousRole = existing?.role ?? 'none';
     let roleDocId: Id<'userRoles'>;
     if (existing) {
-      await ctx.db.patch(existing._id, { role, assignedBy: adminId });
+      await ctx.db.patch(existing._id, {
+        role,
+        assignedBy: adminId,
+        ...(existing.institutionId ? {} : institutionId ? { institutionId } : {}),
+      });
       roleDocId = existing._id;
     } else {
       roleDocId = await ctx.db.insert('userRoles', {
         userId: targetUserId,
         role,
         assignedBy: adminId,
+        ...(institutionId ? { institutionId } : {}),
         createdAt: Date.now(),
       });
+    }
+
+    if (profile && !profile.institutionId && institutionId) {
+      await ctx.db.patch(profile._id, { institutionId, updatedAt: Date.now() });
     }
 
     // Privilege changes are compliance-relevant: write the auditLogs trail
@@ -358,6 +424,7 @@ export const assignRole = mutation({
       },
       { actorId: adminId, actorType: 'user' }
     );
+    return null;
   },
 });
 

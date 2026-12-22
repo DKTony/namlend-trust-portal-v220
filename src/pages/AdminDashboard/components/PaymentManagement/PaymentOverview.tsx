@@ -131,7 +131,7 @@ const PaymentOverview: React.FC = () => {
         return (
           <Card
             key={index}
-            className={`hover:shadow-lg transition-all duration-200 ${card.borderColor} ${
+            className={` ${card.borderColor} ${
               card.urgent ? 'ring-2 ring-red-200 shadow-md' : ''
             } ${card.highlight ? 'ring-2 ring-teal-200 shadow-md' : ''}`}
           >

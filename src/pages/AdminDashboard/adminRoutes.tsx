@@ -1,3 +1,4 @@
+import { PageLoading } from '@/components/shared/PageLoading';
 /**
  * Admin portal route definitions.
  * All routes are lazy-loaded for code splitting.
@@ -56,22 +57,17 @@ const ConsentDashboard = React.lazy(() => import('./components/Consent/ConsentDa
 
 // Settings (admin only) — TB Config/Settlement moved to /platform
 const CreditPolicyConfig = React.lazy(() => import('./components/Settings/CreditPolicy'));
+const AgreementWorkspacePage = React.lazy(
+  () => import('./components/LoanAgreement/AgreementWorkspacePage')
+);
+const AgreementSettingsPage = React.lazy(
+  () => import('./components/LoanAgreement/AgreementSettingsPage')
+);
 
 function PageSuspense({ children }: { children: React.ReactNode }) {
   return (
     <ConvexErrorBoundary>
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-20">
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="text-sm text-muted-foreground">Loading...</p>
-            </div>
-          </div>
-        }
-      >
-        {children}
-      </Suspense>
+      <Suspense fallback={<PageLoading label="Loading page…" />}>{children}</Suspense>
     </ConvexErrorBoundary>
   );
 }
@@ -118,6 +114,14 @@ export function adminRoutes() {
         element={
           <PageSuspense>
             <LoanManagementDashboard />
+          </PageSuspense>
+        }
+      />
+      <Route
+        path="loans/:loanId/agreement"
+        element={
+          <PageSuspense>
+            <AgreementWorkspacePage />
           </PageSuspense>
         }
       />
@@ -273,6 +277,16 @@ export function adminRoutes() {
                 <CreditPolicyConfig />
               </PageSuspense>
             </FeatureOnly>
+          </AdminOnly>
+        }
+      />
+      <Route
+        path="settings/loan-agreement"
+        element={
+          <AdminOnly>
+            <PageSuspense>
+              <AgreementSettingsPage />
+            </PageSuspense>
           </AdminOnly>
         }
       />

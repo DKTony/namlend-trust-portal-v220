@@ -17,10 +17,47 @@ export const OPTIONAL_KYC_DOCUMENT_TYPES: readonly KycDocumentType[] = [
   'employment_letter',
 ];
 
+const LOAN_UNDERWRITING_STATUSES = ['draft', 'submitted', 'under_review'] as const;
+
+export function isRequiredKycDocumentType(documentType: string): boolean {
+  return (REQUIRED_KYC_DOCUMENT_TYPES as readonly string[]).includes(documentType);
+}
+
+/**
+ * Identity / in-package files stay locked while staff review a submitted KYC
+ * package. Optional extras that were not part of that package remain uploadable.
+ */
+export function isKycUploadLocked(args: {
+  kycStatus: string | undefined;
+  documentType: string;
+  currentSubmittedAt?: number;
+}): boolean {
+  if (args.kycStatus !== 'submitted') return false;
+  if (isRequiredKycDocumentType(args.documentType)) return true;
+  return args.currentSubmittedAt !== undefined;
+}
+
+/** Replacing a required identity document after verify/reject reopens KYC. Extras do not. */
+export function shouldReopenKycOnUpload(args: {
+  kycStatus: string | undefined;
+  documentType: string;
+}): boolean {
+  if (args.kycStatus !== 'verified' && args.kycStatus !== 'rejected') return false;
+  return isRequiredKycDocumentType(args.documentType);
+}
+
+export function isLoanUnderwritingStatus(status: string): boolean {
+  return (LOAN_UNDERWRITING_STATUSES as readonly string[]).includes(status);
+}
+
 export const LOAN_DOCUMENT_TYPES = [
   'bank_statement',
   'proof_income',
   'employment_letter',
+  // A borrower's wet-signed agreement, scanned and returned. Staff verify it and
+  // record an `agreementSignatures` row; the file itself lives here so it inherits
+  // the existing grant-based access control and 7-year retention.
+  'signed_loan_agreement',
   'other',
 ] as const;
 export type LoanDocumentType = (typeof LOAN_DOCUMENT_TYPES)[number];
@@ -36,6 +73,7 @@ export const loanDocumentTypeValidator = v.union(
   v.literal('bank_statement'),
   v.literal('proof_income'),
   v.literal('employment_letter'),
+  v.literal('signed_loan_agreement'),
   v.literal('other')
 );
 

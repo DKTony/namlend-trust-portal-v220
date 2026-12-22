@@ -25,7 +25,7 @@ interface IPPEnrollmentStepsProps {
 
 export function IPPEnrollmentSteps({ onboardingData, onStartAction }: IPPEnrollmentStepsProps) {
   return (
-    <ThemedCard>
+    <ThemedCard className="p-0">
       <CardHeader>
         <CardTitle className="text-lg">Enrollment Steps</CardTitle>
       </CardHeader>

@@ -19,8 +19,10 @@ vi.mock('convex/react', () => ({
 vi.mock('@/components/Layout/DashboardLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
-vi.mock('@/components/ips', () => ({
+vi.mock('@/components/ips/IPSHistoryList', () => ({
   IPSHistoryList: () => <div data-testid="ips-history-list" />,
+}));
+vi.mock('@/components/ips/IPSPaymentModal', () => ({
   IPSPaymentModal: () => <div data-testid="ips-payment-modal" />,
 }));
 vi.mock('@/components/documents/LoanDocumentsPanel', () => ({
@@ -43,10 +45,13 @@ const activeLoan = {
   disbursedAt: Date.now(),
 };
 
-function renderPage(enabledFeatures: string[]) {
+function renderPage(
+  enabledFeatures: string[],
+  loan: typeof activeLoan & { completedAt?: number } = activeLoan
+) {
   const enabled = new Set(enabledFeatures);
   mockHasFeature.mockImplementation((featureKey: string) => enabled.has(featureKey));
-  mockUseQuery.mockReturnValueOnce(activeLoan).mockReturnValueOnce([]);
+  mockUseQuery.mockReturnValueOnce(loan).mockReturnValueOnce([]);
 
   return render(
     <MemoryRouter initialEntries={['/loans/abcdefghijk']}>
@@ -61,6 +66,36 @@ describe('LoanDetails cross-feature actions', () => {
   beforeEach(() => {
     mockHasFeature.mockReset();
     mockUseQuery.mockReset();
+  });
+
+  it('shows the recorded early settlement separately from the original schedule', () => {
+    renderPage(['clientPayments', 'clientBanking'], {
+      ...activeLoan,
+      status: 'paid_off',
+      principal: 5000,
+      totalRepayment: 5201.31,
+      totalPaid: 5050,
+      outstandingBalance: 0,
+      completedAt: Date.UTC(2026, 11, 11, 23),
+    });
+
+    expect(screen.getByTestId('payment-progress')).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByTestId('loan-settled-on')).toHaveTextContent('12 December 2026');
+    expect(screen.getByTestId('loan-summary-card')).toHaveTextContent(/N\$\s*5,201\.31/);
+    expect(screen.getByTestId('loan-actual-paid')).toHaveTextContent(/N\$\s*5,050\.00/);
+    expect(screen.getByTestId('outstanding-balance')).toHaveTextContent(/N\$\s*0\.00/);
+    expect(screen.getByTestId('loan-summary-balance')).toHaveTextContent(/N\$\s*0\.00/);
+    expect(screen.queryByText(/151\.31/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('quick-actions-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('repayment-summary')).not.toBeInTheDocument();
+  });
+
+  it('respects a zero balance even if the loan is still marked active', () => {
+    renderPage(['clientPayments'], { ...activeLoan, outstandingBalance: 0 });
+    expect(screen.getByTestId('outstanding-balance')).toHaveTextContent(/N\$\s*0\.00/);
+    expect(screen.getByTestId('loan-summary-balance')).toHaveTextContent(/N\$\s*0\.00/);
+    expect(screen.queryByTestId('quick-actions-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('loan-settled-on')).not.toBeInTheDocument();
   });
 
   it('retains historical payment reads while hiding disabled payment, IPS, and document controls', () => {
@@ -85,7 +120,7 @@ describe('LoanDetails cross-feature actions', () => {
   });
 
   it('shows IPS and document controls only when their feature closure is enabled', () => {
-    renderPage(['clientPayments', 'clientBanking', 'clientDocuments']);
+    renderPage(['clientPayments', 'clientBanking', 'ippOnboarding', 'clientDocuments']);
 
     expect(screen.getByTestId('ips-payment-button')).toBeInTheDocument();
     expect(screen.getByTestId('ips-history-tab')).toBeInTheDocument();

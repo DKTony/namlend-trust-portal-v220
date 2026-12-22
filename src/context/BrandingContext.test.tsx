@@ -1,3 +1,4 @@
+import { BRAND_TOKEN_NAMES } from '@/lib/brandTokens';
 import { DEFAULT_BRANDING } from '@/types/branding';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -63,6 +64,7 @@ describe('BrandingProvider entitlement and tenant boundaries', () => {
     state.tenantBranding = undefined;
     document.title = 'Dashboard';
     document.documentElement.style.removeProperty('--brand-primary');
+    for (const name of BRAND_TOKEN_NAMES) document.documentElement.style.removeProperty(name);
   });
 
   test('uses trusted OG branding for public and unentitled states', () => {
@@ -118,6 +120,39 @@ describe('BrandingProvider entitlement and tenant boundaries', () => {
 
     expect(screen.getByTestId('company-name')).toHaveTextContent('Tenant A Finance');
     expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#112233');
+    // Buttons, selected states and focus rings follow the tenant too, not only the sidebar.
+    expect(document.documentElement.style.getPropertyValue('--primary')).toBe('210 50% 13.3%');
+    expect(document.documentElement.style.getPropertyValue('--ring')).toBe('210 50% 13.3%');
+  });
+
+  test('clears tenant theme tokens when branding is revoked', async () => {
+    state.authenticated = true;
+    state.enabled = true;
+    state.profile = { institutionId: 'tenant-a' };
+    state.tenantBranding = {
+      institutionId: 'tenant-a',
+      version: 3,
+      config: {
+        colors: { primary_color: '#184E76', accent_color: '#112233', use_custom_colors: true },
+      },
+    };
+    const { rerender } = renderProvider();
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue('--primary')).not.toBe('');
+    expect(root.getPropertyValue('--foreground')).toBe('210 50% 13.3%');
+    expect(root.getPropertyValue('--accent-hover')).toBe('205.5 26% 88%');
+
+    await act(async () => {
+      state.enabled = false;
+      rerender(
+        <BrandingProvider>
+          <Probe />
+        </BrandingProvider>
+      );
+    });
+    expect(root.getPropertyValue('--primary')).toBe('');
+    expect(root.getPropertyValue('--foreground')).toBe('');
+    expect(root.getPropertyValue('--accent-hover')).toBe('');
   });
 
   test('resets tenant branding immediately after revocation or sign-out', async () => {

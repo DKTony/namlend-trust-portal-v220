@@ -178,18 +178,23 @@ const planDefaults = (planCode: string): string[] => {
 
 describe('T1 inventory', () => {
   test('effective schema, feature, plan, role, function, and route inventories match the code manifests', () => {
-    expect(byType('Table')).toHaveLength(95);
+    // 99 = 92 application tables + 7 Convex Auth tables. Most recent additions:
+    // agreementTemplates, agreementSettings, loanAgreements (loan agreement, 2026-11-05).
+    expect(byType('Table')).toHaveLength(99);
     // Convex Auth 0.0.95 adds Auth-owned indexes to the application index baseline.
     // baseline. The dependency-derived inventory is the current E0 fact.
     expect(byType('Index')).toHaveLength(metrics.effectiveIndexCount as number);
-    expect(metrics.applicationIndexCount).toBe(190);
+    // 202 = 199 + 3 scan-free sweep indexes: tigerBeetleOutbox.by_status_nextRetryAt,
+    // paymentSchedules.by_status_dueDate, promiseToPay.by_status_promiseDate (2026-12-17).
+    // 199 included the 7 loan-agreement indexes (2 templates, 1 settings, 4 agreements).
+    expect(metrics.applicationIndexCount).toBe(202);
     expect(metrics.authIndexCount).toBe(11);
     expect(byType('Feature')).toHaveLength(32);
     expect(byType('Plan')).toHaveLength(4);
     expect(byType('Role')).toHaveLength(6);
     expect(byType('Function')).toHaveLength(metrics.functionCount as number);
     expect(byType('Route')).toHaveLength(metrics.routeCount as number);
-    expect(metrics.applicationTableCount).toBe(88);
+    expect(metrics.applicationTableCount).toBe(92);
     expect(metrics.authTableCount).toBe(7);
   });
 
@@ -248,7 +253,7 @@ describe('T1 inventory', () => {
         (conflict) =>
           conflict.predicate === 'HAS_EFFECTIVE_TABLE_COUNT' &&
           JSON.stringify(conflict.loser).includes('86') &&
-          JSON.stringify(conflict.winner).includes('95')
+          JSON.stringify(conflict.winner).includes('99')
       )
     ).toBe(true);
   });

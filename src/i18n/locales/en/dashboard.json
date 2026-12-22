@@ -3,7 +3,7 @@
   "welcome": "Welcome back, {{name}}",
   "overview": "Account Overview",
   "greeting": "Hello, {{name}}",
-  "subtitle": "Your financial health is looking good today.",
+  "subtitle": "Review your balance and payment details.",
   "newApplication": "New Application",
   "stats": {
     "totalBalance": "Total Balance",
@@ -17,18 +17,28 @@
     "uploadDocuments": "Upload required documents to apply for loans",
     "uploadButton": "Upload Documents",
     "verificationComplete": "Verification Complete",
-    "readyToApply": "You're ready to apply for loans",
-    "verified": "Verified"
+    "creditReview": "Loan applications require a separate credit review.",
+    "verified": "Verified",
+    "progressLabel": "Verification progress"
   },
   "chart": {
-    "title": "Spending Overview",
+    "title": "Payments made",
+    "subtitle": "Completed payments by month",
+    "total": "{{amount}} paid in this period",
+    "recentTotal": "{{amount}} paid in this period from the latest {{limit}} transactions",
+    "empty": "No completed payments shown for this period",
+    "emptyHint": "Open Payments to check individual transactions.",
+    "periodLabel": "Chart period",
+    "month": "Month",
+    "paid": "Paid",
     "last6Months": "Last 6 months",
-    "thisYear": "This Year"
+    "thisYear": "This year"
   },
   "needFunds": {
-    "title": "Need Funds?",
-    "description": "Get approved in minutes with our AI-powered risk assessment.",
-    "processing": "Processing",
+    "title": "Apply for a loan",
+    "description": "A loan officer reviews your application after document verification and submission.",
+    "processing": "Your application",
+    "track": "Open Applications for the latest status and next steps.",
     "applyNow": "Apply Now"
   },
   "quickActions": {
@@ -39,14 +49,16 @@
   "loans": {
     "title": "Your Loans",
     "paymentProgress": "Payment Progress",
-    "outstanding": "Outstanding:",
+    "outstanding": "Outstanding principal",
+    "amountDue": "Amount due",
     "term": "Term",
     "termValue": "{{months}} months",
     "rate": "Rate",
     "rateValue": "{{rate}}%",
     "monthly": "Monthly",
     "totalPaid": "Total Paid",
-    "totalDue": "Total Due",
+    "scheduledTotal": "Scheduled total",
+    "unavailable": "Unavailable",
     "makePayment": "Make Payment",
     "settled": "Settled",
     "settledOn": "Settled on {{date}}",
@@ -57,11 +69,58 @@
   "applications": {
     "title": "Applications",
     "newApplication": "New Application",
-    "noPendingTitle": "No pending applications",
-    "startApplication": "Start Application"
+    "noPendingTitle": "No applications in progress",
+    "startApplication": "Start Application",
+    "progressLabel": "Application progress",
+    "stages": {
+      "submitted": "Submitted",
+      "review": "Review",
+      "notApproved": "Your application was not approved",
+      "approved": "Approved",
+      "agreement": "Agreement signed",
+      "funded": "Funds sent"
+    },
+    "next": {
+      "submit_draft": "This application hasn't been submitted yet. Submit it when your documents are verified.",
+      "submitDraftAction": "Submit application",
+      "submittedTitle": "Application submitted",
+      "submittedDescription": "Check Applications on your dashboard for updates.",
+      "submitFailedTitle": "Couldn't submit application",
+      "submitFailedDescription": "Please try again in a moment.",
+      "wait_review": "Your application is awaiting a decision. Check here for updates.",
+      "wait_agreement_or_payout": "Your application was approved. Check here for the next step.",
+      "wait_payout": "Agreement signed. Check here for payout updates.",
+      "accept_agreement": "Your loan agreement is ready. Review the terms before signing.",
+      "acceptAgreementAction": "Review and sign",
+      "rejected": "This application was not approved.",
+      "rejectedWithReason": "Your application was not approved. {{reason}}.",
+      "funded": "Your funds have been sent. Track repayments on the loan.",
+      "viewLoanAction": "View loan"
+    }
+  },
+  "paymentStatus": {
+    "pending": "Pending",
+    "processing": "Processing",
+    "completed": "Paid",
+    "failed": "Failed",
+    "reversed": "Reversed",
+    "refunded": "Refunded"
   },
   "payments": {
     "title": "Payment History",
     "noPayments": "No payments found."
+  },
+  "status": {
+    "draft": "Not submitted",
+    "submitted": "Submitted",
+    "under_review": "In review",
+    "approved": "Approved",
+    "agreementReady": "Agreement ready to sign",
+    "rejected": "Not approved",
+    "funded": "Funds sent",
+    "active": "Active",
+    "paid_off": "Paid off",
+    "defaulted": "In arrears",
+    "written_off": "Written off"
   }
 }

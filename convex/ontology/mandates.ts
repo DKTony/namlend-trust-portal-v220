@@ -37,6 +37,7 @@ import {
   assertSameTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
+  takeVisible,
   tenantReadScope,
 } from '../lib/tenancy';
 import { mandateFrequency, mandateStatus, mandateType } from '../schema';
@@ -654,16 +655,14 @@ export const listMandates = query({
     await assertCallerFeatureEnabled(ctx, 'mandates');
 
     const rows = status
-      ? await ctx.db
+      ? ctx.db
           .query('mandates')
           .withIndex('by_status', (q) => q.eq('status', status))
           .order('desc')
-          .take(limit ?? 50)
-      : await ctx.db
-          .query('mandates')
-          .order('desc')
-          .take(limit ?? 50);
-    return applyTenantScope(rows, await tenantReadScope(ctx));
+      : ctx.db.query('mandates').order('desc');
+    const scope = await tenantReadScope(ctx);
+    if (!scope) return rows.take(limit ?? 50);
+    return takeVisible(rows, limit ?? 50, (m) => applyTenantScope([m], scope).length > 0);
   },
 });
 

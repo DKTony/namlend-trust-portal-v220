@@ -15,7 +15,7 @@ import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { internalMutation, mutation, query, type QueryCtx } from './_generated/server';
 import { assertStaff, assertTenantStaff } from './lib/auth';
-import { resolveRecordInstitution, tenantReadScope } from './lib/tenancy';
+import { resolveRecordInstitution, takeVisible, tenantReadScope } from './lib/tenancy';
 
 /** Max automatic attempts before a failure is dead-lettered for manual action. */
 export const MAX_PROCESSING_ATTEMPTS = 3;
@@ -120,17 +120,22 @@ export const resolveProcessingFailure = internalMutation({
 });
 
 /**
- * `applyTenantScope` for rows that carry no `institutionId` themselves: keep those whose loan
- * belongs to the caller's lender. Like every staff list, a no-op until TENANCY_ENFORCEMENT
- * is on, and rows whose lender is unknown stay visible.
+ * Newest `limit` rows whose loan belongs to the caller's lender, for rows that carry no
+ * `institutionId` themselves. Like every staff list, unscoped until TENANCY_ENFORCEMENT is on,
+ * and rows whose lender is unknown stay visible.
  */
-async function scopeByLoan<T>(ctx: QueryCtx, rows: T[], loanIdOf: (row: T) => Id<'loans'>) {
+async function takeByLoanTenant<T>(
+  ctx: QueryCtx,
+  rows: AsyncIterable<T> & { take(n: number): Promise<T[]> },
+  limit: number,
+  loanIdOf: (row: T) => Id<'loans'>
+): Promise<T[]> {
   const scope = await tenantReadScope(ctx);
-  if (!scope) return rows;
-  const owners = await Promise.all(
-    rows.map((row) => resolveRecordInstitution(ctx, { loanId: loanIdOf(row) }))
-  );
-  return rows.filter((_, i) => owners[i] === null || owners[i] === scope);
+  if (!scope) return rows.take(limit);
+  return takeVisible(rows, limit, async (row) => {
+    const owner = await resolveRecordInstitution(ctx, { loanId: loanIdOf(row) });
+    return owner === null || owner === scope;
+  });
 }
 
 /**
@@ -147,15 +152,9 @@ export const reconcileInFlightLoansForKycReadiness = query({
     await assertStaff(ctx);
     const IN_FLIGHT = ['draft', 'submitted', 'under_review'];
 
-    const recent = await ctx.db
-      .query('loans')
-      .order('desc')
-      .take(limit ?? 1000);
-    const loans = await scopeByLoan(
-      ctx,
-      recent.filter((l) => IN_FLIGHT.includes(l.status)),
-      (l) => l._id
-    );
+    const loans = (
+      await takeByLoanTenant(ctx, ctx.db.query('loans').order('desc'), limit ?? 1000, (l) => l._id)
+    ).filter((l) => IN_FLIGHT.includes(l.status));
 
     const buckets = {
       ready: [] as string[],
@@ -218,16 +217,12 @@ export const listProcessingFailures = query({
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
     const rows = status
-      ? await ctx.db
+      ? ctx.db
           .query('loanProcessingFailures')
           .withIndex('by_status', (q) => q.eq('status', status))
           .order('desc')
-          .take(limit ?? 100)
-      : await ctx.db
-          .query('loanProcessingFailures')
-          .order('desc')
-          .take(limit ?? 100);
-    return scopeByLoan(ctx, rows, (row) => row.loanId);
+      : ctx.db.query('loanProcessingFailures').order('desc');
+    return takeByLoanTenant(ctx, rows, limit ?? 100, (row) => row.loanId);
   },
 });
 

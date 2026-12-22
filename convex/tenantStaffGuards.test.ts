@@ -864,30 +864,50 @@ describe('staff lists that had no lender scope', () => {
       });
     });
 
-  const lists: { name: string; count: (caller: Caller) => Promise<number> }[] = [
+  const seedFailure = (t: T, loanId: Id<'loans'>) =>
+    t.run(async (ctx) =>
+      ctx.db.insert('loanProcessingFailures', {
+        loanId,
+        stage: 'scoring',
+        status: 'open',
+        attemptCount: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+    );
+
+  type ListCase = { name: string; count: (caller: Caller, limit?: number) => Promise<number> };
+  const limitedLists: ListCase[] = [
     {
       name: 'loanProcessing.listProcessingFailures',
-      count: async (c) => (await c.query(api.loanProcessing.listProcessingFailures, {})).length,
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.listProcessingFailures, { limit })).length,
     },
     {
       name: 'loanProcessing.listProcessingFailures (by status)',
-      count: async (c) =>
-        (await c.query(api.loanProcessing.listProcessingFailures, { status: 'open' })).length,
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.listProcessingFailures, { status: 'open', limit }))
+          .length,
     },
     {
       name: 'loanProcessing.reconcileInFlightLoansForKycReadiness',
-      count: async (c) =>
-        (await c.query(api.loanProcessing.reconcileInFlightLoansForKycReadiness, {})).scanned,
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.reconcileInFlightLoansForKycReadiness, { limit }))
+          .scanned,
     },
     {
       name: 'mandates.listMandates',
-      count: async (c) => (await c.query(api.ontology.mandates.listMandates, {})).length,
+      count: async (c, limit) =>
+        (await c.query(api.ontology.mandates.listMandates, { limit })).length,
     },
     {
       name: 'mandates.listMandates (by status)',
-      count: async (c) =>
-        (await c.query(api.ontology.mandates.listMandates, { status: 'active' })).length,
+      count: async (c, limit) =>
+        (await c.query(api.ontology.mandates.listMandates, { status: 'active', limit })).length,
     },
+  ];
+  const lists: ListCase[] = [
+    ...limitedLists,
     {
       name: 'mandates.getDueMandates',
       count: async (c) => (await c.query(api.ontology.mandates.getDueMandates, {})).length,
@@ -899,17 +919,8 @@ describe('staff lists that had no lender scope', () => {
     const w = await seedWorld(t);
     const loanId = await seedLoan(t, w, 'submitted');
     const mandateId = await seedMandate(t, w, 'active');
-    await t.run(async (ctx) => {
-      await ctx.db.patch(mandateId, { nextExecutionDate: Date.now() - 1 });
-      await ctx.db.insert('loanProcessingFailures', {
-        loanId,
-        stage: 'scoring',
-        status: 'open',
-        attemptCount: 1,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-    });
+    await t.run(async (ctx) => ctx.db.patch(mandateId, { nextExecutionDate: Date.now() - 1 }));
+    await seedFailure(t, loanId);
 
     // Switch off: unchanged, every lender's rows are listed.
     expect(await count(as(t, w.staffB))).toBe(1);
@@ -918,4 +929,26 @@ describe('staff lists that had no lender scope', () => {
     expect(await count(as(t, w.staffA))).toBe(1);
     expect(await count(as(t, w.staffB))).toBe(0);
   });
+
+  // The limit must count the caller's own rows. Applied first, it lets a busier lender's
+  // newer rows fill the page and hide the caller's.
+  test.each(limitedLists.map((l) => [l.name, l] as const))(
+    "%s: another lender's newer rows do not use up the limit",
+    async (_name, { count }) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const otherLender: World = { ...w, lenderA: w.lenderB, borrower: w.staffB };
+      for (const world of [w, otherLender, otherLender]) {
+        vi.advanceTimersByTime(1000);
+        await seedMandate(t, world, 'active');
+        await seedFailure(t, await seedLoan(t, world, 'submitted'));
+      }
+      await enforceTenancy(t);
+
+      expect(await count(as(t, w.staffA), 1)).toBe(1);
+      expect(await count(as(t, w.staffB), 1)).toBe(1);
+      expect(await count(as(t, w.staffA), 10)).toBe(1);
+      expect(await count(as(t, w.staffB), 10)).toBe(2);
+    }
+  );
 });

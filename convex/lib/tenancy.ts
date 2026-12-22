@@ -199,6 +199,25 @@ export function applyTenantScope<T extends { institutionId?: Id<'institutions'> 
 }
 
 /**
+ * The first `limit` rows the caller may see. Use instead of `.take(limit)` followed by a
+ * filter: limiting first lets another lender's rows fill the page and hide the caller's own.
+ */
+export async function takeVisible<T>(
+  rows: AsyncIterable<T>,
+  limit: number,
+  isVisible: (row: T) => boolean | Promise<boolean>
+): Promise<T[]> {
+  const visible: T[] = [];
+  if (limit <= 0) return visible;
+  for await (const row of rows) {
+    if (!(await isVisible(row))) continue;
+    visible.push(row);
+    if (visible.length >= limit) break;
+  }
+  return visible;
+}
+
+/**
  * Defense-in-depth single-row check: throws if enforcement is on and the row belongs to a
  * different tenant. No-op when off or when the row is unstamped legacy data.
  */

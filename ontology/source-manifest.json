@@ -610,6 +610,38 @@
           "results": {}
         }
       ]
+    },
+    {
+      "id": 50885419165,
+      "workflow": "Secret Detection",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50885419165",
+      "headSha": "b185cf1c871804943d8b8d01d22f8d14e43e8f3e",
+      "conclusion": "success",
+      "completedAt": "2026-12-21T19:54:26.000Z",
+      "jobs": [
+        {
+          "id": 157067641375,
+          "name": "Secret Detection",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50885419165/job/157067641375",
+          "results": {}
+        }
+      ]
+    },
+    {
+      "id": 50885419100,
+      "workflow": "CodeQL",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50885419100",
+      "headSha": "b185cf1c871804943d8b8d01d22f8d14e43e8f3e",
+      "conclusion": "success",
+      "completedAt": "2026-12-21T19:55:46.000Z",
+      "jobs": [
+        {
+          "id": 157067640335,
+          "name": "CodeQL JavaScript/TypeScript",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/50885419100/job/157067640335",
+          "results": {}
+        }
+      ]
     }
   ],
   "activeDocuments": [

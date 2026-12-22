@@ -1,6 +1,6 @@
 # Ontology coverage report
 
-Commit: `7d87af372481dce1f1bd18687ed8137e624d14af`
+Commit: `f7e2b16ea1c6e56608a95fe20142333558752068`
 
 ## Assurance summary
 
@@ -12,7 +12,7 @@ Commit: `7d87af372481dce1f1bd18687ed8137e624d14af`
 | Convex Auth tables                                                   |      7 |
 | Indexes                                                              |    213 |
 | Features / seeded plans                                              | 32 / 4 |
-| Registered gaps                                                      |    147 |
+| Registered gaps                                                      |    146 |
 | Resolved conflicts                                                   |     12 |
 
 ## Required behavior and invariants
@@ -21,24 +21,24 @@ These mappings are E0 evidence that an executable test is declared. Named passin
 
 | Proof target             | Matching named E0 test declarations | Status  | Evidence                                                                              |
 | ------------------------ | ----------------------------------: | ------- | ------------------------------------------------------------------------------------- |
-| `approve`                |                                   2 | CURRENT | `evidence:5f2c11227504fae1`, `evidence:fda497d8cb2e105f`                              |
-| `APR_MAX_32`             |                                   2 | CURRENT | `evidence:2817f76bad4bdeef`, `evidence:acedadd068a3f661`                              |
-| `collect`                |                                   2 | CURRENT | `evidence:37c025c11d33a5df`, `evidence:82426a56931e6e14`                              |
-| `disburse`               |                                   2 | CURRENT | `evidence:5d4a932597181db9`, `evidence:fa6203c0250c94f0`                              |
-| `FLAGS_DEFAULT_OFF`      |                                   1 | CURRENT | `evidence:c1512de7c4a50293`                                                           |
-| `KYC`                    |                                   2 | CURRENT | `evidence:75c110672e3f9b16`, `evidence:d1ea913d50acda4f`                              |
-| `KYC_REQUIRED`           |                                   2 | CURRENT | `evidence:75c110672e3f9b16`, `evidence:e1652522b3cc26d0`                              |
-| `LEDGER_COMPLETION_ONLY` |                                   1 | CURRENT | `evidence:f1d7bf415d530552`                                                           |
-| `LEDGER_IDEMPOTENT`      |                                   1 | CURRENT | `evidence:436afcf1ffc2df28`                                                           |
-| `LEDGER_REVERSAL`        |                                   1 | CURRENT | `evidence:8c641b29ab9699df`                                                           |
-| `notify`                 |                                   2 | CURRENT | `evidence:070d2fbaa6043b3c`, `evidence:22fe522d0dfa672c`                              |
-| `onboard`                |                                   2 | CURRENT | `evidence:5fcf4c7a153c99fb`, `evidence:ce188ff96365940a`                              |
-| `originate`              |                                   1 | CURRENT | `evidence:4fc3586707126891`                                                           |
-| `reconcile`              |                                   2 | CURRENT | `evidence:29c0b05f7d39f7f0`, `evidence:6ede5690520d4ed8`                              |
-| `repay`                  |                                   2 | CURRENT | `evidence:32f2fee23fcf6485`, `evidence:f1d7bf415d530552`                              |
-| `ROLE_LANDING`           |                                   2 | CURRENT | `evidence:92590cc9ce8f2c6a`, `evidence:e6f1d784ca9c8dd0`                              |
-| `settle`                 |                                   2 | CURRENT | `evidence:551c69a214d5ac0e`, `evidence:6ede5690520d4ed8`                              |
-| `TENANT_ISOLATION`       |                                   3 | CURRENT | `evidence:37c025c11d33a5df`, `evidence:cf149fc2948bac47`, `evidence:f0d97b40b97f3e29` |
+| `approve`                |                                   2 | CURRENT | `evidence:025dabbb4b592591`, `evidence:86b23eb85ba66b80`                              |
+| `APR_MAX_32`             |                                   2 | CURRENT | `evidence:cbce359a1785a514`, `evidence:d6c56b4db0e7c8d6`                              |
+| `collect`                |                                   2 | CURRENT | `evidence:a4f4f8b244e903b6`, `evidence:f662acccefc77946`                              |
+| `disburse`               |                                   2 | CURRENT | `evidence:0df48f8bcaa706c4`, `evidence:33aad037147cd5f2`                              |
+| `FLAGS_DEFAULT_OFF`      |                                   1 | CURRENT | `evidence:bf1f8dcd3202acb0`                                                           |
+| `KYC`                    |                                   2 | CURRENT | `evidence:994736d873f3ba90`, `evidence:e55691a5336699f5`                              |
+| `KYC_REQUIRED`           |                                   2 | CURRENT | `evidence:994736d873f3ba90`, `evidence:bd1e5692c9737dc2`                              |
+| `LEDGER_COMPLETION_ONLY` |                                   1 | CURRENT | `evidence:7bc766f2482e270d`                                                           |
+| `LEDGER_IDEMPOTENT`      |                                   1 | CURRENT | `evidence:7869c7411fecc7ca`                                                           |
+| `LEDGER_REVERSAL`        |                                   1 | CURRENT | `evidence:9cddc1137066924c`                                                           |
+| `notify`                 |                                   2 | CURRENT | `evidence:5df7b3e5ac79d177`, `evidence:a1c4b34ff9b0b79c`                              |
+| `onboard`                |                                   2 | CURRENT | `evidence:c1f4ec90b474b274`, `evidence:d694966c1f50bf0a`                              |
+| `originate`              |                                   1 | CURRENT | `evidence:51c24e2588441a11`                                                           |
+| `reconcile`              |                                   2 | CURRENT | `evidence:da92d4119a21bd81`, `evidence:ee6c684732c37d8c`                              |
+| `repay`                  |                                   2 | CURRENT | `evidence:7bc766f2482e270d`, `evidence:926dd31f3843a91c`                              |
+| `ROLE_LANDING`           |                                   2 | CURRENT | `evidence:6215a841ed2936c3`, `evidence:6aa9d4ff4b917eff`                              |
+| `settle`                 |                                   2 | CURRENT | `evidence:909baae6e98d46aa`, `evidence:ee6c684732c37d8c`                              |
+| `TENANT_ISOLATION`       |                                   3 | CURRENT | `evidence:6e8030b864197185`, `evidence:7b4dd1d662071ba5`, `evidence:a4f4f8b244e903b6` |
 
 ## Table connectivity
 
@@ -48,7 +48,7 @@ These mappings are E0 evidence that an executable test is declared. Named passin
 | `table:userRoles`                     |       3 |       7 | connected                                                         |
 | `table:kycDocuments`                  |       2 |       3 | connected                                                         |
 | `table:documentAccessGrants`          |       0 |       4 | GAP-4D9749FB3614                                                  |
-| `table:loans`                         |      41 |       9 | connected                                                         |
+| `table:loans`                         |      42 |       9 | connected                                                         |
 | `table:loanDocuments`                 |       2 |       2 | connected                                                         |
 | `table:agreementTemplates`            |       2 |       3 | connected                                                         |
 | `table:agreementSettings`             |       0 |       1 | GAP-14040B895A59                                                  |
@@ -98,7 +98,7 @@ These mappings are E0 evidence that an executable test is declared. Named passin
 | `table:tigerBeetleAccounts`           |       0 |       1 | GAP-1592DE439864                                                  |
 | `table:tigerBeetleTransfers`          |       0 |       2 | GAP-14A7F45E9A75                                                  |
 | `table:tigerBeetleReconciliation`     |       0 |       1 | GAP-0153FC69A0F7                                                  |
-| `table:loanProcessingFailures`        |       0 |       2 | GAP-11FA22723A0F                                                  |
+| `table:loanProcessingFailures`        |       1 |       2 | connected                                                         |
 | `table:auditLogs`                     |       0 |     160 | GAP-27E9E39237FD                                                  |
 | `table:viewLogs`                      |       1 |       1 | connected                                                         |
 | `table:stateTransitions`              |       1 |       1 | connected                                                         |
@@ -114,7 +114,7 @@ These mappings are E0 evidence that an executable test is declared. Named passin
 | `table:eventJournal`                  |       1 |     167 | connected                                                         |
 | `table:snapshots`                     |       0 |       1 | GAP-039C753A8E3B                                                  |
 | `table:relationships`                 |       1 |      29 | connected                                                         |
-| `table:mandates`                      |      11 |       8 | connected                                                         |
+| `table:mandates`                      |      12 |       8 | connected                                                         |
 | `table:mandateExecutions`             |       2 |       3 | connected                                                         |
 | `table:consentRecords`                |       1 |       3 | connected                                                         |
 | `table:institutions`                  |      43 |       6 | connected                                                         |

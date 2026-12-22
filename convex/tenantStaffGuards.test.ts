@@ -335,18 +335,22 @@ const seedAccount = (t: T, w: World, ownerId?: Id<'users'>) =>
     })
   );
 
-async function seedScheduleRow(t: T, w: World) {
+async function seedScheduleRow(
+  t: T,
+  w: World,
+  status: 'scheduled' | 'overdue' | 'partially_paid' = 'scheduled'
+) {
   const loanId = await seedLoan(t, w, 'active');
   return t.run(async (ctx) =>
     ctx.db.insert('paymentSchedules', {
       loanId,
       institutionId: w.lenderA,
       installmentNumber: 1,
-      dueDate: Date.now(),
+      dueDate: status === 'scheduled' ? Date.now() : Date.now() - 86_400_000,
       principalDue: 1600,
       interestDue: 100,
       totalDue: 1700,
-      status: 'scheduled',
+      status,
       createdAt: Date.now(),
     })
   );
@@ -367,6 +371,72 @@ async function seedApproval(t: T, w: World) {
     })
   );
 }
+
+async function seedDecision(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'approved');
+  return t.run(async (ctx) =>
+    ctx.db.insert('loanApprovals', {
+      loanId,
+      institutionId: w.lenderA,
+      reviewedBy: w.staffA,
+      decision: 'approved',
+      createdAt: Date.now(),
+    })
+  );
+}
+
+const rescheduleRow = (w: World, loanId: Id<'loans'>) => ({
+  loanId,
+  userId: w.borrower,
+  institutionId: w.lenderA,
+  originalDueDate: '2026-12-25',
+  requestedDate: '2027-01-15',
+  reason: 'Salary date moved',
+  status: 'pending' as const,
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+});
+
+async function seedReschedule(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) => ctx.db.insert('rescheduleRequests', rescheduleRow(w, loanId)));
+}
+
+async function seedApiLog(t: T, w: World) {
+  const transactionId = await seedIpsTransaction(t, w);
+  return t.run(async (ctx) =>
+    ctx.db.insert('ipsApiLogs', {
+      transactionId,
+      method: 'POST',
+      endpoint: '/ReqPay',
+      createdAt: Date.now(),
+    })
+  );
+}
+
+const seedQueuedNotification = (t: T, w: World) =>
+  t.run(async (ctx) =>
+    ctx.db.insert('notificationQueue', {
+      userId: w.borrower,
+      channel: 'sms',
+      status: 'pending',
+      createdAt: Date.now(),
+    })
+  );
+
+const seedComplianceReport = (t: T, w: World) =>
+  t.run(async (ctx) =>
+    ctx.db.insert('complianceReports', {
+      institutionId: w.lenderA,
+      reportType: 'user_activity',
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-31',
+      generatedAt: Date.now(),
+      generatedBy: w.staffA,
+      reportData: {},
+      status: 'completed',
+    })
+  );
 
 async function seedPromise(t: T, w: World) {
   const loanId = await seedLoan(t, w, 'active');
@@ -505,6 +575,9 @@ const enforceTenancy = (t: T) =>
   });
 
 const FORBIDDEN = { data: { code: 'FORBIDDEN' } };
+
+const unstamp = (t: T, id: unknown) =>
+  t.run(async (ctx) => ctx.db.patch(id as Id<'loans'>, { institutionId: undefined }));
 
 /** The call is refused and neither a row nor a scheduled job is left behind. */
 async function expectRefusedUntouched(t: T, call: () => Promise<unknown>) {
@@ -1230,6 +1303,46 @@ describe('choosing the lender for a record about a person', () => {
     await expectWrites(t, () => revoke(w.staffA));
   });
 
+  // The fraud rule names no author, and an inbound transfer may match no client.
+  test('a listing the fraud rule added belongs to the lender of the transaction', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const transactionId = await seedIpsTransaction(t, w);
+    const listingId = await seedListing(t, w);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(transactionId, { userId: undefined });
+      await ctx.db.patch(listingId, {
+        userId: undefined,
+        aliasId: undefined,
+        source: 'fraud_rule',
+        evidence: { transactionId },
+      });
+    });
+    const revoke = (caller: Id<'users'>) =>
+      as(t, caller).mutation(api.ippOperations.revokeHandleListing, { listingId });
+
+    await expectRefusedUntouched(t, () => revoke(w.staffB));
+    await expectWrites(t, () => revoke(w.staffA));
+  });
+
+  test('evidence typed in by staff does not hand their listing to another lender', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const transactionId = await seedIpsTransaction(t, w);
+    const listingId = await as(t, w.staffB).mutation(api.ippOperations.createHandleListing, {
+      addr: 'stranger@elsewhere',
+      listingType: 'hotlist',
+      source: 'fraud_rule',
+      reasonDescription: 'Reported by a client',
+      evidence: { transactionId },
+    });
+    const revoke = (caller: Id<'users'>) =>
+      as(t, caller).mutation(api.ippOperations.revokeHandleListing, { listingId });
+
+    await expectRefusedUntouched(t, () => revoke(w.staffA));
+    await expectWrites(t, () => revoke(w.staffB));
+  });
+
   test('a risk scan skips other lenders’ transactions and does not count them', async () => {
     const t = convexTest(schema, modules);
     const w = await seedWorld(t);
@@ -1543,4 +1656,315 @@ describe('staff lists that had no lender scope', () => {
       expect(await count(as(t, w.staffB), 10)).toBe(2);
     }
   );
+});
+
+type StaffList = {
+  name: string;
+  seed: (t: T, w: World) => Promise<unknown>;
+  list: (caller: Caller, limit?: number) => Promise<unknown[]>;
+};
+
+/** Lists read through the table's own lender index, or by status. */
+const INDEXED_LISTS: StaffList[] = [
+  {
+    name: 'loans.adminListLoans',
+    seed: (t, w) => seedLoan(t, w, 'submitted'),
+    list: (c, limit) => c.query(api.loans.adminListLoans, { limit }),
+  },
+  {
+    name: 'loans.adminListLoans (by status)',
+    seed: (t, w) => seedLoan(t, w, 'submitted'),
+    list: (c, limit) => c.query(api.loans.adminListLoans, { status: 'submitted', limit }),
+  },
+  {
+    name: 'payments.adminListPayments',
+    seed: (t, w) => seedPayment(t, w, 'pending'),
+    list: (c, limit) => c.query(api.payments.adminListPayments, { limit }),
+  },
+  {
+    name: 'payments.adminListPayments (by status)',
+    seed: (t, w) => seedPayment(t, w, 'pending'),
+    list: (c, limit) => c.query(api.payments.adminListPayments, { status: 'pending', limit }),
+  },
+  {
+    name: 'disbursements.adminListDisbursements',
+    seed: (t, w) => seedDisbursement(t, w, 'pending'),
+    list: (c, limit) => c.query(api.disbursements.adminListDisbursements, { limit }),
+  },
+  {
+    name: 'disbursements.adminListDisbursements (by status)',
+    seed: (t, w) => seedDisbursement(t, w, 'pending'),
+    list: (c, limit) =>
+      c.query(api.disbursements.adminListDisbursements, { status: 'pending', limit }),
+  },
+  {
+    name: 'approvalWorkflow.adminListApprovals',
+    seed: seedApproval,
+    list: (c, limit) => c.query(api.approvalWorkflow.adminListApprovals, { limit }),
+  },
+  {
+    name: 'approvalWorkflow.adminListApprovals (by status)',
+    seed: seedApproval,
+    list: (c, limit) =>
+      c.query(api.approvalWorkflow.adminListApprovals, { status: 'pending', limit }),
+  },
+];
+
+/** Every list whose rows are capped by a limit. */
+const LIMITED_LISTS: StaffList[] = [
+  ...INDEXED_LISTS,
+  {
+    name: 'collections.getCollectionsQueue (overdue)',
+    seed: (t, w) => seedScheduleRow(t, w, 'overdue'),
+    list: (c, limit) => c.query(api.collections.getCollectionsQueue, { limit }),
+  },
+  {
+    name: 'collections.getCollectionsQueue (partially paid)',
+    seed: (t, w) => seedScheduleRow(t, w, 'partially_paid'),
+    list: (c, limit) => c.query(api.collections.getCollectionsQueue, { limit }),
+  },
+  {
+    name: 'loanApprovals.adminListApprovalDecisions',
+    seed: seedDecision,
+    list: (c, limit) => c.query(api.loanApprovals.adminListApprovalDecisions, { limit }),
+  },
+  {
+    name: 'ippOperations.listDisputeCases',
+    seed: seedDispute,
+    list: (c, limit) => c.query(api.ippOperations.listDisputeCases, { limit }),
+  },
+  {
+    name: 'ippOperations.listDisputeCases (by status)',
+    seed: seedDispute,
+    list: (c, limit) => c.query(api.ippOperations.listDisputeCases, { status: 'opened', limit }),
+  },
+  {
+    name: 'ippOperations.listRiskEvents',
+    seed: seedRiskEvent,
+    list: (c, limit) => c.query(api.ippOperations.listRiskEvents, { limit }),
+  },
+  {
+    name: 'ippOperations.listRiskEvents (by status)',
+    seed: seedRiskEvent,
+    list: (c, limit) => c.query(api.ippOperations.listRiskEvents, { status: 'open', limit }),
+  },
+  {
+    name: 'ippOperations.listHandleListings',
+    seed: seedListing,
+    list: (c, limit) => c.query(api.ippOperations.listHandleListings, { limit }),
+  },
+  {
+    name: 'ippOperations.listHandleListings (by status)',
+    seed: seedListing,
+    list: (c, limit) => c.query(api.ippOperations.listHandleListings, { status: 'active', limit }),
+  },
+  {
+    name: 'ippOperations.listReceipts',
+    seed: seedReceipt,
+    list: (c, limit) => c.query(api.ippOperations.listReceipts, { limit }),
+  },
+  {
+    name: 'ipsAliasDirectory.adminListAliases',
+    seed: seedAlias,
+    list: (c, limit) => c.query(api.ips.ipsAliasDirectory.adminListAliases, { limit }),
+  },
+  {
+    name: 'ipsAliasDirectory.adminListAliases (by status)',
+    seed: seedAlias,
+    list: (c, limit) =>
+      c.query(api.ips.ipsAliasDirectory.adminListAliases, { status: 'ACTIVE', limit }),
+  },
+  {
+    name: 'ipsAliasDirectory.getPendingSyncAliases',
+    seed: seedAlias,
+    list: (c, limit) => c.query(api.ips.ipsAliasDirectory.getPendingSyncAliases, { limit }),
+  },
+  {
+    name: 'ipsOnboarding.adminListOnboarding',
+    seed: seedOnboarding,
+    list: (c, limit) => c.query(api.ips.ipsOnboarding.adminListOnboarding, { limit }),
+  },
+  {
+    name: 'ipsApiLogs.getApiLogs',
+    seed: seedApiLog,
+    list: (c, limit) => c.query(api.ips.ipsApiLogs.getApiLogs, { limit }),
+  },
+  {
+    name: 'consentRecords.listConsents',
+    seed: seedConsent,
+    list: (c, limit) => c.query(api.ontology.consentRecords.listConsents, { limit }),
+  },
+  {
+    name: 'consentRecords.listConsents (by status)',
+    seed: seedConsent,
+    list: (c, limit) =>
+      c.query(api.ontology.consentRecords.listConsents, { status: 'granted', limit }),
+  },
+  {
+    name: 'accounts.listAccounts',
+    seed: (t, w) => seedAccount(t, w, w.borrower),
+    list: (c, limit) => c.query(api.ontology.accounts.listAccounts, { limit }),
+  },
+  {
+    name: 'notifications.adminGetNotificationQueue',
+    seed: seedQueuedNotification,
+    list: (c, limit) => c.query(api.notifications.adminGetNotificationQueue, { limit }),
+  },
+  {
+    name: 'audit.getComplianceReports',
+    seed: seedComplianceReport,
+    list: (c, limit) => c.query(api.audit.getComplianceReports, { limit }),
+  },
+];
+
+/** Lists that return every matching row, or a fixed number of them. */
+const WHOLE_LISTS: StaffList[] = [
+  {
+    name: 'collections.listRescheduleRequests',
+    seed: seedReschedule,
+    list: (c) => c.query(api.collections.listRescheduleRequests, {}),
+  },
+  {
+    name: 'ipsAlerts.getActiveAlerts',
+    seed: seedAlert,
+    list: (c) => c.query(api.ips.ipsAlerts.getActiveAlerts, {}),
+  },
+];
+
+const named = (lists: StaffList[]) => lists.map((l) => [l.name, l] as const);
+/** The same world seen from lender B, so the builders seed that lender's rows. */
+const worldOfB = (w: World): World => ({
+  ...w,
+  lenderA: w.lenderB,
+  staffA: w.staffB,
+  borrower: w.staffB,
+});
+
+describe('staff lists apply the lender scope before the limit', () => {
+  const ids = (rows: unknown[]) => rows.map((row) => (row as { _id: string })._id);
+
+  test.each(named([...LIMITED_LISTS, ...WHOLE_LISTS]))('%s', async (_name, { seed, list }) => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    await seed(t, w);
+
+    // Switch off: unchanged, every lender's rows are listed.
+    expect(await list(as(t, w.staffB))).toHaveLength(1);
+
+    await enforceTenancy(t);
+    expect(await list(as(t, w.staffA))).toHaveLength(1);
+    expect(await list(as(t, w.staffB))).toHaveLength(0);
+    expect(await list(as(t, w.unboundStaff))).toHaveLength(1);
+  });
+
+  test.each(named(LIMITED_LISTS))(
+    "%s: another lender's rows do not use up the limit",
+    async (_name, { seed, list }) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const mine: unknown[] = [];
+      // Lender B's rows are both newer and older than lender A's, whichever way the list sorts.
+      for (const world of [worldOfB(w), w, worldOfB(w)]) {
+        vi.advanceTimersByTime(1000);
+        const id = await seed(t, world);
+        if (world === w) mine.push(id);
+      }
+
+      // Switch off: the limit still counts every lender's rows.
+      expect(await list(as(t, w.staffA), 1)).toHaveLength(1);
+      expect(await list(as(t, w.staffA), 10)).toHaveLength(3);
+
+      await enforceTenancy(t);
+      expect(ids(await list(as(t, w.staffA), 1))).toEqual(mine);
+      expect(await list(as(t, w.staffB), 1)).toHaveLength(1);
+      expect(await list(as(t, w.staffA), 10)).toHaveLength(1);
+      expect(await list(as(t, w.staffB), 10)).toHaveLength(2);
+    }
+  );
+
+  // Rows from before lenders were stamped sit in another part of the index than stamped ones.
+  test.each(named(INDEXED_LISTS))(
+    '%s: rows with no lender are listed in order with the rest',
+    async (_name, { seed, list }) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const oldest = await seed(t, w);
+      vi.advanceTimersByTime(1000);
+      const unstamped = await seed(t, w);
+      await unstamp(t, unstamped);
+      vi.advanceTimersByTime(1000);
+      const newest = await seed(t, w);
+
+      const before = ids(await list(as(t, w.staffA), 10));
+      expect(before).toEqual([newest, unstamped, oldest]);
+      await enforceTenancy(t);
+      expect(ids(await list(as(t, w.staffA), 10))).toEqual(before);
+      expect(ids(await list(as(t, w.staffA), 2))).toEqual([newest, unstamped]);
+      expect(ids(await list(as(t, w.staffB), 10))).toEqual([unstamped]);
+    }
+  );
+
+  test("reschedule requests: 200 newer rows of another lender do not hide the caller's", async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const mine = await seedReschedule(t, w);
+    vi.advanceTimersByTime(1000);
+    const other = worldOfB(w);
+    const loanId = await seedLoan(t, other, 'active');
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 200; i++) {
+        await ctx.db.insert('rescheduleRequests', rescheduleRow(other, loanId));
+      }
+    });
+    await enforceTenancy(t);
+
+    const rows = await as(t, w.staffA).query(api.collections.listRescheduleRequests, {});
+    expect(ids(rows)).toEqual([mine]);
+  });
+
+  test('an API log with no transaction follows its own lender stamp', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const logId = await seedApiLog(t, w);
+    await t.run(async (ctx) =>
+      ctx.db.patch(logId, { transactionId: undefined, institutionId: w.lenderA })
+    );
+    await enforceTenancy(t);
+    const logs = (userId: Id<'users'>) => as(t, userId).query(api.ips.ipsApiLogs.getApiLogs, {});
+
+    expect(await logs(w.staffA)).toHaveLength(1);
+    expect(await logs(w.staffB)).toHaveLength(0);
+  });
+
+  test("the operations summary counts only the caller's lender", async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    await seedDispute(t, w);
+    await seedRiskEvent(t, w);
+    await seedListing(t, w);
+    await seedAlert(t, w);
+    await seedReceipt(t, w);
+    const all = {
+      openDisputes: 1,
+      openRiskEvents: 1,
+      criticalRiskEvents: 0,
+      activeListings: 1,
+      unresolvedAlerts: 1,
+      recentReceipts: 1,
+    };
+    const summary = (userId: Id<'users'>) =>
+      as(t, userId).query(api.ippOperations.getOperationsSummary, {});
+
+    expect(await summary(w.staffB)).toEqual(all);
+    await enforceTenancy(t);
+    expect(await summary(w.staffA)).toEqual(all);
+    expect(await summary(w.staffB)).toEqual({
+      openDisputes: 0,
+      openRiskEvents: 0,
+      criticalRiskEvents: 0,
+      activeListings: 0,
+      unresolvedAlerts: 0,
+      recentReceipts: 0,
+    });
+  });
 });

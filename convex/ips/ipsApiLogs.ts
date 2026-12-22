@@ -7,6 +7,7 @@ import { internalMutation, internalQuery, query } from '../_generated/server';
 import { assertStaff, assertTenantStaff } from '../lib/auth';
 import { redactIpsPayload, redactIpsXml, sha256Hex } from '../lib/ipsAliasRules';
 import { resolveIpsInstitution } from '../lib/ipsTenancy';
+import { listForTenant } from '../lib/tenancy';
 
 export const logApiCall = internalMutation({
   args: {
@@ -65,10 +66,9 @@ export const getApiLogs = query({
         .order('desc')
         .take(limit ?? 50);
     }
-    return ctx.db
-      .query('ipsApiLogs')
-      .order('desc')
-      .take(limit ?? 50);
+    return listForTenant(ctx, ctx.db.query('ipsApiLogs').order('desc'), limit ?? 50, (log) =>
+      resolveIpsInstitution(ctx, log)
+    );
   },
 });
 

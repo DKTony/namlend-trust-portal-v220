@@ -33,8 +33,9 @@ import { allocateLoanNumber } from './lib/referenceNumbers';
 import { APR_LIMIT, isValidAPR } from './lib/regulatory';
 import { emitRelationship } from './lib/relationshipEmitter';
 import {
-  applyTenantScope,
   assertSameTenant,
+  listForTenant,
+  listNewestForTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
@@ -230,27 +231,32 @@ export const adminListLoans = query({
   handler: async (ctx, { status, userId, limit }) => {
     await assertStaff(ctx);
 
-    let results;
-    if (status) {
-      results = await ctx.db
-        .query('loans')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    } else {
-      results = await ctx.db
-        .query('loans')
-        .order('desc')
-        .take(limit ?? 100);
-    }
+    // Tenant scope (no-op while TENANCY_ENFORCEMENT is off; null-institution legacy rows
+    // are treated as belonging to the caller's tenant during the backfill transition).
+    let results = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('loans')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('loans').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('loans')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     if (userId) {
       results = results.filter((l) => l.userId === userId);
     }
-
-    // Tenant scope (no-op while TENANCY_ENFORCEMENT is off; null-institution legacy rows
-    // are treated as belonging to the caller's tenant during the backfill transition).
-    results = applyTenantScope(results, await tenantReadScope(ctx));
 
     // Enrich with profile names for admin display
     const enriched = await Promise.all(

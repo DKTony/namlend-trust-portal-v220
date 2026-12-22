@@ -33,6 +33,8 @@ import { emitRelationship } from './lib/relationshipEmitter';
 import {
   applyTenantScope,
   getCallerInstitution,
+  listForTenant,
+  listNewestForTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
@@ -142,21 +144,28 @@ export const adminListApprovals = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const scope = await tenantReadScope(ctx);
     const caller = await getCallerInstitution(ctx);
-    if (status) {
-      const rows = await ctx.db
-        .query('approvalRequests')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-      return applyTenantScope(rows, scope).filter(kycVisibleTo(caller));
-    }
-    const rows = await ctx.db
-      .query('approvalRequests')
-      .order('desc')
-      .take(limit ?? 100);
-    return applyTenantScope(rows, scope).filter(kycVisibleTo(caller));
+    const rows = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('approvalRequests')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('approvalRequests').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('approvalRequests')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
+    return rows.filter(kycVisibleTo(caller));
   },
 });
 

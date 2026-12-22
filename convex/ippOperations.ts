@@ -22,11 +22,17 @@ import {
   scoreIpsRiskSignals,
 } from './lib/ippOperationsRules';
 import {
+  resolveAlertInstitution,
   resolveDisputeInstitution,
   resolveIpsInstitution,
   resolveListingInstitution,
 } from './lib/ipsTenancy';
-import { getCallerInstitution, resolveRecordInstitution, takeVisible } from './lib/tenancy';
+import {
+  getCallerInstitution,
+  listForTenant,
+  resolveRecordInstitution,
+  takeVisible,
+} from './lib/tenancy';
 import {
   ippDisputeCaseType,
   ippDisputeStatus,
@@ -274,16 +280,17 @@ export const listDisputeCases = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippDisputeCases')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippDisputeCases')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippDisputeCases')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippDisputeCases').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveDisputeInstitution(ctx, row)
+    );
 
     if (args.caseType) rows = rows.filter((row) => row.caseType === args.caseType);
     return rows;
@@ -454,16 +461,17 @@ export const listRiskEvents = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippRiskEvents')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippRiskEvents')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippRiskEvents')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippRiskEvents').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveIpsInstitution(ctx, row)
+    );
     if (args.severity) rows = rows.filter((row) => row.severity === args.severity);
     return rows;
   },
@@ -507,16 +515,17 @@ export const listHandleListings = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippHandleListings')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippHandleListings')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippHandleListings')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippHandleListings').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveListingInstitution(ctx, row)
+    );
 
     if (args.listingType) rows = rows.filter((row) => row.listingType === args.listingType);
     return rows;
@@ -790,10 +799,12 @@ export const listReceipts = query({
         .take(args.limit ?? 50);
     }
     await assertStaff(ctx);
-    return ctx.db
-      .query('ippTransactionReceipts')
-      .order('desc')
-      .take(args.limit ?? 100);
+    return listForTenant(
+      ctx,
+      ctx.db.query('ippTransactionReceipts').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveIpsInstitution(ctx, row)
+    );
   },
 });
 
@@ -802,23 +813,33 @@ export const getOperationsSummary = query({
   handler: async (ctx) => {
     await assertStaff(ctx);
     const [disputes, risks, listings, alerts, receipts] = await Promise.all([
-      ctx.db
-        .query('ippDisputeCases')
-        .withIndex('by_status', (q) => q.eq('status', 'opened'))
-        .collect(),
-      ctx.db
-        .query('ippRiskEvents')
-        .withIndex('by_status', (q) => q.eq('status', 'open'))
-        .collect(),
-      ctx.db
-        .query('ippHandleListings')
-        .withIndex('by_status', (q) => q.eq('status', 'active'))
-        .collect(),
-      ctx.db
-        .query('ipsAlerts')
-        .withIndex('by_isResolved', (q) => q.eq('isResolved', false))
-        .collect(),
-      ctx.db.query('ippTransactionReceipts').order('desc').take(25),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippDisputeCases').withIndex('by_status', (q) => q.eq('status', 'opened')),
+        undefined,
+        (row) => resolveDisputeInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippRiskEvents').withIndex('by_status', (q) => q.eq('status', 'open')),
+        undefined,
+        (row) => resolveIpsInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippHandleListings').withIndex('by_status', (q) => q.eq('status', 'active')),
+        undefined,
+        (row) => resolveListingInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ipsAlerts').withIndex('by_isResolved', (q) => q.eq('isResolved', false)),
+        undefined,
+        (row) => resolveAlertInstitution(ctx, row)
+      ),
+      listForTenant(ctx, ctx.db.query('ippTransactionReceipts').order('desc'), 25, (row) =>
+        resolveIpsInstitution(ctx, row)
+      ),
     ]);
 
     return {

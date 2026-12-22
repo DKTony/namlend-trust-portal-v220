@@ -25,7 +25,7 @@ import { assertAuthenticated, assertStaff, assertTenantStaff } from '../lib/auth
 import { assertCallerFeatureEnabled } from '../lib/entitlements';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
-import { resolveRecordInstitution, resolveWriteInstitution } from '../lib/tenancy';
+import { listForTenant, resolveRecordInstitution, resolveWriteInstitution } from '../lib/tenancy';
 import { consentStatus, consentType } from '../schema';
 
 // ---------------------------------------------------------------------------
@@ -263,21 +263,17 @@ export const listConsents = query({
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'popiaConsent');
 
-    if (status) {
-      const results = await ctx.db
-        .query('consentRecords')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 50);
-
-      if (cType) return results.filter((c) => c.consentType === cType);
-      return results;
-    }
-
-    const results = await ctx.db
-      .query('consentRecords')
-      .order('desc')
-      .take(limit ?? 50);
+    const results = await listForTenant(
+      ctx,
+      status
+        ? ctx.db
+            .query('consentRecords')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc')
+        : ctx.db.query('consentRecords').order('desc'),
+      limit ?? 50,
+      (consent) => resolveRecordInstitution(ctx, consent)
+    );
 
     if (cType) return results.filter((c) => c.consentType === cType);
     return results;

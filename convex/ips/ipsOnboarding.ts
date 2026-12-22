@@ -29,7 +29,7 @@ import { isValidNamibianMobile, normalizeNamibianMobile } from '../lib/ipsPhoneN
 import { assertRawPinAllowed, type IpsProtocolMode } from '../lib/ipsProductionConfig';
 import { generateMsgId } from '../lib/ipsXmlBuilder';
 import { getStringRule } from '../lib/ruleEvaluator';
-import { resolveRecordInstitution } from '../lib/tenancy';
+import { listForTenant, resolveRecordInstitution } from '../lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Valid transitions — enforced by each mutation
@@ -105,10 +105,12 @@ export const adminListOnboarding = query({
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
-    const all = await ctx.db
-      .query('ipsOnboardingApplications')
-      .order('desc')
-      .take(limit ?? 100);
+    const all = await listForTenant(
+      ctx,
+      ctx.db.query('ipsOnboardingApplications').order('desc'),
+      limit ?? 100,
+      (app) => resolveRecordInstitution(ctx, app)
+    );
     const filtered = status ? all.filter((a) => a.status === status) : all;
     return Promise.all(
       filtered.map(async (app) => {

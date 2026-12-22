@@ -1,6 +1,6 @@
 # NamLend proof graph
 
-Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `7ff3ea572d072b7b31665cec20b2ff58da9f8b5e`.
+Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `c6e82e1d7bddaa670d3bd73b40b8de6898c44d38`.
 
 | Inventory               | Count |
 | ----------------------- | ----: |

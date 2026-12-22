@@ -637,6 +637,6 @@
   "defaults": {
     "evidenceMaxAgeCommits": 10,
     "gapOwner": "NamLend Engineering",
-    "gapReviewDate": "2026-12-31"
+    "gapReviewDate": "2027-03-31"
   }
 }

@@ -17,13 +17,19 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalMutation, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertOwnerOrTenantStaffForUser, assertStaff } from '../lib/auth';
+import {
+  assertAuthenticated,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from '../lib/auth';
 import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from '../lib/entitlements';
 import { assertAliasAvailable, validateIpsHandle } from '../lib/ipsAliasRules';
 import { isValidNamibianMobile, normalizeNamibianMobile } from '../lib/ipsPhoneNormalize';
 import { assertRawPinAllowed, type IpsProtocolMode } from '../lib/ipsProductionConfig';
 import { generateMsgId } from '../lib/ipsXmlBuilder';
 import { getStringRule } from '../lib/ruleEvaluator';
+import { resolveRecordInstitution } from '../lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Valid transitions — enforced by each mutation
@@ -164,6 +170,8 @@ export const adminStartOnboarding = mutation({
 
     const user = await ctx.db.get(userId);
     if (!user) throw new ConvexError({ code: 'NOT_FOUND', message: 'User not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const existing = await ctx.db
       .query('ipsOnboardingApplications')
@@ -827,6 +835,8 @@ export const reviewOnboarding = mutation({
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
     const app = await ctx.db.get(applicationId);
     if (!app) throw new ConvexError({ code: 'NOT_FOUND', message: 'Application not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, app);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     if (decision === 'approved') {

@@ -21,11 +21,11 @@
 import { ConvexError, v } from 'convex/values';
 import { internalQuery, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertStaff } from '../lib/auth';
+import { assertAuthenticated, assertStaff, assertTenantStaff } from '../lib/auth';
 import { assertCallerFeatureEnabled } from '../lib/entitlements';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
-import { resolveWriteInstitution } from '../lib/tenancy';
+import { resolveRecordInstitution, resolveWriteInstitution } from '../lib/tenancy';
 import { consentStatus, consentType } from '../schema';
 
 // ---------------------------------------------------------------------------
@@ -132,16 +132,17 @@ export const withdrawConsent = mutation({
     if (!consent) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Consent record not found' });
     }
+    // Only the owner, or staff of the owner's lender, can withdraw
+    if (consent.userId !== userId) {
+      await assertStaff(ctx);
+      const institutionId = await resolveRecordInstitution(ctx, consent);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
     if (consent.status !== 'granted') {
       throw new ConvexError({
         code: 'INVALID_STATE',
         message: `Consent is already ${consent.status}`,
       });
-    }
-
-    // Only the owner or staff can withdraw
-    if (consent.userId !== userId) {
-      await assertStaff(ctx); // Will throw if not staff
     }
 
     const now = Date.now();
@@ -240,6 +241,8 @@ export const getConsentsByUser = query({
   handler: async (ctx, { userId }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'popiaConsent');
+    const institutionId = await resolveRecordInstitution(ctx, { userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     return ctx.db
       .query('consentRecords')
       .withIndex('by_userId', (q) => q.eq('userId', userId))

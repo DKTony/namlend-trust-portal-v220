@@ -5,6 +5,7 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { assertOwnerOrTenantStaff, assertStaff, assertTenantStaff } from '../lib/auth';
+import { resolveAlertInstitution } from '../lib/ipsTenancy';
 
 export const getActiveAlerts = query({
   args: {},
@@ -51,6 +52,10 @@ export const resolveAlert = mutation({
   args: { alertId: v.id('ipsAlerts') },
   handler: async (ctx, { alertId }) => {
     const staffId = await assertStaff(ctx);
+    const alert = await ctx.db.get(alertId);
+    if (!alert) throw new ConvexError({ code: 'NOT_FOUND', message: 'Alert not found.' });
+    const institutionId = await resolveAlertInstitution(ctx, alert);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     await ctx.db.patch(alertId, {
       isResolved: true,
       resolvedAt: Date.now(),

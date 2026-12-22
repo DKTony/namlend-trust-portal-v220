@@ -11,10 +11,16 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertOwnerOrTenantStaffForUser, assertStaff } from '../lib/auth';
+import {
+  assertAuthenticated,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from '../lib/auth';
 import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from '../lib/entitlements';
 import { assertAliasAvailable, assertAliasUsable, validateIpsHandle } from '../lib/ipsAliasRules';
 import { isValidNamibianMobile, normalizeNamibianMobile } from '../lib/ipsPhoneNormalize';
+import { resolveRecordInstitution } from '../lib/tenancy';
 
 const aliasStatus = v.union(
   v.literal('NEW'),
@@ -340,6 +346,8 @@ export const blockAlias = mutation({
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
     const alias = await ctx.db.get(aliasId);
     if (!alias) throw new ConvexError({ code: 'NOT_FOUND', message: 'Alias not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, alias);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     await ctx.db.patch(aliasId, {

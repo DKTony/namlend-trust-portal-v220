@@ -10,12 +10,23 @@ import { ConvexError, v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { scheduleAuditLog } from './lib/audit';
-import { assertAdmin, assertOwnerOrTenantStaffForUser, assertStaff } from './lib/auth';
+import {
+  assertAdmin,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from './lib/auth';
 import {
   dueDaysForIppCase,
   requiresSettlementAdjustmentForIppCase,
   scoreIpsRiskSignals,
 } from './lib/ippOperationsRules';
+import {
+  resolveDisputeInstitution,
+  resolveIpsInstitution,
+  resolveListingInstitution,
+} from './lib/ipsTenancy';
+import { getCallerInstitution, resolveRecordInstitution, takeVisible } from './lib/tenancy';
 import {
   ippDisputeCaseType,
   ippDisputeStatus,
@@ -300,6 +311,8 @@ export const createDisputeCase = mutation({
     if (args.originalTxId && !tx) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'IPS transaction not found.' });
     }
+    const institutionId = tx && (await resolveRecordInstitution(ctx, tx));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const amount = args.amount ?? tx?.amount;
     if (!amount || amount <= 0) {
@@ -377,6 +390,8 @@ export const transitionDisputeCase = mutation({
     if (!disputeCase) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Dispute case not found.' });
     }
+    const institutionId = await resolveDisputeInstitution(ctx, disputeCase);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (disputeCase.status === 'closed') {
       throw new ConvexError({
         code: 'INVALID_STATE',
@@ -463,6 +478,8 @@ export const resolveRiskEvent = mutation({
     const staffId = await assertStaff(ctx);
     const event = await ctx.db.get(args.riskEventId);
     if (!event) throw new ConvexError({ code: 'NOT_FOUND', message: 'Risk event not found.' });
+    const institutionId = await resolveIpsInstitution(ctx, event);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const now = Date.now();
 
     await ctx.db.patch(args.riskEventId, {
@@ -528,6 +545,8 @@ export const createHandleListing = mutation({
       .query('ipsAliasDirectory')
       .withIndex('by_addr', (q) => q.eq('addr', args.addr))
       .first();
+    const institutionId = await resolveRecordInstitution(ctx, { userId: alias?.userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const now = Date.now();
     const existing = await ctx.db
       .query('ippHandleListings')
@@ -586,6 +605,8 @@ export const revokeHandleListing = mutation({
     const staffId = await assertStaff(ctx);
     const listing = await ctx.db.get(args.listingId);
     if (!listing) throw new ConvexError({ code: 'NOT_FOUND', message: 'Listing not found.' });
+    const institutionId = await resolveListingInstitution(ctx, listing);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     await ctx.db.patch(args.listingId, {
@@ -642,10 +663,16 @@ export const runRiskScan = mutation({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    const rows = await ctx.db
-      .query('ipsTransactions')
-      .order('desc')
-      .take(args.limit ?? 100);
+    // A scan writes risk events and can block an address, so it only covers the caller's lender.
+    const { institutionId: own } = await getCallerInstitution(ctx);
+    const rows = await takeVisible(
+      ctx.db.query('ipsTransactions').order('desc'),
+      args.limit ?? 100,
+      async (tx) => {
+        const owner = own && (await resolveRecordInstitution(ctx, tx));
+        return !owner || owner === own;
+      }
+    );
     const results: IppRiskEvaluation[] = [];
     for (const tx of rows) {
       results.push(await evaluateTransactionRisk(ctx, tx, 'manual_scan'));

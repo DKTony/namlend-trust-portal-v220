@@ -6,10 +6,10 @@
  *
  * Security model:
  *   createInstitution    - admin only
- *   updateInstitution    - admin only
+ *   updateInstitution    - admin of that institution
  *   getInstitution       - staff (own institution or admin)
  *   listInstitutions     - admin only
- *   config mutations     - admin only
+ *   config               - staff of that institution; changes need an admin
  *   seedOgFinancialServices - admin only (one-time)
  *   backfillInstitution  - admin only (one-time)
  */
@@ -17,7 +17,7 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAdmin, assertStaff } from '../lib/auth';
+import { assertAdmin, assertStaff, assertTenantAdmin, assertTenantStaff } from '../lib/auth';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
 import { effectiveAt } from '../lib/temporal';
@@ -111,7 +111,7 @@ export const updateInstitution = mutation({
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const adminId = await assertAdmin(ctx);
+    const adminId = await assertTenantAdmin(ctx, args.institutionId);
     const inst = await ctx.db.get(args.institutionId);
     if (!inst) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Institution not found.' });
@@ -217,7 +217,7 @@ export const setInstitutionConfig = mutation({
     value: v.any(),
   },
   handler: async (ctx, args) => {
-    const adminId = await assertAdmin(ctx);
+    const adminId = await assertTenantAdmin(ctx, args.institutionId);
     const now = Date.now();
 
     const inst = await ctx.db.get(args.institutionId);
@@ -269,7 +269,7 @@ export const getInstitutionConfig = query({
     asOf: v.optional(v.number()),
   },
   handler: async (ctx, { institutionId, key, asOf }) => {
-    await assertStaff(ctx);
+    await assertTenantStaff(ctx, institutionId);
 
     const configs = await ctx.db
       .query('institutionConfig')
@@ -289,7 +289,7 @@ export const getAllInstitutionConfig = query({
     institutionId: v.id('institutions'),
   },
   handler: async (ctx, { institutionId }) => {
-    await assertStaff(ctx);
+    await assertTenantStaff(ctx, institutionId);
 
     const allConfigs = await ctx.db
       .query('institutionConfig')

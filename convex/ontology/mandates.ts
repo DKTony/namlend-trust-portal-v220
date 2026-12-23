@@ -17,7 +17,12 @@
 import { ConvexError, v } from 'convex/values';
 import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertOwnerOrTenantStaff, assertStaff } from '../lib/auth';
+import {
+  assertAuthenticated,
+  assertOwnerOrTenantStaff,
+  assertStaff,
+  assertTenantStaff,
+} from '../lib/auth';
 import { assertCallerFeatureEnabled } from '../lib/entitlements';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import {
@@ -30,7 +35,9 @@ import { emitRelationship } from '../lib/relationshipEmitter';
 import {
   applyTenantScope,
   assertSameTenant,
+  resolveRecordInstitution,
   resolveWriteInstitution,
+  takeVisible,
   tenantReadScope,
 } from '../lib/tenancy';
 import { mandateFrequency, mandateStatus, mandateType } from '../schema';
@@ -301,6 +308,8 @@ export const suspendMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
+    const institutionId = await resolveRecordInstitution(ctx, mandate);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const transition = validateMandateTransition(mandate.status as MandateStatus, 'suspended');
     if (!transition.valid) {
@@ -347,6 +356,8 @@ export const reactivateMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
+    const institutionId = await resolveRecordInstitution(ctx, mandate);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const transition = validateMandateTransition(mandate.status as MandateStatus, 'active');
     if (!transition.valid) {
@@ -585,6 +596,8 @@ export const getMandatesByLoan = query({
   handler: async (ctx, { loanId }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'mandates');
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const rows = await ctx.db
       .query('mandates')
       .withIndex('by_loanId', (q) => q.eq('loanId', loanId))
@@ -606,6 +619,8 @@ export const getMandateByRef = query({
       .query('mandates')
       .withIndex('by_mandateRef', (q) => q.eq('mandateRef', mandateRef))
       .first();
+    const institutionId = mandate && (await resolveRecordInstitution(ctx, mandate));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     assertSameTenant(await tenantReadScope(ctx), mandate?.institutionId);
     return mandate;
   },
@@ -620,7 +635,10 @@ export const getMandate = query({
   },
   handler: async (ctx, { mandateId }) => {
     await assertStaff(ctx);
-    return ctx.db.get(mandateId);
+    const mandate = await ctx.db.get(mandateId);
+    const institutionId = mandate && (await resolveRecordInstitution(ctx, mandate));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
+    return mandate;
   },
 });
 
@@ -636,18 +654,15 @@ export const listMandates = query({
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'mandates');
 
-    if (status) {
-      return ctx.db
-        .query('mandates')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 50);
-    }
-
-    return ctx.db
-      .query('mandates')
-      .order('desc')
-      .take(limit ?? 50);
+    const rows = status
+      ? ctx.db
+          .query('mandates')
+          .withIndex('by_status', (q) => q.eq('status', status))
+          .order('desc')
+      : ctx.db.query('mandates').order('desc');
+    const scope = await tenantReadScope(ctx);
+    if (!scope) return rows.take(limit ?? 50);
+    return takeVisible(rows, limit ?? 50, (m) => applyTenantScope([m], scope).length > 0);
   },
 });
 
@@ -666,7 +681,7 @@ export const getDueMandates = query({
       .withIndex('by_status', (q) => q.eq('status', 'active'))
       .collect();
 
-    return activeMandates.filter(
+    return applyTenantScope(activeMandates, await tenantReadScope(ctx)).filter(
       (m) => m.nextExecutionDate !== undefined && m.nextExecutionDate <= now
     );
   },

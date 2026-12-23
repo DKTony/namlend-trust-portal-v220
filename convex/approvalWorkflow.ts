@@ -9,8 +9,14 @@
 
 import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
-import { Id } from './_generated/dataModel';
-import { internalMutation, mutation, query, type MutationCtx } from './_generated/server';
+import type { Doc, Id } from './_generated/dataModel';
+import {
+  internalMutation,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from './_generated/server';
 import { approveLoanCore } from './lib/approvalReadiness';
 import { scheduleAuditEntry, scheduleAuditLog } from './lib/audit';
 import {
@@ -18,6 +24,7 @@ import {
   assertAuthenticated,
   assertOwnerOrTenantStaff,
   assertStaff,
+  assertTenantStaff,
 } from './lib/auth';
 import { emitDomainEvent } from './lib/domainEvents';
 import { assertCallerFeatureEnabled } from './lib/entitlements';
@@ -26,6 +33,9 @@ import { emitRelationship } from './lib/relationshipEmitter';
 import {
   applyTenantScope,
   getCallerInstitution,
+  listForTenant,
+  listNewestForTenant,
+  resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
 } from './lib/tenancy';
@@ -53,6 +63,16 @@ function kycVisibleTo(caller: { institutionId: Id<'institutions'> | null }) {
     request.institutionId === caller.institutionId;
 }
 
+/** The lender that owns an approval request: its loan's when it is about a loan. */
+function institutionForRequest(ctx: QueryCtx, request: Doc<'approvalRequests'>) {
+  const isLoan = request.entityType === 'loan' || request.entityType === 'loans';
+  const loanId = isLoan ? ctx.db.normalizeId('loans', request.entityId) : null;
+  return resolveRecordInstitution(ctx, {
+    loanId: loanId ?? undefined,
+    institutionId: request.institutionId,
+  });
+}
+
 export const getApprovalRequest = query({
   args: { requestId: v.id('approvalRequests') },
   handler: async (ctx, { requestId }) => {
@@ -68,18 +88,14 @@ export const getApprovalRequest = query({
     }
 
     if (request.entityType === 'loan' || request.entityType === 'loans') {
-      try {
-        const loan = await ctx.db.get(request.entityId as Id<'loans'>);
-        if (loan) {
-          await assertOwnerOrTenantStaff(ctx, loan.userId, loan.institutionId);
-          return request;
-        }
-      } catch {
-        // Fall through to staff-only when the entity id cannot be resolved.
-      }
+      const loanId = ctx.db.normalizeId('loans', request.entityId);
+      const loan = loanId ? await ctx.db.get(loanId) : null;
+      if (loan && loan.userId === (await assertAuthenticated(ctx))) return request;
     }
 
     await assertStaff(ctx);
+    const institutionId = await institutionForRequest(ctx, request);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     return request;
   },
 });
@@ -88,6 +104,9 @@ export const getApprovalsByEntity = query({
   args: { entityId: v.string() },
   handler: async (ctx, { entityId }) => {
     await assertStaff(ctx);
+    const loanId = ctx.db.normalizeId('loans', entityId);
+    const institutionId = loanId ? await resolveRecordInstitution(ctx, { loanId }) : null;
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const caller = await getCallerInstitution(ctx);
     const rows = await ctx.db
       .query('approvalRequests')
@@ -125,21 +144,28 @@ export const adminListApprovals = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const scope = await tenantReadScope(ctx);
     const caller = await getCallerInstitution(ctx);
-    if (status) {
-      const rows = await ctx.db
-        .query('approvalRequests')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-      return applyTenantScope(rows, scope).filter(kycVisibleTo(caller));
-    }
-    const rows = await ctx.db
-      .query('approvalRequests')
-      .order('desc')
-      .take(limit ?? 100);
-    return applyTenantScope(rows, scope).filter(kycVisibleTo(caller));
+    const rows = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('approvalRequests')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('approvalRequests').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('approvalRequests')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
+    return rows.filter(kycVisibleTo(caller));
   },
 });
 
@@ -147,6 +173,9 @@ export const getApprovalHistory = query({
   args: { requestId: v.id('approvalRequests') },
   handler: async (ctx, { requestId }) => {
     await assertStaff(ctx);
+    const request = await ctx.db.get(requestId);
+    const institutionId = request && (await institutionForRequest(ctx, request));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     return ctx.db
       .query('approvalHistory')
       .withIndex('by_approvalRequestId', (q) => q.eq('approvalRequestId', requestId))
@@ -354,6 +383,8 @@ export const processApprovalRequest = mutation({
     const request = await ctx.db.get(requestId);
     if (!request)
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Approval request not found.' });
+    const institutionId = await institutionForRequest(ctx, request);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (request.entityType === 'kyc') {
       throw new ConvexError({
         code: 'DEDICATED_KYC_REVIEW_REQUIRED',

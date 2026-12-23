@@ -16,7 +16,7 @@ import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { assertAgreementAcceptedIfRequired } from './lib/agreement/service';
 import { scheduleAuditLog } from './lib/audit';
-import { assertOwnerOrTenantStaff, assertStaff } from './lib/auth';
+import { assertOwnerOrTenantStaff, assertStaff, assertTenantStaff } from './lib/auth';
 import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
 import { emitEvent, generateCorrelationId } from './lib/eventEmitter';
 import { assertKycVerifiedForUser } from './lib/kyc';
@@ -30,7 +30,12 @@ import {
 } from './lib/railSelector';
 import { emitRelationship } from './lib/relationshipEmitter';
 import { getJsonRule } from './lib/ruleEvaluator';
-import { applyTenantScope, resolveWriteInstitution, tenantReadScope } from './lib/tenancy';
+import {
+  listForTenant,
+  listNewestForTenant,
+  resolveRecordInstitution,
+  resolveWriteInstitution,
+} from './lib/tenancy';
 import { txStatus } from './schema';
 
 // ---------------------------------------------------------------------------
@@ -57,20 +62,29 @@ export const adminListDisbursements = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const scope = await tenantReadScope(ctx);
     const rows = status
-      ? await ctx.db
-          .query('disbursements')
-          .withIndex('by_status', (q) => q.eq('status', status))
-          .order('desc')
-          .take(limit ?? 100)
-      : await ctx.db
-          .query('disbursements')
-          .order('desc')
-          .take(limit ?? 100);
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('disbursements')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('disbursements').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('disbursements')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     return Promise.all(
-      applyTenantScope(rows, scope).map(async (row) => {
+      rows.map(async (row) => {
         const [profile, user, aliases, ipsTransaction] = await Promise.all([
           ctx.db
             .query('profiles')
@@ -133,6 +147,8 @@ export const initiateDisbursement = mutation({
     const staffId = await assertStaff(ctx);
     const loan = await ctx.db.get(args.loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId: args.loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     await assertKycVerifiedForUser(ctx, loan.userId, 'initiate disbursement');
     await assertAgreementAcceptedIfRequired(ctx, loan);
 
@@ -303,6 +319,8 @@ export const processDisbursement = mutation({
     await assertStaff(ctx);
     const d = await ctx.db.get(disbursementId);
     if (!d) throw new ConvexError({ code: 'NOT_FOUND', message: 'Disbursement not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, d);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     if (d.status !== 'pending') {
       throw new ConvexError({
@@ -335,6 +353,8 @@ export const completeDisbursement = mutation({
     const staffId = await assertStaff(ctx);
     const d = await ctx.db.get(disbursementId);
     if (!d) throw new ConvexError({ code: 'NOT_FOUND', message: 'Disbursement not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, d);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const loan = await ctx.db.get(d.loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
@@ -362,6 +382,8 @@ export const failDisbursement = mutation({
     await assertStaff(ctx);
     const d = await ctx.db.get(disbursementId);
     if (!d) throw new ConvexError({ code: 'NOT_FOUND', message: 'Disbursement not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, d);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (!['pending', 'processing'].includes(d.status)) {
       throw new ConvexError({
         code: 'INVALID_STATE',
@@ -406,6 +428,8 @@ export const reverseDisbursement = mutation({
     await assertStaff(ctx);
     const d = await ctx.db.get(disbursementId);
     if (!d) throw new ConvexError({ code: 'NOT_FOUND', message: 'Disbursement not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, d);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     if (d.status !== 'completed') {
       throw new ConvexError({

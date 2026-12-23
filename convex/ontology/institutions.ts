@@ -5,20 +5,24 @@
  * Events: institution.created, institution.updated, institution.suspended
  *
  * Security model:
- *   createInstitution    - admin only
- *   updateInstitution    - admin only
+ *   createInstitution    - platform owner only
+ *   updateInstitution    - admin of that institution
  *   getInstitution       - staff (own institution or admin)
  *   listInstitutions     - admin only
- *   config mutations     - admin only
- *   seedOgFinancialServices - admin only (one-time)
- *   backfillInstitution  - admin only (one-time)
+ *   config               - staff of that institution; changes need an admin
+ *   seedOgFinancialServices - platform owner only (one-time)
+ *   backfillInstitutionId - platform owner only (one-time)
+ *
+ * The platform-owner functions act across lenders, so no lender's own admin may run them. The
+ * first owner comes from platform/seed, which needs none of them to have run.
  */
 
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAdmin, assertStaff } from '../lib/auth';
+import { assertStaff, assertTenantAdmin, assertTenantStaff } from '../lib/auth';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
+import { assertPlatformOwner } from '../lib/platformAuth';
 import { emitRelationship } from '../lib/relationshipEmitter';
 import { effectiveAt } from '../lib/temporal';
 import { institutionStatus, institutionType } from '../schema';
@@ -29,7 +33,7 @@ import { institutionStatus, institutionType } from '../schema';
 
 /**
  * Create a new institution.
- * Admin-only -- this is a platform-level operation.
+ * Platform owner only -- this is a platform-level operation.
  */
 export const createInstitution = mutation({
   args: {
@@ -44,7 +48,7 @@ export const createInstitution = mutation({
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const adminId = await assertAdmin(ctx);
+    const ownerId = await assertPlatformOwner(ctx);
     const now = Date.now();
     const correlationId = generateCorrelationId();
 
@@ -81,7 +85,7 @@ export const createInstitution = mutation({
       entityId: institutionId,
       domainSource: 'institutions',
       correlationId,
-      actorId: adminId,
+      actorId: ownerId,
       actorType: 'user',
       payload: {
         name: args.name,
@@ -111,7 +115,7 @@ export const updateInstitution = mutation({
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const adminId = await assertAdmin(ctx);
+    const adminId = await assertTenantAdmin(ctx, args.institutionId);
     const inst = await ctx.db.get(args.institutionId);
     if (!inst) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Institution not found.' });
@@ -217,7 +221,7 @@ export const setInstitutionConfig = mutation({
     value: v.any(),
   },
   handler: async (ctx, args) => {
-    const adminId = await assertAdmin(ctx);
+    const adminId = await assertTenantAdmin(ctx, args.institutionId);
     const now = Date.now();
 
     const inst = await ctx.db.get(args.institutionId);
@@ -269,7 +273,7 @@ export const getInstitutionConfig = query({
     asOf: v.optional(v.number()),
   },
   handler: async (ctx, { institutionId, key, asOf }) => {
-    await assertStaff(ctx);
+    await assertTenantStaff(ctx, institutionId);
 
     const configs = await ctx.db
       .query('institutionConfig')
@@ -289,7 +293,7 @@ export const getAllInstitutionConfig = query({
     institutionId: v.id('institutions'),
   },
   handler: async (ctx, { institutionId }) => {
-    await assertStaff(ctx);
+    await assertTenantStaff(ctx, institutionId);
 
     const allConfigs = await ctx.db
       .query('institutionConfig')
@@ -316,7 +320,7 @@ export const getAllInstitutionConfig = query({
 });
 
 // ---------------------------------------------------------------------------
-// Admin: Seed OG Financial Services (one-time)
+// Platform owner: Seed OG Financial Services (one-time)
 // ---------------------------------------------------------------------------
 
 /**
@@ -326,7 +330,7 @@ export const getAllInstitutionConfig = query({
 export const seedOgFinancialServices = mutation({
   args: {},
   handler: async (ctx) => {
-    const adminId = await assertAdmin(ctx);
+    const ownerId = await assertPlatformOwner(ctx);
     const now = Date.now();
 
     // Idempotency check
@@ -396,7 +400,7 @@ export const seedOgFinancialServices = mutation({
       entityId: institutionId,
       domainSource: 'institutions',
       correlationId: generateCorrelationId(),
-      actorId: adminId,
+      actorId: ownerId,
       actorType: 'user',
       payload: { name: 'OG Financial Services', shortCode: 'OGFS', seeded: true },
     });
@@ -420,7 +424,7 @@ export const seedOgFinancialServices = mutation({
         value,
         effectiveFrom: now,
         version: 1,
-        updatedBy: adminId,
+        updatedBy: ownerId,
         createdAt: now,
       });
     }
@@ -440,7 +444,7 @@ export const seedOgFinancialServices = mutation({
 });
 
 // ---------------------------------------------------------------------------
-// Admin: Backfill existing records with institutionId
+// Platform owner: Backfill existing records with institutionId
 // ---------------------------------------------------------------------------
 
 /**
@@ -453,7 +457,7 @@ export const backfillInstitutionId = mutation({
     institutionId: v.id('institutions'),
   },
   handler: async (ctx, { institutionId }) => {
-    await assertAdmin(ctx);
+    await assertPlatformOwner(ctx);
 
     const inst = await ctx.db.get(institutionId);
     if (!inst) {

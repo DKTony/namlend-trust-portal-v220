@@ -19,6 +19,7 @@ import {
   assertAuthenticated,
   assertOwnerOrTenantStaff,
   assertStaff,
+  assertTenantStaff,
 } from './lib/auth';
 import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
 import { assertCallerClientFeatureEnabled } from './lib/entitlements';
@@ -33,7 +34,14 @@ import { emitRelationship } from './lib/relationshipEmitter';
 import { applyCompletedRepayment } from './lib/repaymentApplication';
 import { buildRepaymentReversalPayloadFromCents } from './lib/repaymentOutbox';
 import { ensurePaymentSchedule } from './lib/scheduleGeneration';
-import { applyTenantScope, resolveWriteInstitution, tenantReadScope } from './lib/tenancy';
+import {
+  applyTenantScope,
+  listForTenant,
+  listNewestForTenant,
+  resolveRecordInstitution,
+  resolveWriteInstitution,
+  tenantReadScope,
+} from './lib/tenancy';
 import { paymentTxStatus } from './schema';
 
 // ---------------------------------------------------------------------------
@@ -75,21 +83,26 @@ export const adminListPayments = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    let results;
-    if (status) {
-      results = await ctx.db
-        .query('paymentTransactions')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    } else {
-      results = await ctx.db
-        .query('paymentTransactions')
-        .order('desc')
-        .take(limit ?? 100);
-    }
-
-    results = applyTenantScope(results, await tenantReadScope(ctx));
+    const results = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('paymentTransactions')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('paymentTransactions').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('paymentTransactions')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     // Enrich with profile names for admin display
     const enriched = await Promise.all(
@@ -462,6 +475,8 @@ export const completePayment = mutation({
     await assertStaff(ctx);
     const payment = await ctx.db.get(paymentId);
     if (!payment) throw new ConvexError({ code: 'NOT_FOUND', message: 'Payment not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, payment);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     // Idempotency: already completed → no-op
     if (payment.status === 'completed') return;
@@ -675,6 +690,8 @@ export const failPayment = mutation({
     await assertStaff(ctx);
     const payment = await ctx.db.get(paymentId);
     if (!payment) throw new ConvexError({ code: 'NOT_FOUND', message: 'Payment not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, payment);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     if (payment.status !== 'pending') {
       throw new ConvexError({
@@ -716,6 +733,8 @@ export const createPaymentSchedule = mutation({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     for (const installment of schedule) {
@@ -757,6 +776,8 @@ export const markSchedulePaid = mutation({
     await assertStaff(ctx);
     const row = await ctx.db.get(scheduleId);
     if (!row) throw new ConvexError({ code: 'NOT_FOUND', message: 'Schedule row not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, row);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (paidAmount <= 0) {
       throw new ConvexError({ code: 'VALIDATION_ERROR', message: 'Paid amount must be positive.' });
     }
@@ -814,6 +835,8 @@ export const reversePayment = mutation({
     await assertAdmin(ctx);
     const payment = await ctx.db.get(paymentId);
     if (!payment) throw new ConvexError({ code: 'NOT_FOUND', message: 'Payment not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, payment);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (payment.status === 'reversed') return; // idempotent
     if (payment.status !== 'completed') {
       throw new ConvexError({

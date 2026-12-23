@@ -9,8 +9,13 @@ import { internal } from './_generated/api';
 import { DataModel, Id } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { scheduleAuditLog } from './lib/audit';
-import { assertStaff } from './lib/auth';
-import { applyTenantScope, resolveWriteInstitution, tenantReadScope } from './lib/tenancy';
+import { assertStaff, assertTenantStaff } from './lib/auth';
+import {
+  applyTenantScope,
+  resolveRecordInstitution,
+  resolveWriteInstitution,
+  tenantReadScope,
+} from './lib/tenancy';
 
 const ticketCategory = v.union(
   v.literal('technical'),
@@ -79,6 +84,8 @@ export const createTicket = mutation({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { userId: args.userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (!args.subject.trim() || !args.description.trim()) {
       throw new ConvexError({
         code: 'VALIDATION_ERROR',
@@ -115,6 +122,8 @@ export const addTicketResponse = mutation({
     const staffId = await assertStaff(ctx);
     const ticket = await ctx.db.get(ticketId);
     if (!ticket) throw new ConvexError({ code: 'NOT_FOUND', message: 'Ticket not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, ticket);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (!message.trim()) {
       throw new ConvexError({ code: 'VALIDATION_ERROR', message: 'Response cannot be empty.' });
     }
@@ -147,6 +156,8 @@ export const resolveTicket = mutation({
     await assertStaff(ctx);
     const ticket = await ctx.db.get(ticketId);
     if (!ticket) throw new ConvexError({ code: 'NOT_FOUND', message: 'Ticket not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, ticket);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (ticket.status === 'resolved' || ticket.status === 'closed') return; // idempotent
     const now = Date.now();
     await ctx.db.patch(ticketId, { status: 'resolved', resolvedAt: now, updatedAt: now });
@@ -172,6 +183,11 @@ export const assignTicket = mutation({
     const staffId = await assertStaff(ctx);
     const ticket = await ctx.db.get(ticketId);
     if (!ticket) throw new ConvexError({ code: 'NOT_FOUND', message: 'Ticket not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, ticket);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
+    // The assignee must be a colleague: the ticket shows them the client's details.
+    const assigneeLender = await resolveRecordInstitution(ctx, { userId: assigneeId });
+    if (assigneeLender) await assertTenantStaff(ctx, assigneeLender);
     const now = Date.now();
     await ctx.db.patch(ticketId, {
       // Default: assign to the acting staff member ("Assign to me")

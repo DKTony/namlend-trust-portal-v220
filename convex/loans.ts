@@ -20,6 +20,7 @@ import {
   assertOwner,
   assertOwnerOrTenantStaff,
   assertStaff,
+  assertTenantStaff,
 } from './lib/auth';
 import { assertLoanWithinCreditPolicy } from './lib/creditPolicy';
 import { DOMAIN_EVENTS, emitDomainEvent } from './lib/domainEvents';
@@ -32,8 +33,10 @@ import { allocateLoanNumber } from './lib/referenceNumbers';
 import { APR_LIMIT, isValidAPR } from './lib/regulatory';
 import { emitRelationship } from './lib/relationshipEmitter';
 import {
-  applyTenantScope,
   assertSameTenant,
+  listForTenant,
+  listNewestForTenant,
+  resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
 } from './lib/tenancy';
@@ -228,27 +231,32 @@ export const adminListLoans = query({
   handler: async (ctx, { status, userId, limit }) => {
     await assertStaff(ctx);
 
-    let results;
-    if (status) {
-      results = await ctx.db
-        .query('loans')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    } else {
-      results = await ctx.db
-        .query('loans')
-        .order('desc')
-        .take(limit ?? 100);
-    }
+    // Tenant scope (no-op while TENANCY_ENFORCEMENT is off; null-institution legacy rows
+    // are treated as belonging to the caller's tenant during the backfill transition).
+    let results = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('loans')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('loans').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('loans')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     if (userId) {
       results = results.filter((l) => l.userId === userId);
     }
-
-    // Tenant scope (no-op while TENANCY_ENFORCEMENT is off; null-institution legacy rows
-    // are treated as belonging to the caller's tenant during the backfill transition).
-    results = applyTenantScope(results, await tenantReadScope(ctx));
 
     // Enrich with profile names for admin display
     const enriched = await Promise.all(
@@ -281,6 +289,8 @@ export const getLoanWithHistory = query({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) return null;
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     assertSameTenant(await tenantReadScope(ctx), loan.institutionId);
 
     const approvals = await ctx.db
@@ -625,6 +635,8 @@ export const moveToReview = mutation({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     if (loan.status !== 'submitted') {
       throw new ConvexError({
@@ -667,6 +679,8 @@ export const approveLoan = mutation({
   },
   handler: async (ctx, { loanId, notes }) => {
     const staffId = await assertStaff(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     // All readiness invariants (KYC, scoring, DTI, recommendation, state) and the
     // canonical transition live in approveLoanCore — shared with processApprovalRequest.
     await approveLoanCore(ctx, { loanId, actorUserId: staffId, source: 'direct', notes });
@@ -687,6 +701,8 @@ export const rejectLoan = mutation({
     const staffId = await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const rejectable = ['submitted', 'under_review', 'approved'];
     if (!rejectable.includes(loan.status)) {
@@ -884,6 +900,8 @@ export const batchUpdateLoanStatus = mutation({
     for (const loanId of loanIds) {
       const loan = await ctx.db.get(loanId);
       if (!loan) continue;
+      const institutionId = await resolveRecordInstitution(ctx, { loanId });
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
 
       const oldStatus = loan.status;
       await ctx.db.patch(loanId, { status: newStatus, updatedAt: now });

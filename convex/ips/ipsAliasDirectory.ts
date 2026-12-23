@@ -11,10 +11,16 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertOwnerOrTenantStaffForUser, assertStaff } from '../lib/auth';
+import {
+  assertAuthenticated,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from '../lib/auth';
 import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from '../lib/entitlements';
 import { assertAliasAvailable, assertAliasUsable, validateIpsHandle } from '../lib/ipsAliasRules';
 import { isValidNamibianMobile, normalizeNamibianMobile } from '../lib/ipsPhoneNormalize';
+import { listForTenant, resolveRecordInstitution } from '../lib/tenancy';
 
 const aliasStatus = v.union(
   v.literal('NEW'),
@@ -79,17 +85,17 @@ export const adminListAliases = query({
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
-    if (status) {
-      return ctx.db
-        .query('ipsAliasDirectory')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    }
-    return ctx.db
-      .query('ipsAliasDirectory')
-      .order('desc')
-      .take(limit ?? 100);
+    return listForTenant(
+      ctx,
+      status
+        ? ctx.db
+            .query('ipsAliasDirectory')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc')
+        : ctx.db.query('ipsAliasDirectory').order('desc'),
+      limit ?? 100,
+      (alias) => resolveRecordInstitution(ctx, alias)
+    );
   },
 });
 
@@ -99,10 +105,14 @@ export const getPendingSyncAliases = query({
   handler: async (ctx, { limit }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
-    return ctx.db
-      .query('ipsAliasDirectory')
-      .withIndex('by_syncedWithIps', (q) => q.eq('syncedWithIps', false))
-      .take(limit ?? 50);
+    return listForTenant(
+      ctx,
+      ctx.db
+        .query('ipsAliasDirectory')
+        .withIndex('by_syncedWithIps', (q) => q.eq('syncedWithIps', false)),
+      limit ?? 50,
+      (alias) => resolveRecordInstitution(ctx, alias)
+    );
   },
 });
 
@@ -340,6 +350,8 @@ export const blockAlias = mutation({
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
     const alias = await ctx.db.get(aliasId);
     if (!alias) throw new ConvexError({ code: 'NOT_FOUND', message: 'Alias not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, alias);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     await ctx.db.patch(aliasId, {

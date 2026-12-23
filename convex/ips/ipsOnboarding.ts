@@ -17,13 +17,19 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalMutation, mutation, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertAuthenticated, assertOwnerOrTenantStaffForUser, assertStaff } from '../lib/auth';
+import {
+  assertAuthenticated,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from '../lib/auth';
 import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from '../lib/entitlements';
 import { assertAliasAvailable, validateIpsHandle } from '../lib/ipsAliasRules';
 import { isValidNamibianMobile, normalizeNamibianMobile } from '../lib/ipsPhoneNormalize';
 import { assertRawPinAllowed, type IpsProtocolMode } from '../lib/ipsProductionConfig';
 import { generateMsgId } from '../lib/ipsXmlBuilder';
 import { getStringRule } from '../lib/ruleEvaluator';
+import { listForTenant, resolveRecordInstitution } from '../lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Valid transitions — enforced by each mutation
@@ -99,10 +105,12 @@ export const adminListOnboarding = query({
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
-    const all = await ctx.db
-      .query('ipsOnboardingApplications')
-      .order('desc')
-      .take(limit ?? 100);
+    const all = await listForTenant(
+      ctx,
+      ctx.db.query('ipsOnboardingApplications').order('desc'),
+      limit ?? 100,
+      (app) => resolveRecordInstitution(ctx, app)
+    );
     const filtered = status ? all.filter((a) => a.status === status) : all;
     return Promise.all(
       filtered.map(async (app) => {
@@ -164,6 +172,8 @@ export const adminStartOnboarding = mutation({
 
     const user = await ctx.db.get(userId);
     if (!user) throw new ConvexError({ code: 'NOT_FOUND', message: 'User not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const existing = await ctx.db
       .query('ipsOnboardingApplications')
@@ -827,6 +837,8 @@ export const reviewOnboarding = mutation({
     await assertCallerFeatureEnabled(ctx, 'ippOnboarding');
     const app = await ctx.db.get(applicationId);
     if (!app) throw new ConvexError({ code: 'NOT_FOUND', message: 'Application not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, app);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     if (decision === 'approved') {

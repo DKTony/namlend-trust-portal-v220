@@ -10,8 +10,13 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { scheduleAuditLog } from './lib/audit';
-import { assertStaff } from './lib/auth';
-import { applyTenantScope, resolveWriteInstitution, tenantReadScope } from './lib/tenancy';
+import { assertStaff, assertTenantStaff } from './lib/auth';
+import {
+  applyTenantScope,
+  resolveRecordInstitution,
+  resolveWriteInstitution,
+  tenantReadScope,
+} from './lib/tenancy';
 
 const communicationType = v.union(
   v.literal('email'),
@@ -69,6 +74,11 @@ export const sendCommunication = mutation({
   },
   handler: async (ctx, args) => {
     const staffId = await assertStaff(ctx);
+    const recipientLender = await resolveRecordInstitution(ctx, { userId: args.userId });
+    if (recipientLender) await assertTenantStaff(ctx, recipientLender);
+    const original = args.inReplyTo ? await ctx.db.get(args.inReplyTo) : null;
+    const originalLender = original && (await resolveRecordInstitution(ctx, original));
+    if (originalLender) await assertTenantStaff(ctx, originalLender);
     if (!args.subject.trim() || !args.message.trim()) {
       throw new ConvexError({
         code: 'VALIDATION_ERROR',
@@ -107,11 +117,8 @@ export const sendCommunication = mutation({
     }
 
     // Mark the original as replied when this is a reply thread.
-    if (args.inReplyTo) {
-      const original = await ctx.db.get(args.inReplyTo);
-      if (original && original.status !== 'replied') {
-        await ctx.db.patch(args.inReplyTo, { status: 'replied', updatedAt: now });
-      }
+    if (original && original.status !== 'replied') {
+      await ctx.db.patch(original._id, { status: 'replied', updatedAt: now });
     }
 
     scheduleAuditLog(ctx, 'communications', communicationId, 'SEND', 'none', 'sent');
@@ -127,6 +134,8 @@ export const resendCommunication = mutation({
     const original = await ctx.db.get(communicationId);
     if (!original)
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Communication not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, original);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     const isInApp = original.type === 'in_app';

@@ -4,8 +4,10 @@
 
 import { v } from 'convex/values';
 import { internalMutation, internalQuery, query } from '../_generated/server';
-import { assertStaff } from '../lib/auth';
+import { assertStaff, assertTenantStaff } from '../lib/auth';
 import { redactIpsPayload, redactIpsXml, sha256Hex } from '../lib/ipsAliasRules';
+import { resolveIpsInstitution } from '../lib/ipsTenancy';
+import { listForTenant } from '../lib/tenancy';
 
 export const logApiCall = internalMutation({
   args: {
@@ -56,16 +58,17 @@ export const getApiLogs = query({
   handler: async (ctx, { transactionId, limit }) => {
     await assertStaff(ctx);
     if (transactionId) {
+      const institutionId = await resolveIpsInstitution(ctx, { transactionId });
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
       return ctx.db
         .query('ipsApiLogs')
         .withIndex('by_transactionId', (q: any) => q.eq('transactionId', transactionId))
         .order('desc')
         .take(limit ?? 50);
     }
-    return ctx.db
-      .query('ipsApiLogs')
-      .order('desc')
-      .take(limit ?? 50);
+    return listForTenant(ctx, ctx.db.query('ipsApiLogs').order('desc'), limit ?? 50, (log) =>
+      resolveIpsInstitution(ctx, log)
+    );
   },
 });
 

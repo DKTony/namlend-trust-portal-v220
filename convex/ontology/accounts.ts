@@ -17,16 +17,19 @@
  */
 
 import { ConvexError, v } from 'convex/values';
-import { internalMutation, mutation, query } from '../_generated/server';
+import type { Doc } from '../_generated/dataModel';
+import { internalMutation, mutation, query, type QueryCtx } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
 import {
   assertAdmin,
   assertOwnerOrTenantStaff,
   assertOwnerOrTenantStaffForUser,
   assertStaff,
+  assertTenantStaff,
 } from '../lib/auth';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
+import { listForTenant, resolveRecordInstitution } from '../lib/tenancy';
 import { accountStatus, accountType } from '../schema';
 
 // ---------------------------------------------------------------------------
@@ -266,6 +269,10 @@ export const closeAccount = internalMutation({
 // Queries
 // ---------------------------------------------------------------------------
 
+/** The lender an account belongs to: its owner's, else its own stamp (clearing, suspense). */
+const accountLender = (ctx: QueryCtx, account: Doc<'accounts'>) =>
+  resolveRecordInstitution(ctx, { userId: account.ownerId, institutionId: account.institutionId });
+
 /**
  * Get an account by ID.
  */
@@ -274,10 +281,13 @@ export const getAccount = query({
   handler: async (ctx, { accountId }) => {
     const account = await ctx.db.get(accountId);
     if (!account) return null;
-    if (account.ownerId) {
-      await assertOwnerOrTenantStaff(ctx, account.ownerId, account.institutionId);
-    } else {
-      await assertStaff(ctx);
+    const callerId = account.ownerId
+      ? await assertOwnerOrTenantStaff(ctx, account.ownerId, account.institutionId)
+      : await assertStaff(ctx);
+    if (callerId !== account.ownerId) {
+      // The guard above cannot place an owned account that carries no lender stamp.
+      const institutionId = await accountLender(ctx, account);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
     }
     return account;
   },
@@ -290,10 +300,13 @@ export const getAccountByNumber = query({
   args: { accountNumber: v.string() },
   handler: async (ctx, { accountNumber }) => {
     await assertStaff(ctx);
-    return ctx.db
+    const account = await ctx.db
       .query('accounts')
       .withIndex('by_accountNumber', (q) => q.eq('accountNumber', accountNumber))
       .first();
+    const institutionId = account && (await accountLender(ctx, account));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
+    return account;
   },
 });
 
@@ -318,10 +331,15 @@ export const getAccountsByProductInstance = query({
   args: { productInstanceId: v.string() },
   handler: async (ctx, { productInstanceId }) => {
     await assertStaff(ctx);
-    return ctx.db
+    const accounts = await ctx.db
       .query('accounts')
       .withIndex('by_productInstance', (q) => q.eq('productInstanceId', productInstanceId))
       .collect();
+    for (const account of accounts) {
+      const institutionId = await accountLender(ctx, account);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
+    return accounts;
   },
 });
 
@@ -335,7 +353,9 @@ export const listAccounts = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const results = await ctx.db.query('accounts').take(limit ?? 200);
+    const results = await listForTenant(ctx, ctx.db.query('accounts'), limit ?? 200, (account) =>
+      accountLender(ctx, account)
+    );
     if (status) return results.filter((a) => a.status === status);
     return results;
   },
@@ -361,6 +381,10 @@ export const adminCreateAccount = mutation({
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
+    // Both the owner and the institution named on the account must be the caller's.
+    const ownerLender = await resolveRecordInstitution(ctx, { userId: args.ownerId });
+    if (ownerLender) await assertTenantStaff(ctx, ownerLender);
+    if (args.institutionId) await assertTenantStaff(ctx, args.institutionId);
     const now = Date.now();
     const accountNumber = generateAccountNumber(args.accountType);
 

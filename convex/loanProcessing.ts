@@ -12,8 +12,10 @@
 
 import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
-import { internalMutation, mutation, query } from './_generated/server';
-import { assertStaff } from './lib/auth';
+import type { Id } from './_generated/dataModel';
+import { internalMutation, mutation, query, type QueryCtx } from './_generated/server';
+import { assertStaff, assertTenantStaff } from './lib/auth';
+import { resolveRecordInstitution, takeVisible, tenantReadScope } from './lib/tenancy';
 
 /** Max automatic attempts before a failure is dead-lettered for manual action. */
 export const MAX_PROCESSING_ATTEMPTS = 3;
@@ -118,6 +120,25 @@ export const resolveProcessingFailure = internalMutation({
 });
 
 /**
+ * Newest `limit` rows whose loan belongs to the caller's lender, for rows that carry no
+ * `institutionId` themselves. Like every staff list, unscoped until TENANCY_ENFORCEMENT is on,
+ * and rows whose lender is unknown stay visible.
+ */
+async function takeByLoanTenant<T>(
+  ctx: QueryCtx,
+  rows: AsyncIterable<T> & { take(n: number): Promise<T[]> },
+  limit: number,
+  loanIdOf: (row: T) => Id<'loans'>
+): Promise<T[]> {
+  const scope = await tenantReadScope(ctx);
+  if (!scope) return rows.take(limit);
+  return takeVisible(rows, limit, async (row) => {
+    const owner = await resolveRecordInstitution(ctx, { loanId: loanIdOf(row) });
+    return owner === null || owner === scope;
+  });
+}
+
+/**
  * Staff: classify in-flight loans against the new KYC/scoring readiness invariant.
  *
  * Run this before the fail-closed KYC gate is treated as blocking so operators can
@@ -132,10 +153,7 @@ export const reconcileInFlightLoansForKycReadiness = query({
     const IN_FLIGHT = ['draft', 'submitted', 'under_review'];
 
     const loans = (
-      await ctx.db
-        .query('loans')
-        .order('desc')
-        .take(limit ?? 1000)
+      await takeByLoanTenant(ctx, ctx.db.query('loans').order('desc'), limit ?? 1000, (l) => l._id)
     ).filter((l) => IN_FLIGHT.includes(l.status));
 
     const buckets = {
@@ -198,17 +216,13 @@ export const listProcessingFailures = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    if (status) {
-      return ctx.db
-        .query('loanProcessingFailures')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    }
-    return ctx.db
-      .query('loanProcessingFailures')
-      .order('desc')
-      .take(limit ?? 100);
+    const rows = status
+      ? ctx.db
+          .query('loanProcessingFailures')
+          .withIndex('by_status', (q) => q.eq('status', status))
+          .order('desc')
+      : ctx.db.query('loanProcessingFailures').order('desc');
+    return takeByLoanTenant(ctx, rows, limit ?? 100, (row) => row.loanId);
   },
 });
 
@@ -222,6 +236,8 @@ export const retryLoanProcessing = mutation({
     await assertStaff(ctx);
     const loan = await ctx.db.get(loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const failure = await ctx.db
       .query('loanProcessingFailures')

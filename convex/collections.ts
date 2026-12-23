@@ -16,7 +16,12 @@ import {
 import { emitDomainEvent } from './lib/domainEvents';
 import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from './lib/entitlements';
 import { deactivateRelationship, emitRelationship } from './lib/relationshipEmitter';
-import { applyTenantScope, resolveWriteInstitution, tenantReadScope } from './lib/tenancy';
+import {
+  applyTenantScope,
+  resolveRecordInstitution,
+  resolveWriteInstitution,
+  tenantReadScope,
+} from './lib/tenancy';
 
 const activityType = v.union(
   v.literal('call_attempt'),
@@ -122,6 +127,8 @@ export const listInteractionsByLoan = query({
   handler: async (ctx, { loanId }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
+    const institutionId = await resolveRecordInstitution(ctx, { loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     return ctx.db
       .query('collectionsInteractions')
       .withIndex('by_loanId', (q) => q.eq('loanId', loanId))
@@ -152,6 +159,10 @@ export const recordInteraction = mutation({
   handler: async (ctx, args) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
+    const loan = await ctx.db.get(args.loanId);
+    if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId: args.loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const interactionId = await ctx.db.insert('collectionsInteractions', {
       ...args,
@@ -204,6 +215,10 @@ export const listPromisesToPay = query({
   handler: async (ctx, { loanId, status }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
+    if (loanId) {
+      const institutionId = await resolveRecordInstitution(ctx, { loanId });
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
 
     let results = applyTenantScope(
       await ctx.db.query('promiseToPay').collect(),
@@ -230,6 +245,8 @@ export const createPromiseToPay = mutation({
 
     const loan = await ctx.db.get(args.loanId);
     if (!loan) throw new ConvexError({ code: 'NOT_FOUND', message: 'Loan not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, { loanId: args.loanId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const ptpId = await ctx.db.insert('promiseToPay', {
       loanId: args.loanId,
@@ -280,6 +297,8 @@ export const markPromiseFulfilled = mutation({
 
     const ptp = await ctx.db.get(ptpId);
     if (!ptp) throw new Error('Promise-to-pay not found');
+    const institutionId = await resolveRecordInstitution(ctx, ptp);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     await ctx.db.patch(ptpId, {
       status: 'kept',
@@ -313,6 +332,10 @@ export const listOverdueReminders = query({
   handler: async (ctx, { loanId, sent }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
+    if (loanId) {
+      const institutionId = await resolveRecordInstitution(ctx, { loanId });
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
     let results = applyTenantScope(
       await ctx.db.query('overdueReminders').collect(),
       await tenantReadScope(ctx)
@@ -328,6 +351,10 @@ export const markReminderSent = mutation({
   handler: async (ctx, { reminderId }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
+    const reminder = await ctx.db.get(reminderId);
+    if (!reminder) throw new ConvexError({ code: 'NOT_FOUND', message: 'Reminder not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, reminder);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     await ctx.db.patch(reminderId, {
       sent: true,
       sentAt: Date.now(),

@@ -211,8 +211,10 @@ test.describe('Loan agreement', () => {
     await expect(page.getByText('Please review and accept your agreement')).toBeVisible();
 
     await page.getByTestId('agreement-review-costs').click();
-    await expect(page.getByRole('document')).toContainText(AMOUNT_TEXT);
-    await expect(page.getByRole('document')).toContainText('32% per annum');
+    // Named, because a page's root element also has the "document" role.
+    const costs = page.getByRole('document', { name: /^Schedule A .* page \d+ of \d+$/ });
+    await expect(costs).toContainText(AMOUNT_TEXT);
+    await expect(costs).toContainText('32% per annum');
 
     const issued = await downloadPdf(page, page.getByRole('button', { name: 'Download PDF' }));
     expect(issued.fileName).toBe(`${agreementNumber}.pdf`);

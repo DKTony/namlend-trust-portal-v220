@@ -7,21 +7,31 @@
  * Rules: MaxDebitAmount, FrequencyLimit, ExpiryEnforcement, StatusTransitionValidation
  *
  * Security model:
- *   createMandate       -> authenticated (client creates own) or staff (on behalf)
- *   authorizeMandate    -> authenticated (debtor confirms)
- *   suspend/reactivate  -> staff only
- *   revokeMandate       -> authenticated (debtor) or staff
+ *   createMandate       -> anyone for themself; on a loan, its borrower or its lender's staff
+ *   submitMandate       -> the debtor, or staff of the mandate's lender
+ *   authorizeMandate    -> the debtor only (staff cannot call it on their behalf)
+ *   suspend/reactivate  -> staff of the mandate's lender
+ *   revokeMandate       -> the debtor, or staff of the mandate's lender
  *   admin queries       -> staff only
  */
 
 import { ConvexError, v } from 'convex/values';
-import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
+import type { Doc } from '../_generated/dataModel';
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type QueryCtx,
+} from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
 import {
   assertAuthenticated,
+  assertOwner,
   assertOwnerOrTenantStaff,
   assertStaff,
   assertTenantStaff,
+  institutionIdForUser,
 } from '../lib/auth';
 import { assertCallerFeatureEnabled } from '../lib/entitlements';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
@@ -41,6 +51,17 @@ import {
   tenantReadScope,
 } from '../lib/tenancy';
 import { mandateFrequency, mandateStatus, mandateType } from '../schema';
+
+/**
+ * The lender that owns a mandate, for `assertTenantStaff`. A mandate with neither a loan nor
+ * a lender stamp goes by its debtor's lender.
+ */
+export async function mandateInstitution(ctx: QueryCtx, mandate: Doc<'mandates'>) {
+  return (
+    (await resolveRecordInstitution(ctx, mandate)) ??
+    (await institutionIdForUser(ctx, mandate.debtorUserId))
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Mutations
@@ -84,6 +105,11 @@ export const createMandate = mutation({
         throw new ConvexError({ code: 'NOT_FOUND', message: 'Linked loan not found' });
       }
       await assertOwnerOrTenantStaff(ctx, loan.userId, loan.institutionId);
+      if (loan.userId !== userId) {
+        // The guard above cannot place a loan that carries no lender stamp.
+        const institutionId = await resolveRecordInstitution(ctx, { loanId: loan._id });
+        if (institutionId) await assertTenantStaff(ctx, institutionId);
+      }
       debtorUserId = loan.userId;
     }
 
@@ -180,6 +206,7 @@ export const createMandate = mutation({
 
 /**
  * Submit a mandate for authorization (draft -> pending_authorization).
+ * Either the debtor or staff of the mandate's lender can submit.
  */
 export const submitMandate = mutation({
   args: {
@@ -190,6 +217,11 @@ export const submitMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
+    if (mandate.debtorUserId !== userId) {
+      await assertStaff(ctx);
+      const institutionId = await mandateInstitution(ctx, mandate);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
 
     const transition = validateMandateTransition(
       mandate.status as MandateStatus,
@@ -229,7 +261,7 @@ export const submitMandate = mutation({
 
 /**
  * Authorize a mandate (pending_authorization -> active).
- * The debtor confirms the debit authorization.
+ * The debtor confirms the debit authorization. Staff cannot call this on their behalf.
  */
 export const authorizeMandate = mutation({
   args: {
@@ -241,10 +273,14 @@ export const authorizeMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
+    await assertOwner(ctx, mandate.debtorUserId);
 
-    const transition = validateMandateTransition(mandate.status as MandateStatus, 'active');
-    if (!transition.valid) {
-      throw new ConvexError({ code: 'INVALID_TRANSITION', message: transition.reason });
+    // The shared table also allows suspended -> active, but lifting a suspension is for staff.
+    if (mandate.status !== 'pending_authorization') {
+      throw new ConvexError({
+        code: 'INVALID_TRANSITION',
+        message: `Only a mandate awaiting authorization can be authorized; this one is "${mandate.status}"`,
+      });
     }
 
     const now = Date.now();
@@ -308,7 +344,7 @@ export const suspendMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
-    const institutionId = await resolveRecordInstitution(ctx, mandate);
+    const institutionId = await mandateInstitution(ctx, mandate);
     if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const transition = validateMandateTransition(mandate.status as MandateStatus, 'suspended');
@@ -356,12 +392,15 @@ export const reactivateMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
-    const institutionId = await resolveRecordInstitution(ctx, mandate);
+    const institutionId = await mandateInstitution(ctx, mandate);
     if (institutionId) await assertTenantStaff(ctx, institutionId);
 
-    const transition = validateMandateTransition(mandate.status as MandateStatus, 'active');
-    if (!transition.valid) {
-      throw new ConvexError({ code: 'INVALID_TRANSITION', message: transition.reason });
+    // The shared table also allows pending_authorization -> active, but that step is the debtor's.
+    if (mandate.status !== 'suspended') {
+      throw new ConvexError({
+        code: 'INVALID_TRANSITION',
+        message: `Only a suspended mandate can be reactivated; this one is "${mandate.status}"`,
+      });
     }
 
     // Recalculate next execution date from now
@@ -403,7 +442,7 @@ export const reactivateMandate = mutation({
 
 /**
  * Revoke a mandate (any non-terminal -> revoked).
- * Either the debtor or staff can revoke.
+ * Either the debtor or staff of the mandate's lender can revoke.
  */
 export const revokeMandate = mutation({
   args: {
@@ -415,6 +454,11 @@ export const revokeMandate = mutation({
     await assertCallerFeatureEnabled(ctx, 'mandates');
     const mandate = await ctx.db.get(mandateId);
     if (!mandate) throw new ConvexError({ code: 'NOT_FOUND', message: 'Mandate not found' });
+    if (mandate.debtorUserId !== userId) {
+      await assertStaff(ctx);
+      const institutionId = await mandateInstitution(ctx, mandate);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
+    }
 
     const transition = validateMandateTransition(mandate.status as MandateStatus, 'revoked');
     if (!transition.valid) {
@@ -619,7 +663,7 @@ export const getMandateByRef = query({
       .query('mandates')
       .withIndex('by_mandateRef', (q) => q.eq('mandateRef', mandateRef))
       .first();
-    const institutionId = mandate && (await resolveRecordInstitution(ctx, mandate));
+    const institutionId = mandate && (await mandateInstitution(ctx, mandate));
     if (institutionId) await assertTenantStaff(ctx, institutionId);
     assertSameTenant(await tenantReadScope(ctx), mandate?.institutionId);
     return mandate;
@@ -636,7 +680,7 @@ export const getMandate = query({
   handler: async (ctx, { mandateId }) => {
     await assertStaff(ctx);
     const mandate = await ctx.db.get(mandateId);
-    const institutionId = mandate && (await resolveRecordInstitution(ctx, mandate));
+    const institutionId = mandate && (await mandateInstitution(ctx, mandate));
     if (institutionId) await assertTenantStaff(ctx, institutionId);
     return mandate;
   },

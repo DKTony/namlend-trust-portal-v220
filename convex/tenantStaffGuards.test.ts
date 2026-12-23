@@ -1481,6 +1481,14 @@ const queries: QueryCase[] = [
     },
   },
   {
+    name: 'accounts.getAccount (owner, no lender stamp)',
+    arrange: async (t, w) => {
+      const accountId = await seedAccount(t, w, w.borrower);
+      await unstampRecords(t);
+      return (c) => c.query(api.ontology.accounts.getAccount, { accountId });
+    },
+  },
+  {
     name: 'accounts.getAccountByNumber',
     arrange: async (t, w) => {
       await seedAccount(t, w, w.borrower);
@@ -1549,6 +1557,25 @@ describe.each(queries.map((c) => [c.name, c] as const))('%s', (_name, { arrange 
     await unbindUser(t, w.borrower);
     await expect(call(as(t, w.staffA))).resolves.toBeDefined();
   });
+});
+
+test('a client can still read their own account, and only their own', async () => {
+  const t = convexTest(schema, modules);
+  const w = await seedWorld(t);
+  const accountId = await seedAccount(t, w, w.borrower);
+  const read = (userId: Id<'users'>) =>
+    as(t, userId).query(api.ontology.accounts.getAccount, { accountId });
+  const otherClient = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert('users', {});
+    await ctx.db.insert('userRoles', { userId, role: 'client', createdAt: Date.now() });
+    return userId;
+  });
+
+  await expect(read(w.borrower)).resolves.toMatchObject({ _id: accountId });
+  await expect(read(otherClient)).rejects.toMatchObject(FORBIDDEN);
+  await unstampRecords(t);
+  await expect(read(w.borrower)).resolves.toMatchObject({ _id: accountId });
+  await expect(read(otherClient)).rejects.toMatchObject(FORBIDDEN);
 });
 
 test('a borrower can still read the approval request for their own loan', async () => {

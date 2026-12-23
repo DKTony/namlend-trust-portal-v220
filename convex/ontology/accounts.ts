@@ -281,11 +281,13 @@ export const getAccount = query({
   handler: async (ctx, { accountId }) => {
     const account = await ctx.db.get(accountId);
     if (!account) return null;
-    if (account.ownerId) {
-      await assertOwnerOrTenantStaff(ctx, account.ownerId, account.institutionId);
-    } else {
-      await assertStaff(ctx);
-      if (account.institutionId) await assertTenantStaff(ctx, account.institutionId);
+    const callerId = account.ownerId
+      ? await assertOwnerOrTenantStaff(ctx, account.ownerId, account.institutionId)
+      : await assertStaff(ctx);
+    if (callerId !== account.ownerId) {
+      // The guard above cannot place an owned account that carries no lender stamp.
+      const institutionId = await accountLender(ctx, account);
+      if (institutionId) await assertTenantStaff(ctx, institutionId);
     }
     return account;
   },

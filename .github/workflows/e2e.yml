@@ -41,7 +41,9 @@ jobs:
   e2e-trusted:
     name: Full E2E (protected disposable preview)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    # Pinned: the locked Playwright (1.59) ships no Chromium for ubuntu-26.04, which
+    # ubuntu-latest now resolves to. Raise this together with @playwright/test.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     # Configure this environment with required reviewers and a Convex Preview
     # Deploy Key. Pull-request jobs never enter it or receive its secret.

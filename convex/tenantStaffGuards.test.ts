@@ -10,7 +10,7 @@
  */
 import { convexTest, type TestConvex } from 'convex-test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { api } from './_generated/api';
+import { api, internal } from './_generated/api';
 import type { Id, TableNames } from './_generated/dataModel';
 import schema from './schema';
 
@@ -1966,5 +1966,113 @@ describe('staff lists apply the lender scope before the limit', () => {
       unresolvedAlerts: 0,
       recentReceipts: 0,
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Institution setup reaches across lenders, so no lender's own admin may run it
+// ---------------------------------------------------------------------------
+
+describe('institution setup needs a platform owner', () => {
+  const setPlatformRole = (
+    t: T,
+    userId: Id<'users'>,
+    platformRole: 'platform_owner' | 'platform_support',
+    status: 'active' | 'suspended' = 'active'
+  ) =>
+    t.run(async (ctx) =>
+      ctx.db.insert('platformAdmins', { userId, platformRole, status, createdAt: Date.now() })
+    );
+
+  const setup: Array<{ name: string; call: (caller: Caller, w: World) => Promise<unknown> }> = [
+    {
+      name: 'institutions.createInstitution',
+      call: (c) =>
+        c.mutation(api.ontology.institutions.createInstitution, {
+          name: 'Lender C',
+          shortCode: 'LENDERC',
+          type: 'lender',
+        }),
+    },
+    {
+      name: 'institutions.backfillInstitutionId',
+      call: (c, w) =>
+        c.mutation(api.ontology.institutions.backfillInstitutionId, { institutionId: w.lenderA }),
+    },
+    {
+      name: 'institutions.seedOgFinancialServices',
+      call: (c) => c.mutation(api.ontology.institutions.seedOgFinancialServices, {}),
+    },
+  ];
+
+  /** A world with an unstamped loan, so the backfill has something to claim. */
+  async function arrange() {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const loanId = await seedLoan(t, w, 'active');
+    await unstamp(t, loanId);
+    return { t, w, loanId };
+  }
+
+  test.each(setup.map((s) => [s.name, s] as const))(
+    '%s: refused for lender admins and platform support',
+    async (_name, { call }) => {
+      const { t, w } = await arrange();
+      await setPlatformRole(t, w.officerA, 'platform_support');
+      // Support staff who are also a lender's admin gain nothing from holding both roles.
+      await setPlatformRole(t, w.staffB, 'platform_support');
+
+      for (const userId of [w.staffA, w.unboundStaff, w.officerA, w.staffB, w.borrower]) {
+        await expectRefusedUntouched(t, () => call(as(t, userId), w));
+      }
+    }
+  );
+
+  test.each(setup.map((s) => [s.name, s] as const))(
+    '%s: refused for a suspended platform owner',
+    async (_name, { call }) => {
+      const { t, w } = await arrange();
+      await setPlatformRole(t, w.staffA, 'platform_owner', 'suspended');
+      await expectRefusedUntouched(t, () => call(as(t, w.staffA), w));
+    }
+  );
+
+  test.each(setup.map((s) => [s.name, s] as const))(
+    '%s: a platform owner needs no lender role',
+    async (_name, { call }) => {
+      const { t, w } = await arrange();
+      const owner = await t.run(async (ctx) => ctx.db.insert('users', {}));
+      await setPlatformRole(t, owner, 'platform_owner');
+      await expectWrites(t, () => call(as(t, owner), w));
+    }
+  );
+
+  // A new deployment has no platform owner. The control-plane seed creates one, and needs
+  // none of the three functions to have run first.
+  test('the control-plane seed creates an owner who can then run them', async () => {
+    const t = convexTest(schema, modules);
+    const owner = await t.run(async (ctx) => {
+      const userId = await ctx.db.insert('users', {});
+      const now = Date.now();
+      await ctx.db.insert('profiles', {
+        userId,
+        email: 'owner@example.test',
+        kycStatus: 'pending',
+        createdAt: now,
+        updatedAt: now,
+      });
+      return userId;
+    });
+    await t.mutation(internal.platform.seed.seedControlPlane, { ownerEmail: 'owner@example.test' });
+
+    const institutionId = await as(t, owner).mutation(api.ontology.institutions.createInstitution, {
+      name: 'Lender C',
+      shortCode: 'LENDERC',
+      type: 'lender',
+    });
+    await as(t, owner).mutation(api.ontology.institutions.backfillInstitutionId, { institutionId });
+    expect(
+      await as(t, owner).mutation(api.ontology.institutions.seedOgFinancialServices, {})
+    ).toMatchObject({ alreadyExists: true });
   });
 });

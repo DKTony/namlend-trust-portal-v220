@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/integrations/convex/api';
 import { cn } from '@/lib/utils';
 import { useMutation, useQuery } from 'convex/react';
@@ -15,6 +16,8 @@ import { useState } from 'react';
 export function InstitutionsDashboard() {
   const institutions = useQuery(api.ontology.institutions.listInstitutions, {});
   const seedTenant = useMutation(api.ontology.institutions.seedOgFinancialServices);
+  // The server allows only a platform owner to seed; this just avoids a button that always fails.
+  const { isPlatformOwner } = useAuth();
   const { toast } = useToast();
   const [seeding, setSeeding] = useState(false);
 
@@ -48,12 +51,14 @@ export function InstitutionsDashboard() {
             Multi-institution model with temporal configuration
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleSeed} disabled={seeding}>
-            <RefreshCw className={cn('h-4 w-4 mr-2', seeding && 'animate-spin')} />
-            Seed OG Financial Services
-          </Button>
-        </div>
+        {isPlatformOwner && (
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleSeed} disabled={seeding}>
+              <RefreshCw className={cn('h-4 w-4 mr-2', seeding && 'animate-spin')} />
+              Seed OG Financial Services
+            </Button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -68,12 +73,16 @@ export function InstitutionsDashboard() {
             <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
             <p className="text-lg font-medium mb-2">No Institutions</p>
             <p className="text-sm text-muted-foreground mb-4">
-              Seed the default OG Financial Services institution to get started.
+              {isPlatformOwner
+                ? 'Seed the default OG Financial Services institution to get started.'
+                : 'A platform owner needs to add the first institution.'}
             </p>
-            <Button onClick={handleSeed} disabled={seeding}>
-              <Plus className="h-4 w-4 mr-2" />
-              Seed OG Financial Services
-            </Button>
+            {isPlatformOwner && (
+              <Button onClick={handleSeed} disabled={seeding}>
+                <Plus className="h-4 w-4 mr-2" />
+                Seed OG Financial Services
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (

@@ -2,9 +2,9 @@
 /**
  * Password sign-in and sign-up, through the real `auth:signIn` action.
  *
- * Convex stops a mutation after 1 second of compute, and one Scrypt hash can take longer
- * than that. These tests pin two things: no hash ever runs inside a mutation, and moving
- * it out changed nothing a user or an attacker can observe.
+ * The library's JavaScript Scrypt takes about 15 seconds in Convex's default runtime, and a
+ * mutation is stopped after 1. These tests pin two things: sign-in and sign-up never use it,
+ * and hashing in Node instead changed nothing a user or an attacker can observe.
  *
  * Run: npm run test:convex
  */
@@ -72,46 +72,49 @@ async function withExistingAccount(password = PASSWORD) {
   return { t, secret };
 }
 
-/** Records where each Scrypt call came from, while still doing the real work. */
-function recordHashCallers() {
-  const callers: string[] = [];
-  const { hash, verify } = Scrypt.prototype;
-  vi.spyOn(Scrypt.prototype, 'hash').mockImplementation(function (this: Scrypt, ...args) {
-    callers.push(new Error().stack ?? '');
-    return hash.apply(this, args);
-  });
-  vi.spyOn(Scrypt.prototype, 'verify').mockImplementation(function (this: Scrypt, ...args) {
-    callers.push(new Error().stack ?? '');
-    return verify.apply(this, args);
-  });
-  return callers;
+/** Watches the library's JavaScript Scrypt, the one that is too slow for the default runtime. */
+function watchSlowScrypt() {
+  return [vi.spyOn(Scrypt.prototype, 'hash'), vi.spyOn(Scrypt.prototype, 'verify')];
 }
-/** The library's mutation handlers all live in its `mutations/` folder. */
-const insideMutation = (stack: string) => /implementation\/mutations\//.test(stack);
 
-describe('no password hash runs inside a mutation', () => {
+describe('the slow JavaScript hash is never used', () => {
   test('signing in', async () => {
     const { t } = await withExistingAccount();
-    const callers = recordHashCallers();
+    const slow = watchSlowScrypt();
     await signIn(t, PASSWORD);
-    expect(callers).toHaveLength(1);
-    expect(callers.filter(insideMutation)).toEqual([]);
+    for (const spy of slow) expect(spy).not.toHaveBeenCalled();
   });
 
   test('signing up', async () => {
     const t = setup();
-    const callers = recordHashCallers();
+    const slow = watchSlowScrypt();
     await signUp(t, PASSWORD);
-    expect(callers).toHaveLength(1);
-    expect(callers.filter(insideMutation)).toEqual([]);
+    for (const spy of slow) expect(spy).not.toHaveBeenCalled();
   });
 
   test('signing up with an email that already has an account', async () => {
     const { t } = await withExistingAccount();
-    const callers = recordHashCallers();
+    const slow = watchSlowScrypt();
     await expect(signUp(t, 'Wrong-password-1')).rejects.toThrow('already exists');
-    expect(callers).toHaveLength(1);
-    expect(callers.filter(insideMutation)).toEqual([]);
+    for (const spy of slow) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('hashes stay interchangeable with the library', () => {
+  // The same visible text typed two ways: one accented character, or a letter plus an accent.
+  const composed = 'P\u00e4ssword-1';
+  const decomposed = 'Pa\u0308ssword-1';
+
+  test('a library hash accepts the same accented password typed another way', async () => {
+    const { t } = await withExistingAccount(composed);
+    expect((await signIn(t, decomposed)).tokens?.token).toEqual(expect.any(String));
+  });
+
+  test('the library accepts a hash that sign-up stored', async () => {
+    const t = setup();
+    await signUp(t, decomposed);
+    const [account] = await accounts(t);
+    expect(await new Scrypt().verify(account.secret ?? '', composed)).toBe(true);
   });
 });
 

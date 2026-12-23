@@ -1,24 +1,25 @@
 /**
- * Email and password provider that hashes in the action, not in a mutation.
+ * Email and password provider that hashes in Node, not in a mutation.
  *
- * The library's own `Password` provider runs Scrypt inside the `auth:store` mutation.
- * Convex stops a mutation after 1 second of compute, and on a slow machine one hash takes
- * longer than that, so every password sign-in fails. Actions have no such limit.
+ * The library's own `Password` provider runs a JavaScript Scrypt inside the `auth:store`
+ * mutation. In Convex's default runtime that takes about 15 seconds, and a mutation is
+ * stopped after 1, so every password sign-in fails.
  *
- * So `authorize` (an action) checks the password against the stored hash, and hands the
- * mutation that stored hash as proof of a match. The mutation only compares the two, and
- * still owns the failed-attempt limit, where database transactions stop parallel guesses
- * from slipping past it. Hash format and strength are unchanged: existing passwords work.
+ * So `authorize` (an action) has actions/passwordHash.ts check the password against the
+ * stored hash, and hands the mutation that stored hash as proof of a match. The mutation only
+ * compares the two, and still owns the failed-attempt limit, where database transactions stop
+ * parallel guesses from slipping past it. Hash format and strength are unchanged: existing
+ * passwords work.
  */
 import { ConvexCredentials } from '@convex-dev/auth/providers/ConvexCredentials';
 import { createAccount, retrieveAccount } from '@convex-dev/auth/server';
 import type { GenericActionCtx } from 'convex/server';
 import type { Value } from 'convex/values';
-import { Scrypt } from 'lucia';
+import { internal } from '../_generated/api';
 import type { DataModel, Doc } from '../_generated/dataModel';
 
 const PROVIDER = 'password';
-/** 16-byte salt and 64-byte key, as `Scrypt.hash` writes them. */
+/** 16-byte salt and 64-byte key in hex, as actions/passwordHash.ts writes them. */
 const SCRYPT_HASH = /^[0-9a-f]{32}:[0-9a-f]{128}$/;
 /** Sent when the password is wrong. Not hash-shaped, so it can never equal a stored hash. */
 const NO_MATCH = 'no-match';
@@ -26,9 +27,17 @@ const NO_MATCH = 'no-match';
 type Params = Record<string, Value | undefined>;
 type Profile = Pick<Doc<'users'>, 'name' | 'phone'> & { email: string };
 
-async function proofOfPassword(password: string, storedHash: string | undefined) {
+async function proofOfPassword(
+  ctx: GenericActionCtx<DataModel>,
+  password: string,
+  storedHash: string | undefined
+): Promise<string> {
   if (!storedHash || !SCRYPT_HASH.test(storedHash)) return NO_MATCH;
-  return (await new Scrypt().verify(storedHash, password)) ? storedHash : NO_MATCH;
+  const matches: boolean = await ctx.runAction(internal.actions.passwordHash.verify, {
+    password,
+    storedHash,
+  });
+  return matches ? storedHash : NO_MATCH;
 }
 
 async function findAccount(ctx: GenericActionCtx<DataModel>, email: string) {
@@ -58,7 +67,7 @@ export function passwordProvider({ profile }: { profile: (params: Params) => Pro
 
       if (flow === 'signIn') {
         if (!existing) throw new Error('InvalidAccountId');
-        const secret = await proofOfPassword(password, existing.secret);
+        const secret = await proofOfPassword(ctx, password, existing.secret);
         const { user } = await retrieveAccount(ctx, {
           provider: PROVIDER,
           account: { id: email, secret },
@@ -68,9 +77,9 @@ export function passwordProvider({ profile }: { profile: (params: Params) => Pro
 
       // For an email that already has an account the library treats sign-up as a sign-in
       // attempt, so it needs the same proof and counts towards the same limit.
-      const secret = existing
-        ? await proofOfPassword(password, existing.secret)
-        : await new Scrypt().hash(password);
+      const secret: string = existing
+        ? await proofOfPassword(ctx, password, existing.secret)
+        : await ctx.runAction(internal.actions.passwordHash.hash, { password });
       const { user } = await createAccount(ctx, {
         provider: PROVIDER,
         account: { id: email, secret },

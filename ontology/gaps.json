@@ -1,17 +1,17 @@
 {
-  "commitSha": "f68f17bcb1ee3194ff50eadec28e10b696a936c9",
-  "extractedAt": "2026-12-22T06:36:03.080Z",
+  "commitSha": "90e83f842a5515788de163603e7533fb170014ea",
+  "extractedAt": "2026-12-31T09:49:05.444Z",
   "gaps": [
     {
       "evidenceRefs": [
-        "evidence:162ca58f308660c0"
+        "evidence:26ca924ba0a958cd"
       ],
       "id": "GAP-0153FC69A0F7",
       "issue": "./gap-register.md#gap-0153fc69a0f7",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:tigerBeetleReconciliation",
@@ -19,14 +19,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:793ff6427f39ee85"
+        "evidence:bed4d1eee79abc77"
       ],
       "id": "GAP-039C753A8E3B",
       "issue": "./gap-register.md#gap-039c753a8e3b",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:snapshots",
@@ -34,14 +34,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:849dcbaf4145769f"
+        "evidence:90ffd9bd9d0a254b"
       ],
       "id": "GAP-062E3A42BE71",
       "issue": "./gap-register.md#gap-062e3a42be71",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/resizable.tsx#ResizablePanelGroup",
@@ -49,14 +49,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:dfde10afefde1417"
+        "evidence:a3196bf9b09a51bf"
       ],
       "id": "GAP-08A6D72E84E7",
       "issue": "./gap-register.md#gap-08a6d72e84e7",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/breadcrumb.tsx#BreadcrumbSeparator",
@@ -64,14 +64,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:879bf8f4a34517fe"
+        "evidence:bd79315e22118c1f"
       ],
       "id": "GAP-0EEB6CAF8B87",
       "issue": "./gap-register.md#gap-0eeb6caf8b87",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:complianceReports",
@@ -79,29 +79,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:573f562afc53b5be"
-      ],
-      "id": "GAP-11FA22723A0F",
-      "issue": "./gap-register.md#gap-11fa22723a0f",
-      "kind": "TABLE_CONNECTIVITY",
-      "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
-      "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
-      "severity": "medium",
-      "status": "open",
-      "subjectId": "table:loanProcessingFailures",
-      "summary": "table:loanProcessingFailures has 0 statically resolved readers and 2 writers."
-    },
-    {
-      "evidenceRefs": [
-        "evidence:ecbe1f62a792fdce"
+        "evidence:cbf6aed9d996bf41"
       ],
       "id": "GAP-14040B895A59",
       "issue": "./gap-register.md#gap-14040b895a59",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:agreementSettings",
@@ -109,14 +94,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:85590b7cd2f21f26"
+        "evidence:44f1f14b5b39242d"
       ],
       "id": "GAP-14A7F45E9A75",
       "issue": "./gap-register.md#gap-14a7f45e9a75",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:tigerBeetleTransfers",
@@ -124,14 +109,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:30641a8e0bb8321c"
+        "evidence:dc352512d4c58216"
       ],
       "id": "GAP-14F4AE331785",
       "issue": "./gap-register.md#gap-14f4ae331785",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/sheet.tsx#SheetFooter",
@@ -139,14 +124,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f908a2402f7540b2"
+        "evidence:20aa13fa0555c19a"
       ],
       "id": "GAP-1592DE439864",
       "issue": "./gap-register.md#gap-1592de439864",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:tigerBeetleAccounts",
@@ -154,14 +139,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4abec2c654e76f03"
+        "evidence:4ba4e1016e98a504"
       ],
       "id": "GAP-16D7E87B04AB",
       "issue": "./gap-register.md#gap-16d7e87b04ab",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/client/sections/BankingSection.tsx#BankingSectionProfile",
@@ -169,14 +154,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7bd77309492cec76"
+        "evidence:efd2e4f201dd5a67"
       ],
       "id": "GAP-17FC56BB9F3D",
       "issue": "./gap-register.md#gap-17fc56bb9f3d",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/sheet.tsx#SheetHeader",
@@ -184,14 +169,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:26e1170dad66c081"
+        "evidence:822db0f786606db8"
       ],
       "id": "GAP-1964130F3CFA",
       "issue": "./gap-register.md#gap-1964130f3cfa",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:settlementHolidays",
@@ -199,14 +184,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:43eba503368e4d0f"
+        "evidence:d24eaf4d86ddec7c"
       ],
       "id": "GAP-1AC306484B08",
       "issue": "./gap-register.md#gap-1ac306484b08",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ips/VPAInput.tsx#VPAInput",
@@ -214,14 +199,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:169054e2ef621c03"
+        "evidence:589b225ffc2180c1"
       ],
       "id": "GAP-1B00EC98F59D",
       "issue": "./gap-register.md#gap-1b00ec98f59d",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:settlementExposures",
@@ -229,14 +214,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:33d900b3c961139d"
+        "evidence:63eedbcc4499b11e"
       ],
       "id": "GAP-1D4E2E185541",
       "issue": "./gap-register.md#gap-1d4e2e185541",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ontology/mandates.hasActiveMandate",
@@ -244,14 +229,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:23cef5f511de7a2f"
+        "evidence:113e5615fedbaece"
       ],
       "id": "GAP-1E2A92D5A921",
       "issue": "./gap-register.md#gap-1e2a92d5a921",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/drawer.tsx#Drawer",
@@ -259,14 +244,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:253906e5b216ad63"
+        "evidence:2b65838c83e26f56"
       ],
       "id": "GAP-22965BD4367B",
       "issue": "./gap-register.md#gap-22965bd4367b",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ontology/consentRecords.checkConsent",
@@ -274,14 +259,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e31e72a623a2da1b"
+        "evidence:382cf632c71815fe"
       ],
       "id": "GAP-238E10756E27",
       "issue": "./gap-register.md#gap-238e10756e27",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:seedMutations.markProfileAsGoogleSignup",
@@ -289,14 +274,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f3b022cc3b8d83b9"
+        "evidence:30c713af11ffdbbb"
       ],
       "id": "GAP-24582697D5BF",
       "issue": "./gap-register.md#gap-24582697d5bf",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:approvalHistory",
@@ -304,14 +289,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:266ea96fc4941a46"
+        "evidence:cbcc6964e9e49b76"
       ],
       "id": "GAP-27E9E39237FD",
       "issue": "./gap-register.md#gap-27e9e39237fd",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:auditLogs",
@@ -319,14 +304,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ec3749738972dd1b"
+        "evidence:d55dddb527553886"
       ],
       "id": "GAP-2D9C34AE5B16",
       "issue": "./gap-register.md#gap-2d9c34ae5b16",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ips/IPSHistoryList.tsx#TransactionRow",
@@ -334,14 +319,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:cf36de3abdf6b080"
+        "evidence:c6f5697a1e2bcc8a"
       ],
       "id": "GAP-2E899E24A27D",
       "issue": "./gap-register.md#gap-2e899e24a27d",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:ipsApiLogs",
@@ -349,14 +334,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b19354eccdd10077"
+        "evidence:6a7c40b6532a26a7"
       ],
       "id": "GAP-3171A1D9F062",
       "issue": "./gap-register.md#gap-3171a1d9f062",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/banking/LinkedAccountsTab.tsx#LinkedAccountsTab",
@@ -364,14 +349,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6d4a74e32e41ca0e"
+        "evidence:080f324addc697a7"
       ],
       "id": "GAP-327E607A2F40",
       "issue": "./gap-register.md#gap-327e607a2f40",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/Auth.tsx#FieldError",
@@ -379,14 +364,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:55c07524d7cdd56f"
+        "evidence:7c4076c8b678156b"
       ],
       "id": "GAP-32A6290D3D61",
       "issue": "./gap-register.md#gap-32a6290d3d61",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/context-menu.tsx#ContextMenuShortcut",
@@ -394,14 +379,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f072a0778586a44e"
+        "evidence:a521539159c6996b"
       ],
       "id": "GAP-39449359F3B3",
       "issue": "./gap-register.md#gap-39449359f3b3",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/shared/CreditScoreSummary.tsx#CreditScoreSummary",
@@ -409,14 +394,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fd1ffe13c4b134ca"
+        "evidence:7f97726a074eb96f"
       ],
       "id": "GAP-3BE0309E5F41",
       "issue": "./gap-register.md#gap-3be0309e5f41",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/shared/NotificationCenter.tsx#NotificationItem",
@@ -424,14 +409,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ff918c4de23f3a60"
+        "evidence:b0f181dd446018d6"
       ],
       "id": "GAP-4185E989BBBD",
       "issue": "./gap-register.md#gap-4185e989bbbd",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/client/ClientProfileHeader.tsx#ClientProfileHeader",
@@ -439,14 +424,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e497f35a09ebaa9c"
+        "evidence:aa160533a7147cc0"
       ],
       "id": "GAP-4333C84CCF3F",
       "issue": "./gap-register.md#gap-4333c84ccf3f",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/drawer.tsx#DrawerFooter",
@@ -454,14 +439,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:35e25420dcbce732"
+        "evidence:97616a6a32ce6b61"
       ],
       "id": "GAP-4A458E370CCD",
       "issue": "./gap-register.md#gap-4a458e370ccd",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ips/IPSTransactionStatus.tsx#IPSTransactionStatus",
@@ -469,14 +454,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6f59efa8a523b8ae"
+        "evidence:b80e79bb886546d9"
       ],
       "id": "GAP-4BBE145E73CF",
       "issue": "./gap-register.md#gap-4bbe145e73cf",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/adaptive/AdaptiveShell.tsx#AdaptiveShell",
@@ -484,14 +469,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e3de867a31b90ed4"
+        "evidence:bbd46d03c8304fbf"
       ],
       "id": "GAP-4D9749FB3614",
       "issue": "./gap-register.md#gap-4d9749fb3614",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:documentAccessGrants",
@@ -499,14 +484,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b492e71a8d423b5e"
+        "evidence:fd678dea5d7625e8"
       ],
       "id": "GAP-4DE4D174E8E0",
       "issue": "./gap-register.md#gap-4de4d174e8e0",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:communicationLogs",
@@ -514,14 +499,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0fa3509f516867e5"
+        "evidence:8ce26e82f14e3fa1"
       ],
       "id": "GAP-4F23C8679F9A",
       "issue": "./gap-register.md#gap-4f23c8679f9a",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/agreement/AgreementDocument.tsx#Block",
@@ -529,14 +514,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1332ef7c9bf47672"
+        "evidence:88e24fec0f3c4a3e"
       ],
       "id": "GAP-509E5E4A37C1",
       "issue": "./gap-register.md#gap-509e5e4a37c1",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:settlementWindows",
@@ -544,14 +529,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b43fe35a7b2b7b21"
+        "evidence:32069a284da00890"
       ],
       "id": "GAP-512E383B3BA8",
       "issue": "./gap-register.md#gap-512e383b3ba8",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:notificationPreferences",
@@ -559,14 +544,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e99ecab3498b6aa4"
+        "evidence:5dacba4e3e4ce97c"
       ],
       "id": "GAP-5513CC12071A",
       "issue": "./gap-register.md#gap-5513cc12071a",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:vpaRegistry",
@@ -574,14 +559,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8f6c881d1d4b2913"
+        "evidence:f96cf53f17d81f92"
       ],
       "id": "GAP-575539C89D81",
       "issue": "./gap-register.md#gap-575539c89d81",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/pagination.tsx#Pagination",
@@ -589,14 +574,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:9eaca981fdf0c684"
+        "evidence:4fdbff112409722a"
       ],
       "id": "GAP-5A82777A6897",
       "issue": "./gap-register.md#gap-5a82777a6897",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/chart.tsx#ChartStyle",
@@ -604,14 +589,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2bf03a048bf8c1e1"
+        "evidence:c23e2c0bcddd22d7"
       ],
       "id": "GAP-5D05082EAEB4",
       "issue": "./gap-register.md#gap-5d05082eaeb4",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/pagination.tsx#PaginationEllipsis",
@@ -619,14 +604,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c9fee3b1c4862977"
+        "evidence:a683f18a4b0a43d9"
       ],
       "id": "GAP-5ED42AFE4B1E",
       "issue": "./gap-register.md#gap-5ed42afe4b1e",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ippOperations.isAliasListedInternal",
@@ -634,14 +619,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5eb0de8054bec34e"
+        "evidence:f667f3e92baca111"
       ],
       "id": "GAP-5FF34CA28295",
       "issue": "./gap-register.md#gap-5ff34ca28295",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/shared/CreditScoreDisplay.tsx#CreditScoreDisplay",
@@ -649,14 +634,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8f0e7baf2fe95310"
+        "evidence:b5a32edba042a757"
       ],
       "id": "GAP-63620DA82BF7",
       "issue": "./gap-register.md#gap-63620da82bf7",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:notificationTemplates",
@@ -664,14 +649,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:18d94b4f8c5064a4"
+        "evidence:a1288aa43dbd137e"
       ],
       "id": "GAP-643F0A4913E7",
       "issue": "./gap-register.md#gap-643f0a4913e7",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/client/ClientProfileSidebar.tsx#ClientProfileSidebar",
@@ -679,14 +664,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:dc0cda7ef11e5213"
+        "evidence:7c5f3adfa5da1944"
       ],
       "id": "GAP-654E339096D9",
       "issue": "./gap-register.md#gap-654e339096d9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ips/ipsAliasDirectory.getAliasByIdValueInternal",
@@ -694,14 +679,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:103e2fee3d440a58"
+        "evidence:5b8951fc22a63b6c"
       ],
       "id": "GAP-672C2C92B901",
       "issue": "./gap-register.md#gap-672c2c92b901",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/sonner.tsx#Toaster",
@@ -709,14 +694,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ecc9df4a523a34a8"
+        "evidence:cb65e10c8584a100"
       ],
       "id": "GAP-6E9968E73AA1",
       "issue": "./gap-register.md#gap-6e9968e73aa1",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/command.tsx#CommandDialog",
@@ -724,14 +709,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e8044eb6b3d6af40"
+        "evidence:c2346937d2c03538"
       ],
       "id": "GAP-6F1DD9F2A89D",
       "issue": "./gap-register.md#gap-6f1dd9f2a89d",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/LoanAgreement.tsx#FieldError",
@@ -739,14 +724,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:817c974b42147cfd"
+        "evidence:e8200a7b0ed7ab05"
       ],
       "id": "GAP-7320B29C86FA",
       "issue": "./gap-register.md#gap-7320b29c86fa",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:portfolioMetrics",
@@ -754,14 +739,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:20b8f00305cc5ce4"
+        "evidence:faa99dd04c1a6abe"
       ],
       "id": "GAP-73D98AC3584D",
       "issue": "./gap-register.md#gap-73d98ac3584d",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:ipsDeviceBindings",
@@ -769,14 +754,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d8b3218881deaf87"
+        "evidence:05961e7f8d9f45fe"
       ],
       "id": "GAP-7B575E2B614F",
       "issue": "./gap-register.md#gap-7b575e2b614f",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/client/sections/OverviewSection.tsx#OverviewSection",
@@ -784,14 +769,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8089f6f15d770cb9"
+        "evidence:ef1e2e97efb8bc39"
       ],
       "id": "GAP-7C9FA28037F9",
       "issue": "./gap-register.md#gap-7c9fa28037f9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/dropdown-menu.tsx#DropdownMenuShortcut",
@@ -799,14 +784,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:80ed18a487c3151e"
+        "evidence:59a28082d8288cc3"
       ],
       "id": "GAP-7D0721F9D61D",
       "issue": "./gap-register.md#gap-7d0721f9d61d",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:paymentAllocations",
@@ -814,14 +799,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6127fb69110fac7d"
+        "evidence:2b7e76444da19770"
       ],
       "id": "GAP-833C360F8F12",
       "issue": "./gap-register.md#gap-833c360f8f12",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/agreement/AgreementDocument.tsx#KeyValueGrid",
@@ -829,14 +814,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8d77c61d36e2debf"
+        "evidence:7d4b1cfd1d62d5cd"
       ],
       "id": "GAP-84CA492122F7",
       "issue": "./gap-register.md#gap-84ca492122f7",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/drawer.tsx#DrawerHeader",
@@ -844,14 +829,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:448bdb8bd154efd2"
+        "evidence:d2f3c445d1e73dad"
       ],
       "id": "GAP-8709371ECE82",
       "issue": "./gap-register.md#gap-8709371ece82",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/shared/SignOutButton.tsx#SignOutButton",
@@ -859,14 +844,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:37ccc6c444e48b25"
+        "evidence:161593b69d261533"
       ],
       "id": "GAP-8A22DEBFF04F",
       "issue": "./gap-register.md#gap-8a22debff04f",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/adaptive/AdaptiveDialog.tsx#AdaptiveDialog",
@@ -874,14 +859,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ce0bf410f9913d96"
+        "evidence:4af3373eac1e5b49"
       ],
       "id": "GAP-8BFDBA24F880",
       "issue": "./gap-register.md#gap-8bfdba24f880",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ips/ipsApiLogs.getLatestApiLogByRequestMsgId",
@@ -889,14 +874,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0abda05b868e554f"
+        "evidence:99cd95407032cc3f"
       ],
       "id": "GAP-939E37284B06",
       "issue": "./gap-register.md#gap-939e37284b06",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/AdminDashboard.tsx#AdminDashboard",
@@ -904,14 +889,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6cc8db04ebaf7224"
+        "evidence:4ca000e1b1c5e2fe"
       ],
       "id": "GAP-947A14594ECA",
       "issue": "./gap-register.md#gap-947a14594eca",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/Header.tsx#Header",
@@ -919,14 +904,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:630cbb6a91bb9874"
+        "evidence:5204c2321410a8d7"
       ],
       "id": "GAP-9CE9EC58D0D4",
       "issue": "./gap-register.md#gap-9ce9ec58d0d4",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/toaster.tsx#Toaster",
@@ -934,14 +919,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ed8e306c087b6f26"
+        "evidence:09a8e6aa32a2589d"
       ],
       "id": "GAP-9DCE59A4B4C5",
       "issue": "./gap-register.md#gap-9dce59a4b4c5",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/agreement/AgreementDocument.tsx#SignatureGrid",
@@ -949,14 +934,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:bcaa616661fe003f"
+        "evidence:b03ddcc9fa72a231"
       ],
       "id": "GAP-A75E1CD86838",
       "issue": "./gap-register.md#gap-a75e1cd86838",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/Auth.tsx#Busy",
@@ -964,14 +949,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e44b0718da487128"
+        "evidence:a73364cd29c5f66a"
       ],
       "id": "GAP-A8CCFF7D4090",
       "issue": "./gap-register.md#gap-a8ccff7d4090",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/calendar.tsx#Calendar",
@@ -979,14 +964,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:185906cf8ea19cc7"
+        "evidence:f10d2b6e02d421ed"
       ],
       "id": "GAP-AA1015CAC102",
       "issue": "./gap-register.md#gap-aa1015cac102",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:workflowInstances",
@@ -994,14 +979,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:bb4e91506404af0f"
+        "evidence:9e9bded11acb52c1"
       ],
       "id": "GAP-AD668C77830E",
       "issue": "./gap-register.md#gap-ad668c77830e",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/client/sections/EmploymentSection.tsx#EmploymentSection",
@@ -1009,14 +994,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:26b4a6e5859700df"
+        "evidence:4093602c7b0c219c"
       ],
       "id": "GAP-AF4636D503EA",
       "issue": "./gap-register.md#gap-af4636d503ea",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/command.tsx#CommandShortcut",
@@ -1024,14 +1009,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3b9ba530eb085600"
+        "evidence:857bd0a4a722b05c"
       ],
       "id": "GAP-B122BFAD3CBD",
       "issue": "./gap-register.md#gap-b122bfad3cbd",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/finance/TigerBeetleBalance.tsx#TigerBeetleBalanceInline",
@@ -1039,14 +1024,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1b3b58cc134fee86"
+        "evidence:7e038321bcb07ed4"
       ],
       "id": "GAP-B43C9B7D2C4C",
       "issue": "./gap-register.md#gap-b43c9b7d2c4c",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/resizable.tsx#ResizableHandle",
@@ -1054,14 +1039,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:603ae59af78961c4"
+        "evidence:fc22cc2ebc33b960"
       ],
       "id": "GAP-B4DF123AACE9",
       "issue": "./gap-register.md#gap-b4df123aace9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/breadcrumb.tsx#BreadcrumbEllipsis",
@@ -1069,14 +1054,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:78e733febc5650f7"
+        "evidence:be5bb82e445c311d"
       ],
       "id": "GAP-B84ECDA9DE68",
       "issue": "./gap-register.md#gap-b84ecda9de68",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/LoanApplication/steps/LoanDetailsStep.tsx#LoanDetailsStep",
@@ -1084,14 +1069,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3bb997bca986e16e"
+        "evidence:852e90902edddeb2"
       ],
       "id": "GAP-B9D9B6372F9B",
       "issue": "./gap-register.md#gap-b9d9b6372f9b",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/adaptive/ResponsiveActionBar.tsx#ResponsiveActionBar",
@@ -1099,14 +1084,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:884d3bde67974497"
+        "evidence:c329e259f897b47d"
       ],
       "id": "GAP-BA07C015D2C3",
       "issue": "./gap-register.md#gap-ba07c015d2c3",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/agreement/AgreementDocument.tsx#PageBody",
@@ -1114,14 +1099,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:810ea60a10677e9c"
+        "evidence:4e302208a54b1469"
       ],
       "id": "GAP-BE3C89DD7FE9",
       "issue": "./gap-register.md#gap-be3c89dd7fe9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/LoanApplication/steps/FinancialInfoStep.tsx#FinancialInfoStep",
@@ -1129,14 +1114,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:182d3e86b8a4f5eb"
+        "evidence:9736612e7d00ba38"
       ],
       "id": "GAP-BE718391872B",
       "issue": "./gap-register.md#gap-be718391872b",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/banking/IPPOnboardingCard.tsx#IPPOnboardingCard",
@@ -1144,14 +1129,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f90c80a05033cc6b"
+        "evidence:39c266a2871e510e"
       ],
       "id": "GAP-BF201BD7AD8E",
       "issue": "./gap-register.md#gap-bf201bd7ad8e",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/AdminDashboard/components/PaymentManagement/PaymentOverview.tsx#PaymentOverview",
@@ -1159,14 +1144,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7539b8fc47215c68"
+        "evidence:1b48c7cc2a19586c"
       ],
       "id": "GAP-C3841134CDA6",
       "issue": "./gap-register.md#gap-c3841134cda6",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/menubar.tsx#MenubarShortcut",
@@ -1174,14 +1159,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0c584cb6681e92ea"
+        "evidence:c379b9a12060f45d"
       ],
       "id": "GAP-CA6D193417AB",
       "issue": "./gap-register.md#gap-ca6d193417ab",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:sequenceCounters",
@@ -1189,14 +1174,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f3c951f99919df16"
+        "evidence:9eb42e129fcfc573"
       ],
       "id": "GAP-CCBAC3FD1BBD",
       "issue": "./gap-register.md#gap-ccbac3fd1bbd",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ui/form.tsx#FormField",
@@ -1204,14 +1189,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1564bba53107ee2b"
+        "evidence:309442e56ed82d95"
       ],
       "id": "GAP-D1CF003240B8",
       "issue": "./gap-register.md#gap-d1cf003240b8",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:institutionConfig",
@@ -1219,14 +1204,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:788decb3e57aa3e9"
+        "evidence:6c7b4ca944356216"
       ],
       "id": "GAP-D4F6639562B9",
       "issue": "./gap-register.md#gap-d4f6639562b9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/ips/IPSDisbursementForm.tsx#IPSDisbursementForm",
@@ -1234,14 +1219,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:08e2de921d25a157"
+        "evidence:37f5a8602cc97bda"
       ],
       "id": "GAP-D71C1DE53B0C",
       "issue": "./gap-register.md#gap-d71c1de53b0c",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/agreement/AgreementDocument.tsx#ScheduleTitle",
@@ -1249,14 +1234,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e4708a5c1087f922"
+        "evidence:ce69bf3da8749302"
       ],
       "id": "GAP-DB7A52A6FEE9",
       "issue": "./gap-register.md#gap-db7a52a6fee9",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/system/FeatureGate.tsx#FeatureGate",
@@ -1264,14 +1249,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f090a67979057a28"
+        "evidence:07a838cb37240b42"
       ],
       "id": "GAP-E4BAF2AD052C",
       "issue": "./gap-register.md#gap-e4baf2ad052c",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:tenantSubscriptions",
@@ -1279,14 +1264,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:728caebb8f97ea74"
+        "evidence:11dd5b1fec0a7bcf"
       ],
       "id": "GAP-E5094CAFD862",
       "issue": "./gap-register.md#gap-e5094cafd862",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/pages/AdminDashboard/components/WorkflowManagement/WorkflowStats.tsx#WorkflowStats",
@@ -1294,14 +1279,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0cade412e7b1d3b0"
+        "evidence:fa96d7c088cde552"
       ],
       "id": "GAP-E6407C27B0A0",
       "issue": "./gap-register.md#gap-e6407c27b0a0",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "function:convex:ontology/relationships.hasRelationship",
@@ -1309,14 +1294,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c45b8132a8209f74"
+        "evidence:fb75680c1c5be33f"
       ],
       "id": "GAP-E78676534A3D",
       "issue": "./gap-register.md#gap-e78676534a3d",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:settlementFeeRules",
@@ -1324,14 +1309,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:18d4c9623655cb25"
+        "evidence:3ab44b9b8e078deb"
       ],
       "id": "GAP-E8EA4EBF9E5B",
       "issue": "./gap-register.md#gap-e8ea4ebf9e5b",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:ipsAlerts",
@@ -1339,14 +1324,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d93af7f874beeccf"
+        "evidence:b207ec15c4e076d4"
       ],
       "id": "GAP-ECCA22B9BF5C",
       "issue": "./gap-register.md#gap-ecca22b9bf5c",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/banking/PaymentMethodsTab.tsx#PaymentMethodsTab",
@@ -1354,14 +1339,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:60d6272c8f63bc2f"
+        "evidence:35a36e8abb011ea3"
       ],
       "id": "GAP-ED6C6DBA601B",
       "issue": "./gap-register.md#gap-ed6c6dba601b",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:budgetEntries",
@@ -1369,14 +1354,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b3969d2f234e2fe2"
+        "evidence:13a3fcd72ef713db"
       ],
       "id": "GAP-F233CCF8F300",
       "issue": "./gap-register.md#gap-f233ccf8f300",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/banking/IPPEnrollmentSteps.tsx#IPPEnrollmentSteps",
@@ -1384,14 +1369,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:17ffa1a57c7daf8f"
+        "evidence:f476ab760071bc9b"
       ],
       "id": "GAP-F565DE673FC4",
       "issue": "./gap-register.md#gap-f565de673fc4",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:ippComplianceEvidence",
@@ -1399,14 +1384,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:00f1f9aeab249198"
+        "evidence:5b8d6657fdbdd9a5"
       ],
       "id": "GAP-F7EC381624D4",
       "issue": "./gap-register.md#gap-f7ec381624d4",
       "kind": "FUNCTIONAL_ORPHAN",
       "nextAction": "Add resolvable wiring, an explicit evidence-backed exception, or remove unreachable code.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "component:src/components/modals/LoanDetailsModal.tsx#ViewContractRow",
@@ -1414,14 +1399,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ef50e85903010b9c"
+        "evidence:517b0f08ed578844"
       ],
       "id": "GAP-F87A7F4D9DAF",
       "issue": "./gap-register.md#gap-f87a7f4d9daf",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:platformGuardrails",
@@ -1429,14 +1414,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c272e90a211c2342"
+        "evidence:7a19bedd96603343"
       ],
       "id": "GAP-FA5356EE9894",
       "issue": "./gap-register.md#gap-fa5356ee9894",
       "kind": "TABLE_CONNECTIVITY",
       "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "table:budgetLimits",
@@ -1451,7 +1436,7 @@
       "kind": "SENSITIVE_DOCUMENTATION",
       "nextAction": "Rotate or remove shared credentials from collaborative documentation and use a secret manager.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "high",
       "status": "open",
       "subjectId": "document:notion:38083bbf-4057-81fe-9528-c66d6cf00285",
@@ -1459,14 +1444,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5301721ac3764bef"
+        "evidence:aca2ccdff479430e"
       ],
       "id": "GAP-TEST-SKIP-016584717742",
       "issue": "./gap-register.md#gap-test-skip-016584717742",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/ips-payment-flow.e2e.ts#9339b8a5801c2c8f3065",
@@ -1474,14 +1459,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fcb779fbcb2684fe"
+        "evidence:af55c92bd16c8ee6"
       ],
       "id": "GAP-TEST-SKIP-0AB13266E74B",
       "issue": "./gap-register.md#gap-test-skip-0ab13266e74b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/backoffice-disbursement.e2e.ts#f4da2989e4481759c95e",
@@ -1489,14 +1474,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6fccb4deef0b97d7"
+        "evidence:ecf98c7c2534fc3e"
       ],
       "id": "GAP-TEST-SKIP-0C4650D6E88D",
       "issue": "./gap-register.md#gap-test-skip-0c4650d6e88d",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/backoffice-disbursement.e2e.ts#e8c9af42903e85bdce83",
@@ -1504,14 +1489,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f85443a3abd84ba9"
+        "evidence:18b65dd24e8d4d4b"
       ],
       "id": "GAP-TEST-SKIP-0E05D081D7B9",
       "issue": "./gap-register.md#gap-test-skip-0e05d081d7b9",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/tigerbeetle-balance.e2e.ts#d70711600bbabb0e6180",
@@ -1519,14 +1504,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:537cd4fe35374f31"
+        "evidence:96631e264edcab32"
       ],
       "id": "GAP-TEST-SKIP-1030E0B6067F",
       "issue": "./gap-register.md#gap-test-skip-1030e0b6067f",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-audit.e2e.ts#6387b7fca9b86bfd8784",
@@ -1534,14 +1519,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f6779bfecbf1fbef"
+        "evidence:f237ae774bf65d02"
       ],
       "id": "GAP-TEST-SKIP-11B2B5A24EDD",
       "issue": "./gap-register.md#gap-test-skip-11b2b5a24edd",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-analytics.e2e.ts#82165cdb0de5be4ebd85",
@@ -1549,14 +1534,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8e7714a6b820bc4e"
+        "evidence:0968160141af3003"
       ],
       "id": "GAP-TEST-SKIP-135335D56AAA",
       "issue": "./gap-register.md#gap-test-skip-135335d56aaa",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-currency.e2e.ts#03d95cbed9fb5e7a7509",
@@ -1564,14 +1549,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:22aa42690b4d350b"
+        "evidence:8c048eb6c3d44a0d"
       ],
       "id": "GAP-TEST-SKIP-14E0BC715785",
       "issue": "./gap-register.md#gap-test-skip-14e0bc715785",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/admin-rpc.e2e.ts#8ca9b3af5bf1b22f86ef",
@@ -1579,14 +1564,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:13c58e0bfa68bb57"
+        "evidence:3d795cd93544a9c4"
       ],
       "id": "GAP-TEST-SKIP-17B4FB8E1043",
       "issue": "./gap-register.md#gap-test-skip-17b4fb8e1043",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/signout.e2e.ts#d6fd4e834a9cfe69cdd2",
@@ -1594,14 +1579,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b7ce839430d20e1a"
+        "evidence:57d927821e4a6300"
       ],
       "id": "GAP-TEST-SKIP-18153F20C1FA",
       "issue": "./gap-register.md#gap-test-skip-18153f20c1fa",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-notifications.e2e.ts#de604e82d1b99c1fe846",
@@ -1609,14 +1594,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1762cd235446a4ed"
+        "evidence:b53b46fd0310bdc0"
       ],
       "id": "GAP-TEST-SKIP-1A3353D88CF3",
       "issue": "./gap-register.md#gap-test-skip-1a3353d88cf3",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/adaptive-layout.e2e.ts#872d235407d97a25480b",
@@ -1624,14 +1609,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e3ba6b9aec085fa8"
+        "evidence:7f738631bc308cca"
       ],
       "id": "GAP-TEST-SKIP-1B985C7BF34B",
       "issue": "./gap-register.md#gap-test-skip-1b985c7bf34b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/budget-tracker.e2e.ts#9339b8a5801c2c8f3065",
@@ -1639,14 +1624,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:78528de2ba9aa0e9"
+        "evidence:d2a2b4da0a2488c1"
       ],
       "id": "GAP-TEST-SKIP-1DA3ED8ACED2",
       "issue": "./gap-register.md#gap-test-skip-1da3ed8aced2",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#40d3c8af81b6566a8ef8",
@@ -1654,14 +1639,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0dbfd1e85b6f742a"
+        "evidence:01643eed81c5ab15"
       ],
       "id": "GAP-TEST-SKIP-1F91982DD5A5",
       "issue": "./gap-register.md#gap-test-skip-1f91982dd5a5",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#c2ecce98af3648547fa8",
@@ -1669,14 +1654,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d7a25c22430fdc7c"
+        "evidence:7388183369d5ceec"
       ],
       "id": "GAP-TEST-SKIP-260208BCB066",
       "issue": "./gap-register.md#gap-test-skip-260208bcb066",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#86d555b1a158a621afd9",
@@ -1684,14 +1669,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6148856b7b378f31"
+        "evidence:1a1d76fa770e51dd"
       ],
       "id": "GAP-TEST-SKIP-273C5A8DF1A8",
       "issue": "./gap-register.md#gap-test-skip-273c5a8df1a8",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-reconciliation.e2e.ts#7c55af30daa9b64352bb",
@@ -1699,14 +1684,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ebf8f248346f1f6c"
+        "evidence:8679ef25113cf20b"
       ],
       "id": "GAP-TEST-SKIP-28E0579B749B",
       "issue": "./gap-register.md#gap-test-skip-28e0579b749b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/ips-adapter.e2e.ts#f245a070a4142ba72b60",
@@ -1714,14 +1699,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:063117c5ca77d197"
+        "evidence:47dcc5e849f60b97"
       ],
       "id": "GAP-TEST-SKIP-30BCAF6B1CBC",
       "issue": "./gap-register.md#gap-test-skip-30bcaf6b1cbc",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/loan-application.e2e.ts#b1078c2e878e76910dff",
@@ -1729,14 +1714,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7e82d20a3cd48ad9"
+        "evidence:4604d46b8c8c10de"
       ],
       "id": "GAP-TEST-SKIP-329CB62DAB03",
       "issue": "./gap-register.md#gap-test-skip-329cb62dab03",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#19393e830229620862b2",
@@ -1744,14 +1729,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:799b6b951ca65117"
+        "evidence:c258ee98652d4312"
       ],
       "id": "GAP-TEST-SKIP-331493CB0B90",
       "issue": "./gap-register.md#gap-test-skip-331493cb0b90",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:unit:src/tests/security.test.ts#ec6a49b75098fbf2a44d",
@@ -1759,14 +1744,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f48d51d73ee00381"
+        "evidence:d3be873f0710acaf"
       ],
       "id": "GAP-TEST-SKIP-36E46058896B",
       "issue": "./gap-register.md#gap-test-skip-36e46058896b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/api/ips-rpc.e2e.ts#49ce78d30135fd96c262",
@@ -1774,14 +1759,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:05bf31eb56f3464d"
+        "evidence:79f5cd5698e092ee"
       ],
       "id": "GAP-TEST-SKIP-3E4492CF1400",
       "issue": "./gap-register.md#gap-test-skip-3e4492cf1400",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-disbursements-orchestration.e2e.ts#730cdfdaf873a87dad00",
@@ -1789,14 +1774,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5b88726cc2c50205"
+        "evidence:4b9ec7fff9939863"
       ],
       "id": "GAP-TEST-SKIP-44C1DC77E008",
       "issue": "./gap-register.md#gap-test-skip-44c1dc77e008",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/ips-rpc.e2e.ts#ff22377349a63f662609",
@@ -1804,14 +1789,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7a8547f3b6259a40"
+        "evidence:1bd26d1066ff641b"
       ],
       "id": "GAP-TEST-SKIP-4AC271411657",
       "issue": "./gap-register.md#gap-test-skip-4ac271411657",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/api-collections.e2e.ts#4770f40acd0d8debf3d3",
@@ -1819,14 +1804,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:aaa86b3864fa8f72"
+        "evidence:a2dcad32161f2b98"
       ],
       "id": "GAP-TEST-SKIP-4FE350A1F082",
       "issue": "./gap-register.md#gap-test-skip-4fe350a1f082",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/dashboard-nav.e2e.ts#2851500509522039980c",
@@ -1834,14 +1819,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:39912b7deffd2d91"
+        "evidence:07dab50092b79dbf"
       ],
       "id": "GAP-TEST-SKIP-50906E245BCC",
       "issue": "./gap-register.md#gap-test-skip-50906e245bcc",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/ipp-lifecycle.e2e.ts#b6965058d40ca0366f99",
@@ -1849,14 +1834,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6265904a41b157a5"
+        "evidence:8b35797fe44aae74"
       ],
       "id": "GAP-TEST-SKIP-592207B673A6",
       "issue": "./gap-register.md#gap-test-skip-592207b673a6",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#99cb35e1a9460d36d012",
@@ -1864,14 +1849,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6eedd5243eda93bc"
+        "evidence:fae1710f053eaea9"
       ],
       "id": "GAP-TEST-SKIP-5DA5AA0CB931",
       "issue": "./gap-register.md#gap-test-skip-5da5aa0cb931",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/disbursements-ledger.e2e.ts#22d7665b835b531e48a1",
@@ -1879,14 +1864,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:a5b5112f8bf96bdf"
+        "evidence:608918077cc37f09"
       ],
       "id": "GAP-TEST-SKIP-61BF2CC58555",
       "issue": "./gap-register.md#gap-test-skip-61bf2cc58555",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/backoffice-disbursement.e2e.ts#9b757968664948a9e11e",
@@ -1894,14 +1879,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:230cca3a90cd2b4d"
+        "evidence:e4c54c09d72ce2f9"
       ],
       "id": "GAP-TEST-SKIP-644B6B9CBA2C",
       "issue": "./gap-register.md#gap-test-skip-644b6b9cba2c",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/adaptive-layout.e2e.ts#0f6764b73e90ca9652fe",
@@ -1909,14 +1894,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:29436c857232a405"
+        "evidence:1457182b6068132b"
       ],
       "id": "GAP-TEST-SKIP-65745748479E",
       "issue": "./gap-register.md#gap-test-skip-65745748479e",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/backoffice-disbursement.e2e.ts#9b757968664948a9e11e",
@@ -1924,14 +1909,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:04e60593e32809f0"
+        "evidence:5757cf6eb8938d90"
       ],
       "id": "GAP-TEST-SKIP-66ECE02E5B35",
       "issue": "./gap-register.md#gap-test-skip-66ece02e5b35",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/payment-ips-modal.e2e.ts#9339b8a5801c2c8f3065",
@@ -1939,14 +1924,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:feb8b7c7d8b7cb33"
+        "evidence:9d69ecb475919e86"
       ],
       "id": "GAP-TEST-SKIP-7CDBC3BA8C34",
       "issue": "./gap-register.md#gap-test-skip-7cdbc3ba8c34",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#1d31e80d559c039c926f",
@@ -1954,14 +1939,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:27692c91ee275b3b"
+        "evidence:41842dfd61c5bbc1"
       ],
       "id": "GAP-TEST-SKIP-809A16F9F73B",
       "issue": "./gap-register.md#gap-test-skip-809a16f9f73b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#9c7085e8b08a7445e127",
@@ -1969,14 +1954,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:77509f0e306a346b"
+        "evidence:66924cbc58819b13"
       ],
       "id": "GAP-TEST-SKIP-8BBAEA62C90D",
       "issue": "./gap-register.md#gap-test-skip-8bbaea62c90d",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/assign-role-modal.spec.ts#a29cedb2c027ae804d07",
@@ -1984,14 +1969,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f3608fb15323c04a"
+        "evidence:18a5022ce035e07d"
       ],
       "id": "GAP-TEST-SKIP-957EA5B9B8D6",
       "issue": "./gap-register.md#gap-test-skip-957ea5b9b8d6",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-approvals-actions.e2e.ts#3c6ffc36cd0fc35a3001",
@@ -1999,14 +1984,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0eb6bbeaf62b1be5"
+        "evidence:4e00bdb0ce6a7d05"
       ],
       "id": "GAP-TEST-SKIP-9C5CBA1D2839",
       "issue": "./gap-register.md#gap-test-skip-9c5cba1d2839",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/role-routing.e2e.ts#06e58fec5c00ac6250a7",
@@ -2014,14 +1999,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4e2ee46848b7ca15"
+        "evidence:7d40a81d643666e4"
       ],
       "id": "GAP-TEST-SKIP-A441A42ACAE4",
       "issue": "./gap-register.md#gap-test-skip-a441a42acae4",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/ipp-lifecycle.e2e.ts#f4c5b6169984c00a80cc",
@@ -2029,14 +2014,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:eb784b22eccf03bd"
+        "evidence:e8fa86725d5da670"
       ],
       "id": "GAP-TEST-SKIP-A44C9F48242A",
       "issue": "./gap-register.md#gap-test-skip-a44c9f48242a",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/disbursements-rls.e2e.ts#b016b8741485ee8c61d8",
@@ -2044,14 +2029,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:07103f444adfb935"
+        "evidence:945b1bb2c6db6426"
       ],
       "id": "GAP-TEST-SKIP-AFD5DE5CF407",
       "issue": "./gap-register.md#gap-test-skip-afd5de5cf407",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/disbursements-ledger-crud.e2e.ts#b101be44cf9942fc3cac",
@@ -2059,14 +2044,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:903df2ce4716ef75"
+        "evidence:7002602677c1d54a"
       ],
       "id": "GAP-TEST-SKIP-B9868B950879",
       "issue": "./gap-register.md#gap-test-skip-b9868b950879",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/documents-rls.e2e.ts#b1892c0107041bec17b0",
@@ -2074,14 +2059,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ad10373fc2a93dfa"
+        "evidence:035151599586b124"
       ],
       "id": "GAP-TEST-SKIP-B9E0E6189678",
       "issue": "./gap-register.md#gap-test-skip-b9e0e6189678",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/disbursement.e2e.ts#b39622d30517b1540f88",
@@ -2089,14 +2074,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ea0d8c7c6c7284b7"
+        "evidence:b26c396e96fa35b9"
       ],
       "id": "GAP-TEST-SKIP-BCDD1600A486",
       "issue": "./gap-register.md#gap-test-skip-bcdd1600a486",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/role-routing.e2e.ts#193131c83ffefa4d5b9a",
@@ -2104,14 +2089,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e3013bb19f77c123"
+        "evidence:214639032ebc459a"
       ],
       "id": "GAP-TEST-SKIP-C3C27E369DAD",
       "issue": "./gap-register.md#gap-test-skip-c3c27e369dad",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/backoffice-disbursement.e2e.ts#fc5ec7e8ab67236ef6bd",
@@ -2119,14 +2104,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:df8ffda114b6b1ef"
+        "evidence:2845e8a1034f86e2"
       ],
       "id": "GAP-TEST-SKIP-C4D9734CF8C7",
       "issue": "./gap-register.md#gap-test-skip-c4d9734cf8c7",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/api/approval-rpc-race-condition.e2e.ts#b12071a331baa63d4989",
@@ -2134,14 +2119,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7ff5e622ec2f6bbd"
+        "evidence:91e85a3a6e1dc3f7"
       ],
       "id": "GAP-TEST-SKIP-D6F38F31475E",
       "issue": "./gap-register.md#gap-test-skip-d6f38f31475e",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/platform-console.e2e.ts#d8484b5015636061531d",
@@ -2149,14 +2134,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f3a73c12fa04dfe3"
+        "evidence:c639709a719dd628"
       ],
       "id": "GAP-TEST-SKIP-DE991873782B",
       "issue": "./gap-register.md#gap-test-skip-de991873782b",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:unit:src/tests/security.test.ts#ded6e5cd6c49319b436f",
@@ -2164,14 +2149,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2bec374b2fbda835"
+        "evidence:c7164dbc40ef7d77"
       ],
       "id": "GAP-TEST-SKIP-E213A3F64664",
       "issue": "./gap-register.md#gap-test-skip-e213a3f64664",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-approvals.e2e.ts#dc51d02ac15407fabefa",
@@ -2179,14 +2164,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5002b51019a40d10"
+        "evidence:0bd165d5d6b3f77d"
       ],
       "id": "GAP-TEST-SKIP-E598AC46FAFC",
       "issue": "./gap-register.md#gap-test-skip-e598ac46fafc",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "describe:e2e:e2e/document-workflow.e2e.ts#968fe2068529100c5e04",
@@ -2194,14 +2179,14 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fdae811ed78e390e"
+        "evidence:d5d5749c0de448d3"
       ],
       "id": "GAP-TEST-SKIP-FAB9EFD5A386",
       "issue": "./gap-register.md#gap-test-skip-fab9efd5a386",
       "kind": "TEST_SKIP",
       "nextAction": "Remove the skip by migrating or stabilizing the scenario; otherwise renew its reviewed exception.",
       "owner": "NamLend Engineering",
-      "reviewDate": "2026-12-31",
+      "reviewDate": "2027-03-31",
       "severity": "medium",
       "status": "open",
       "subjectId": "test:e2e:e2e/admin-portal.e2e.ts#4a77d68bf3bb6dc6e7c8",

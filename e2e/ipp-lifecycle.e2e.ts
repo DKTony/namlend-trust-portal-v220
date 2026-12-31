@@ -42,7 +42,7 @@ test.describe('IPP Full Lifecycle', () => {
     await page.waitForTimeout(3000);
 
     // Check for KYC gate — if KYC is required, skip gracefully
-    const applyButton = page.getByRole('button', { name: /apply now|apply for loan/i }).first();
+    const applyButton = page.getByRole('button', { name: 'New Application' }).first();
     const applyVisible = await applyButton.isVisible({ timeout: 10_000 }).catch(() => false);
 
     if (!applyVisible) {
@@ -123,6 +123,9 @@ test.describe('IPP Full Lifecycle', () => {
     console.log(`Phase 1: Loan application submission result: ${submitted}`);
     expect(['redirected', 'toast']).toContain(submitted);
 
+    // The toast appears just before the app moves to the dashboard, and that move closes an
+    // open notification panel.
+    await page.waitForURL(/dashboard/, { timeout: 20_000 });
     await page.getByTestId('notification-bell').click();
     await expect(page.getByText(/Application Received/i).first()).toBeVisible({ timeout: 15_000 });
   });

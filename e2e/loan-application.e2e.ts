@@ -8,7 +8,7 @@ test.describe('Client Loan Application Form', () => {
     const role = await login(page, false); // prefer client
     expect(role).toBe('client');
 
-    // Navigate to loan application via dashboard "Apply Now" button
+    // Navigate to loan application via the dashboard's "New Application" button
     console.log('Navigating to loan application from dashboard...');
 
     // Wait for dashboard to load
@@ -18,8 +18,8 @@ test.describe('Client Loan Application Form', () => {
     // This ensures the KYC eligibility check has the correct data
     await page.waitForTimeout(3000);
 
-    // Look for "Apply Now" or "Apply for Loan" button
-    const applyButton = page.getByRole('button', { name: /apply now|apply for loan/i }).first();
+    // Always shown, unlike "Apply Now", which gives way to the progress of a pending application
+    const applyButton = page.getByRole('button', { name: 'New Application' }).first();
     await applyButton.waitFor({ state: 'visible', timeout: 10000 });
     await applyButton.click();
 

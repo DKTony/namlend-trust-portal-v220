@@ -1,27 +1,85 @@
 /**
  * Budget Tracker E2E Tests
  *
- * Validates Add Funds dialog, Create Goal dialog, Export CSV, and Filter popover
- * on the BudgetTracker page. Uses mock data from financeService (no Supabase).
- *
- * Known mock data:
+ * Validates Add Funds dialog, Create Goal dialog, statement import, Export CSV, and
+ * Filter popover on the BudgetTracker page. The page reads the borrower's own Convex
+ * records, so this file signs up a fresh borrower and gives them known data:
  * - 3 savings goals: Holiday Fund (8500/15000), New Laptop (4200/12000), Emergency Fund (32000/50000)
  * - 5 transactions: Salary (in), Groceries (out), Transport (out), Utilities (out), Loan (out)
+ *
+ * A failed test restarts the worker, which reruns beforeAll: retries get a new borrower
+ * instead of balances the first attempt already changed.
  */
 
 import 'dotenv/config';
 import * as fs from 'fs';
-import { test, expect } from './fixtures';
-import { gotoAuthenticated, login } from './helpers/auth';
+import { createConvexTestClient, expect, signInViaUI, test } from './fixtures';
+import { gotoAuthenticated } from './helpers/auth';
+
+const PASSWORD = 'Test1234!';
+
+const GOALS = [
+  { name: 'Holiday Fund', saved: 8500, targetAmount: 15000, icon: 'plane' },
+  { name: 'New Laptop', saved: 4200, targetAmount: 12000, icon: 'laptop' },
+  { name: 'Emergency Fund', saved: 32000, targetAmount: 50000, icon: 'home' },
+];
+
+const TRANSACTIONS = [
+  ['Salary Deposit', 'Income', 'in', 25000],
+  ['Pick n Pay Groceries', 'Groceries', 'out', 1250.5],
+  ['Engen Fuel', 'Transport', 'out', 800],
+  ['NamPower Electricity', 'Utilities', 'out', 650],
+  ['Loan Repayment', 'Loan', 'out', 2100],
+] as const;
+
+let borrowerEmail = '';
+
+test.beforeAll(async () => {
+  const email = `e2e-budget-${Date.now()}-${Math.floor(Math.random() * 1e4)}@example.com`;
+  const client = createConvexTestClient();
+  const signUp = (await client.action(
+    'auth:signIn' as never,
+    {
+      provider: 'password',
+      params: {
+        email,
+        password: PASSWORD,
+        flow: 'signUp',
+        name: 'Budget Tester',
+        phone: '+264811230001',
+        idNumber: '90010100998',
+      },
+    } as never
+  )) as { tokens?: { token: string } };
+  if (!signUp?.tokens?.token) throw new Error('could not sign up the budget borrower');
+  client.setAuth(signUp.tokens.token);
+
+  for (const { saved, ...goal } of GOALS) {
+    const goalId = await client.mutation('budget:createSavingsGoal' as never, goal as never);
+    await client.mutation('budget:addFundsToGoal' as never, { goalId, amount: saved } as never);
+  }
+  await client.mutation(
+    'budget:importBudgetEntries' as never,
+    {
+      entries: TRANSACTIONS.map(([description, category, type, amount]) => ({
+        date: '2026-07-01',
+        description,
+        category,
+        type,
+        amount,
+      })),
+    } as never
+  );
+  borrowerEmail = email;
+});
 
 async function navigateToBudget(page: import('@playwright/test').Page) {
-  const role = await login(page, false);
-  if (role !== 'client') {
-    test.skip(true, 'Client credentials not available; skipping budget tracker tests.');
-    return;
-  }
+  await signInViaUI(page, borrowerEmail, PASSWORD);
   await gotoAuthenticated(page, '/budget');
   await page.getByTestId('budget-tracker-page').waitFor({ state: 'visible', timeout: 15000 });
+  // The regions load separately; wait for both so no test acts on a half-loaded page.
+  await expect(page.getByTestId('savings-goal-2')).toBeVisible();
+  await expect(page.getByTestId('transactions-table').locator('tbody tr')).not.toHaveCount(0);
 }
 
 // ─── ADD FUNDS DIALOG ────────────────────────────────
@@ -410,5 +468,33 @@ test.describe('BudgetTracker - Filter', () => {
 
     // Table should be empty and show contextual message
     await expect(page.locator('text="No transactions match your filters."')).toBeVisible();
+  });
+});
+
+// ─── IMPORT STATEMENT ────────────────────────────────
+
+// Last in the file: it adds rows, and the filter tests above count them.
+test.describe('BudgetTracker - Import', () => {
+  test('Uploading a statement saves its transactions', async ({ page }) => {
+    await navigateToBudget(page);
+
+    await page.locator('[data-testid="csv-upload-zone"] input[type="file"]').setInputFiles({
+      name: 'statement.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Date,Description,Amount\n2026-07-02,Checkers Windhoek,-430.25\n2026-07-03,Transfer In,1500\n'
+      ),
+    });
+
+    const row = page
+      .getByTestId('transactions-table')
+      .locator('tbody tr')
+      .filter({ hasText: 'Checkers Windhoek' });
+    await expect(row).toContainText('Groceries');
+    await expect(row).toContainText('430.25');
+
+    // Still there after a reload, so it was stored and not just shown.
+    await page.reload();
+    await expect(row).toBeVisible({ timeout: 20000 });
   });
 });

@@ -770,6 +770,38 @@
           "results": {}
         }
       ]
+    },
+    {
+      "completedAt": "2026-12-31T10:25:13.000Z",
+      "conclusion": "success",
+      "headSha": "184d0ecbfb13bc0f7512ff792422926892432494",
+      "id": 52947576692,
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52947576692",
+      "workflow": "Secret Detection",
+      "jobs": [
+        {
+          "id": 163928877019,
+          "name": "Secret Detection",
+          "results": {},
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52947576692/job/163928877019"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-31T10:33:18.000Z",
+      "conclusion": "success",
+      "headSha": "f24ac4ac6f4219abe2d628f6d90052406c35cb68",
+      "id": 52948710511,
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52948710511",
+      "workflow": "Secret Detection",
+      "jobs": [
+        {
+          "id": 163932684139,
+          "name": "Secret Detection",
+          "results": {},
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52948710511/job/163932684139"
+        }
+      ]
     }
   ],
   "activeDocuments": [

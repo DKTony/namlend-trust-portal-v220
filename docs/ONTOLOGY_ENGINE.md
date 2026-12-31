@@ -530,6 +530,8 @@ All phases verified with:
 
 ### Seed the Platform (Run Once After Deployment)
 
+Steps 1 and 2 need a platform owner. `platform/seed:seedControlPlane` creates the first one.
+
 ```typescript
 // 1. Seed NamLend Trust institution + Bank of Namibia
 const { institutionId } = await seedNamLendTrust();

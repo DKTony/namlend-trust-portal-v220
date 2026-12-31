@@ -674,6 +674,22 @@
           "results": {}
         }
       ]
+    },
+    {
+      "id": 52944944549,
+      "workflow": "Secret Detection",
+      "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52944944549",
+      "headSha": "22c0d16be3b05b8e851cb1b66787f2e26c078c06",
+      "conclusion": "success",
+      "completedAt": "2026-12-31T10:06:53.000Z",
+      "jobs": [
+        {
+          "id": 163920067554,
+          "name": "Secret Detection",
+          "url": "https://github.com/DKTony/namlend-trust-portal-v220/actions/runs/52944944549/job/163920067554",
+          "results": {}
+        }
+      ]
     }
   ],
   "activeDocuments": [

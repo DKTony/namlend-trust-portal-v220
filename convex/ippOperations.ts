@@ -10,12 +10,29 @@ import { ConvexError, v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { scheduleAuditLog } from './lib/audit';
-import { assertAdmin, assertOwnerOrTenantStaffForUser, assertStaff } from './lib/auth';
+import {
+  assertAdmin,
+  assertOwnerOrTenantStaffForUser,
+  assertStaff,
+  assertTenantStaff,
+} from './lib/auth';
 import {
   dueDaysForIppCase,
   requiresSettlementAdjustmentForIppCase,
   scoreIpsRiskSignals,
 } from './lib/ippOperationsRules';
+import {
+  resolveAlertInstitution,
+  resolveDisputeInstitution,
+  resolveIpsInstitution,
+  resolveListingInstitution,
+} from './lib/ipsTenancy';
+import {
+  getCallerInstitution,
+  listForTenant,
+  resolveRecordInstitution,
+  takeVisible,
+} from './lib/tenancy';
 import {
   ippDisputeCaseType,
   ippDisputeStatus,
@@ -263,16 +280,17 @@ export const listDisputeCases = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippDisputeCases')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippDisputeCases')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippDisputeCases')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippDisputeCases').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveDisputeInstitution(ctx, row)
+    );
 
     if (args.caseType) rows = rows.filter((row) => row.caseType === args.caseType);
     return rows;
@@ -300,6 +318,8 @@ export const createDisputeCase = mutation({
     if (args.originalTxId && !tx) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'IPS transaction not found.' });
     }
+    const institutionId = tx && (await resolveRecordInstitution(ctx, tx));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const amount = args.amount ?? tx?.amount;
     if (!amount || amount <= 0) {
@@ -377,6 +397,8 @@ export const transitionDisputeCase = mutation({
     if (!disputeCase) {
       throw new ConvexError({ code: 'NOT_FOUND', message: 'Dispute case not found.' });
     }
+    const institutionId = await resolveDisputeInstitution(ctx, disputeCase);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (disputeCase.status === 'closed') {
       throw new ConvexError({
         code: 'INVALID_STATE',
@@ -439,16 +461,17 @@ export const listRiskEvents = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippRiskEvents')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippRiskEvents')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippRiskEvents')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippRiskEvents').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveIpsInstitution(ctx, row)
+    );
     if (args.severity) rows = rows.filter((row) => row.severity === args.severity);
     return rows;
   },
@@ -463,6 +486,8 @@ export const resolveRiskEvent = mutation({
     const staffId = await assertStaff(ctx);
     const event = await ctx.db.get(args.riskEventId);
     if (!event) throw new ConvexError({ code: 'NOT_FOUND', message: 'Risk event not found.' });
+    const institutionId = await resolveIpsInstitution(ctx, event);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const now = Date.now();
 
     await ctx.db.patch(args.riskEventId, {
@@ -490,16 +515,17 @@ export const listHandleListings = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let rows = args.status
-      ? await ctx.db
-          .query('ippHandleListings')
-          .withIndex('by_status', (q) => q.eq('status', args.status!))
-          .order('desc')
-          .take(args.limit ?? 100)
-      : await ctx.db
-          .query('ippHandleListings')
-          .order('desc')
-          .take(args.limit ?? 100);
+    let rows = await listForTenant(
+      ctx,
+      args.status
+        ? ctx.db
+            .query('ippHandleListings')
+            .withIndex('by_status', (q) => q.eq('status', args.status!))
+            .order('desc')
+        : ctx.db.query('ippHandleListings').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveListingInstitution(ctx, row)
+    );
 
     if (args.listingType) rows = rows.filter((row) => row.listingType === args.listingType);
     return rows;
@@ -528,6 +554,8 @@ export const createHandleListing = mutation({
       .query('ipsAliasDirectory')
       .withIndex('by_addr', (q) => q.eq('addr', args.addr))
       .first();
+    const institutionId = await resolveRecordInstitution(ctx, { userId: alias?.userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const now = Date.now();
     const existing = await ctx.db
       .query('ippHandleListings')
@@ -586,6 +614,8 @@ export const revokeHandleListing = mutation({
     const staffId = await assertStaff(ctx);
     const listing = await ctx.db.get(args.listingId);
     if (!listing) throw new ConvexError({ code: 'NOT_FOUND', message: 'Listing not found.' });
+    const institutionId = await resolveListingInstitution(ctx, listing);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const now = Date.now();
     await ctx.db.patch(args.listingId, {
@@ -642,10 +672,16 @@ export const runRiskScan = mutation({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    const rows = await ctx.db
-      .query('ipsTransactions')
-      .order('desc')
-      .take(args.limit ?? 100);
+    // A scan writes risk events and can block an address, so it only covers the caller's lender.
+    const { institutionId: own } = await getCallerInstitution(ctx);
+    const rows = await takeVisible(
+      ctx.db.query('ipsTransactions').order('desc'),
+      args.limit ?? 100,
+      async (tx) => {
+        const owner = own && (await resolveRecordInstitution(ctx, tx));
+        return !owner || owner === own;
+      }
+    );
     const results: IppRiskEvaluation[] = [];
     for (const tx of rows) {
       results.push(await evaluateTransactionRisk(ctx, tx, 'manual_scan'));
@@ -763,10 +799,12 @@ export const listReceipts = query({
         .take(args.limit ?? 50);
     }
     await assertStaff(ctx);
-    return ctx.db
-      .query('ippTransactionReceipts')
-      .order('desc')
-      .take(args.limit ?? 100);
+    return listForTenant(
+      ctx,
+      ctx.db.query('ippTransactionReceipts').order('desc'),
+      args.limit ?? 100,
+      (row) => resolveIpsInstitution(ctx, row)
+    );
   },
 });
 
@@ -775,23 +813,33 @@ export const getOperationsSummary = query({
   handler: async (ctx) => {
     await assertStaff(ctx);
     const [disputes, risks, listings, alerts, receipts] = await Promise.all([
-      ctx.db
-        .query('ippDisputeCases')
-        .withIndex('by_status', (q) => q.eq('status', 'opened'))
-        .collect(),
-      ctx.db
-        .query('ippRiskEvents')
-        .withIndex('by_status', (q) => q.eq('status', 'open'))
-        .collect(),
-      ctx.db
-        .query('ippHandleListings')
-        .withIndex('by_status', (q) => q.eq('status', 'active'))
-        .collect(),
-      ctx.db
-        .query('ipsAlerts')
-        .withIndex('by_isResolved', (q) => q.eq('isResolved', false))
-        .collect(),
-      ctx.db.query('ippTransactionReceipts').order('desc').take(25),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippDisputeCases').withIndex('by_status', (q) => q.eq('status', 'opened')),
+        undefined,
+        (row) => resolveDisputeInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippRiskEvents').withIndex('by_status', (q) => q.eq('status', 'open')),
+        undefined,
+        (row) => resolveIpsInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ippHandleListings').withIndex('by_status', (q) => q.eq('status', 'active')),
+        undefined,
+        (row) => resolveListingInstitution(ctx, row)
+      ),
+      listForTenant(
+        ctx,
+        ctx.db.query('ipsAlerts').withIndex('by_isResolved', (q) => q.eq('isResolved', false)),
+        undefined,
+        (row) => resolveAlertInstitution(ctx, row)
+      ),
+      listForTenant(ctx, ctx.db.query('ippTransactionReceipts').order('desc'), 25, (row) =>
+        resolveIpsInstitution(ctx, row)
+      ),
     ]);
 
     return {

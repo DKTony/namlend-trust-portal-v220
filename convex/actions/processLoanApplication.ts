@@ -12,6 +12,10 @@ import { internal } from '../_generated/api';
 import { internalAction } from '../_generated/server';
 import { APR_LIMIT } from '../lib/regulatory';
 
+/** In-app copy only: nothing enforces a decision deadline, so it must not promise one. */
+export const applicationReceivedMessage = (amount: number) =>
+  `Your loan application for N$${amount.toLocaleString()} was submitted for review.`;
+
 export const processLoanApplication = internalAction({
   args: {
     loanId: v.id('loans'),
@@ -116,7 +120,7 @@ export const processLoanApplication = internalAction({
         await ctx.runAction(internal.actions.sendNotification.sendNotification, {
           userId: args.userId,
           title: 'Application Received',
-          message: `Your loan application for N$${args.amount.toLocaleString()} is under review. We'll notify you within 24 hours.`,
+          message: applicationReceivedMessage(args.amount),
           category: 'loan',
           priority: 'normal',
           phone: profile.phone,

@@ -28,6 +28,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Typecheck Convex backend
+        run: npm run typecheck:convex
+
       - name: Run TypeScript compiler
         run: npm run typecheck
 

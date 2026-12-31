@@ -83,6 +83,7 @@
     "totalRepayment": "Total Repayment",
     "interestRate": "Interest Rate",
     "interestRateValue": "{{rate}}% APR",
+    "fees": "This estimate excludes fees. Check your loan agreement for charges before signing.",
     "emptyState": "Enter loan amount and term to see calculation"
   },
   "afterSubmission": {

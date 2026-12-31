@@ -1,17 +1,17 @@
 # NamLend proof graph
 
-Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `50dda3b0a410fbc33aa9b4c32806a89082a13527`.
+Generated from active web, Convex, test, workflow, document, and redacted source-manifest inputs at commit `f8d52fcec2922e2af9a62835f6fb47bde8ea2342`.
 
 | Inventory               | Count |
 | ----------------------- | ----: |
 | Effective Convex tables |    99 |
 | Convex indexes          |   213 |
-| Convex functions        |   544 |
+| Convex functions        |   542 |
 | Web routes              |    44 |
-| React components        |   298 |
+| React components        |   301 |
 | Features                |    32 |
 | Seeded plans            |     4 |
-| Named tests             |  1212 |
+| Named tests             |  1219 |
 
 Evidence precedence is `E0 > E1 > E2 > E3 > ∅`. The machine graph retains every supporting or contradicting reference; diagrams below are bounded audit views rather than the full graph.
 

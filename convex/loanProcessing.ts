@@ -15,7 +15,7 @@ import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { internalMutation, mutation, query, type QueryCtx } from './_generated/server';
 import { assertStaff, assertTenantStaff } from './lib/auth';
-import { resolveRecordInstitution, takeVisible, tenantReadScope } from './lib/tenancy';
+import { listForTenant, resolveRecordInstitution } from './lib/tenancy';
 
 /** Max automatic attempts before a failure is dead-lettered for manual action. */
 export const MAX_PROCESSING_ATTEMPTS = 3;
@@ -121,21 +121,17 @@ export const resolveProcessingFailure = internalMutation({
 
 /**
  * Newest `limit` rows whose loan belongs to the caller's lender, for rows that carry no
- * `institutionId` themselves. Like every staff list, unscoped until TENANCY_ENFORCEMENT is on,
- * and rows whose lender is unknown stay visible.
+ * `institutionId` themselves.
  */
-async function takeByLoanTenant<T>(
+function takeByLoanTenant<T>(
   ctx: QueryCtx,
-  rows: AsyncIterable<T> & { take(n: number): Promise<T[]> },
+  rows: Parameters<typeof listForTenant<T>>[1],
   limit: number,
   loanIdOf: (row: T) => Id<'loans'>
 ): Promise<T[]> {
-  const scope = await tenantReadScope(ctx);
-  if (!scope) return rows.take(limit);
-  return takeVisible(rows, limit, async (row) => {
-    const owner = await resolveRecordInstitution(ctx, { loanId: loanIdOf(row) });
-    return owner === null || owner === scope;
-  });
+  return listForTenant(ctx, rows, limit, (row) =>
+    resolveRecordInstitution(ctx, { loanId: loanIdOf(row) })
+  );
 }
 
 /**

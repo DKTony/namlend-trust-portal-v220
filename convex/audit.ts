@@ -12,7 +12,7 @@
 import { ConvexError, v } from 'convex/values';
 import { internalMutation, mutation, query } from './_generated/server';
 import { assertAuthenticated, assertStaff } from './lib/auth';
-import { resolveWriteInstitution } from './lib/tenancy';
+import { listForTenant, resolveRecordInstitution, resolveWriteInstitution } from './lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Internal writes (not callable from browser)
@@ -188,10 +188,16 @@ export const getComplianceReports = query({
   },
   handler: async (ctx, args) => {
     await assertStaff(ctx);
-    let results = await ctx.db
-      .query('complianceReports')
-      .order('desc')
-      .take(args.limit ?? 50);
+    let results = await listForTenant(
+      ctx,
+      ctx.db.query('complianceReports').order('desc'),
+      args.limit ?? 50,
+      (report) =>
+        resolveRecordInstitution(ctx, {
+          userId: report.generatedBy,
+          institutionId: report.institutionId,
+        })
+    );
     if (args.reportType) {
       results = results.filter((r) => r.reportType === args.reportType);
     }

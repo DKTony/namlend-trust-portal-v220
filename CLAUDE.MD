@@ -59,7 +59,8 @@ Single required env var for local dev: `VITE_CONVEX_URL` (see `.env.example`). E
 
 ## Verified gotchas
 
-- **Use the project-reference typecheck gate.** `npm run typecheck` runs `tsc -b`, honors `tsconfig.app.json`, and is the release gate. `npx tsc --noEmit` at the repository root is not equivalent because the root configuration delegates to project references. `npm run build` remains a separate production-bundle check.
+- **Use the project-reference typecheck gate.** `npm run typecheck` runs `tsc -b` and is the release gate. It covers `src/` (`tsconfig.app.json`), `vite.config.ts` (`tsconfig.node.json`) and all of `convex/` including its tests (`tsconfig.convex.json`); CI fails on an error in any of them. For backend work, `npm run typecheck:convex` checks `convex/` alone in about 15 seconds. `npx tsc --noEmit` at the repository root is not equivalent because the root configuration delegates to project references. `npm run build` remains a separate production-bundle check, and production Convex deploys run with `--typecheck disable`, so neither catches a type error.
+- **The backend config is `tsconfig.convex.json`, not `convex/tsconfig.json`.** esbuild and the Convex CLI both pick up a file named `convex/tsconfig.json`, so adding one can change how functions are bundled and deployed.
 - **Editing `convex/schema.ts` or any Convex function requires `npx convex dev` running** to regenerate `convex/_generated`; stale codegen produces misleading type errors.
 - **Server secrets are Convex env vars, not `VITE_`** — anything in `import.meta.env.VITE_*` is shipped to the browser. IPS/SMS/WhatsApp/TigerBeetle keys go through `npx convex env set`.
 - **E2E/test SQL helpers hard-delete records**, which contradicts the 7-year-retention rule the app enforces — don't copy that pattern into application code.

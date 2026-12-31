@@ -14,6 +14,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "typecheck": "tsc -b",
+    "typecheck:convex": "tsc -b tsconfig.convex.json",
     "preview": "vite preview",
     "dev:e2e": "VITE_E2E=true vite",
     "test:e2e": "playwright test",

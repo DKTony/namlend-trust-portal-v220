@@ -12,7 +12,7 @@
  *
  * Run: npm run test:convex
  */
-import { convexTest } from 'convex-test';
+import { convexTest, type TestConvex } from 'convex-test';
 import { describe, expect, test } from 'vitest';
 import { api, internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
@@ -89,7 +89,7 @@ async function seedActiveLoanWithSchedule(
   return { loanId, entries };
 }
 
-const getScheduleRows = (t: ReturnType<typeof convexTest>, loanId: Id<'loans'>) =>
+const getScheduleRows = (t: TestConvex<typeof schema>, loanId: Id<'loans'>) =>
   t.run(async (ctx) =>
     (
       await ctx.db
@@ -99,7 +99,7 @@ const getScheduleRows = (t: ReturnType<typeof convexTest>, loanId: Id<'loans'>) 
     ).sort((a, b) => a.installmentNumber - b.installmentNumber)
   );
 
-const getOutbox = (t: ReturnType<typeof convexTest>, sourceId: string) =>
+const getOutbox = (t: TestConvex<typeof schema>, sourceId: string) =>
   t.run(async (ctx) =>
     ctx.db
       .query('tigerBeetleOutbox')

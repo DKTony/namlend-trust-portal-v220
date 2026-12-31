@@ -1,3 +1,4 @@
+import dashboard from '@/i18n/locales/en/dashboard.json';
 import { describe, expect, it } from 'vitest';
 import {
   applicationNextStep,
@@ -130,6 +131,51 @@ describe('buildApplicationTimeline', () => {
     const steps = buildApplicationTimeline(app({ status: 'draft', submittedAt: undefined }), t);
     expect(shape(steps)[0]).toBe('submitted:now');
     expect(steps.some((s) => s.complete)).toBe(false);
+  });
+});
+
+describe('tracker wording', () => {
+  const labels = dashboard.applications.stages as Record<string, string>;
+  const english = (key: string) => labels[key.replace('applications.stages.', '')] ?? key;
+  const agreement = (status: string, canAccept: boolean) =>
+    ({ status, canAccept, acceptedAt: undefined }) as TrackedApplication['agreement'];
+  const read = (overrides: Partial<TrackedApplication>) =>
+    buildApplicationTimeline(app(overrides), english);
+
+  // "Agreement signed · In Progress" told borrowers they had signed when they had not.
+  it.each([
+    ['draft', app({ status: 'draft' })],
+    ['in review', app({ status: 'under_review' })],
+    ['agreement waiting', app({ status: 'approved', agreement: agreement('sent', true) })],
+    ['payout waiting', app({ status: 'approved', agreement: agreement('accepted', false) })],
+  ])('never words an unfinished step as done: %s', (_name, application) => {
+    const unfinished = buildApplicationTimeline(application, english).filter((s) => !s.complete);
+    expect(unfinished.length).toBeGreaterThan(0);
+    for (const step of unfinished) {
+      expect(step.label).not.toMatch(/submitted|approved|signed|sent/i);
+    }
+  });
+
+  it('asks the borrower to sign, then says the agreement is signed', () => {
+    const label = (steps: ReturnType<typeof read>) =>
+      steps.find((s) => s.status === 'agreement')?.label;
+    expect(label(read({ status: 'approved', agreement: agreement('sent', true) }))).toBe(
+      'Sign agreement'
+    );
+    expect(label(read({ status: 'approved', agreement: agreement('accepted', false) }))).toBe(
+      'Agreement signed'
+    );
+  });
+
+  it('words every finished step as done once the loan is funded', () => {
+    const steps = read({ status: 'funded', agreement: agreement('accepted', false) });
+    expect(steps.map((s) => s.label)).toEqual([
+      'Submitted',
+      'Reviewed',
+      'Approved',
+      'Agreement signed',
+      'Funds sent',
+    ]);
   });
 });
 

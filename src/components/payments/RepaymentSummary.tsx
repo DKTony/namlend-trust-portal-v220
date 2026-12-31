@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { api, type Id } from '@/integrations/convex/api';
 import { formatNAD } from '@/utils/currency';
+import { formatDate } from '@/utils/date';
 import { useQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
 
@@ -17,13 +18,6 @@ interface RepaymentSummaryProps {
   payoffButtonId?: string;
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Africa/Windhoek',
-});
-
 // The schedule query is ordered by creation, not by due date. Only show the
 // unpaid portion of the earliest open row, as in getMyPortfolioSummary.
 function nextInstalment(schedule: Schedule, loanId: string) {
@@ -38,7 +32,7 @@ function nextInstalment(schedule: Schedule, loanId: string) {
     return null;
   const remaining = first.totalDue - (first.paidAmount ?? 0);
   if (!Number.isFinite(remaining)) return null;
-  return { date: dateFormatter.format(first.dueDate), remaining, status: first.status };
+  return { date: formatDate(first.dueDate), remaining, status: first.status };
 }
 
 /** Repayment information for one loan. Only an actual quote can fill the payoff amount. */

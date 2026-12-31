@@ -41,6 +41,9 @@ export default function LoanSummaryPanel({ loanDetails }: LoanSummaryPanelProps)
                   {t('summary.interestRateValue', { rate: loanDetails.interestRate })}
                 </span>
               </div>
+              <p className="text-sm text-muted-foreground" data-testid="loan-summary-fees">
+                {t('summary.fees')}
+              </p>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t('summary.emptyState')}</p>

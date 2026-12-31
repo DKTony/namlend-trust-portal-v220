@@ -129,6 +129,7 @@ export function BankingSection() {
             currentStep={currentStep}
             progress={progress}
             isReady={isReady}
+            actionLoading={actionLoading}
             onStartAction={handleStartAction}
           />
           <IPPEnrollmentSteps onboardingData={onboardingData} onStartAction={handleStartAction} />

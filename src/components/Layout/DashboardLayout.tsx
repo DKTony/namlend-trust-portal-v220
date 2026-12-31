@@ -1,11 +1,14 @@
 import { AdaptiveShell } from '@/components/adaptive';
 import { NotificationBell } from '@/components/shared/ApprovalNotifications';
 import { NotificationCenter } from '@/components/shared/NotificationCenter';
+import { SectionErrorBoundary } from '@/components/system/SectionErrorBoundary';
+import { ThemedButton } from '@/components/ui/ThemedButton';
 import { getEnabledClientNavItems } from '@/config/clientNav';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { cn } from '@/lib/utils';
+import { BellOff } from 'lucide-react';
 import React from 'react';
 import ThemedSidebar, { MenuItem } from './ThemedSidebar';
 
@@ -78,7 +81,23 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       <div className="flex shrink-0 items-center gap-2">
         {headerActions}
         {showNotifications && (
-          <>{variant === 'admin' ? <NotificationBell /> : <NotificationCenter />}</>
+          <SectionErrorBoundary
+            name="notifications"
+            fallback={(retry) => (
+              <ThemedButton
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 rounded-full"
+                onClick={retry}
+                aria-label="Notifications couldn't be loaded. Try again"
+                title="Notifications couldn't be loaded. Try again"
+              >
+                <BellOff className="h-5 w-5 text-muted-foreground" aria-hidden />
+              </ThemedButton>
+            )}
+          >
+            {variant === 'admin' ? <NotificationBell /> : <NotificationCenter />}
+          </SectionErrorBoundary>
         )}
       </div>
     </header>

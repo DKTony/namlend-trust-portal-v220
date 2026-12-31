@@ -24,6 +24,7 @@ import { repaymentProgressPercent } from '@/lib/loanProgress';
 import { cn } from '@/lib/utils';
 import type { Id } from '@/types/convex';
 import { formatNAD } from '@/utils/currency';
+import { formatDate } from '@/utils/date';
 import { useQuery } from 'convex/react';
 import {
   AlertCircle,
@@ -61,16 +62,6 @@ interface Payment {
   status: string;
   paid_at: string;
   reference_number: string;
-}
-
-// Guards against empty strings and malformed timestamps rendering "Invalid Date"
-function formatDateSafe(
-  iso: string | null | undefined,
-  options?: Intl.DateTimeFormatOptions
-): string {
-  if (!iso) return 'N/A';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? 'N/A' : d.toLocaleDateString('en-ZA', options);
 }
 
 export default function LoanDetails() {
@@ -275,13 +266,7 @@ export default function LoanDetails() {
                   <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-foreground">
                     <CheckCircle className="h-5 w-5 shrink-0" aria-hidden />
                     <span className="text-sm font-medium" data-testid="loan-settled-on">
-                      Settled on{' '}
-                      {formatDateSafe(loan.settled_at, {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                        timeZone: 'Africa/Windhoek',
-                      })}
+                      Settled on {formatDate(loan.settled_at)}
                     </span>
                   </div>
                 )}
@@ -324,13 +309,13 @@ export default function LoanDetails() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Disbursed</p>
                   <p className={cn('font-medium', 'font-sans text-foreground')}>
-                    {loan.disbursed_at ? formatDateSafe(loan.disbursed_at) : 'Pending'}
+                    {loan.disbursed_at ? formatDate(loan.disbursed_at) : 'Pending'}
                   </p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Created</p>
                   <p className={cn('font-medium', 'font-sans text-foreground')}>
-                    {formatDateSafe(loan.created_at)}
+                    {formatDate(loan.created_at)}
                   </p>
                 </div>
               </div>
@@ -391,7 +376,7 @@ export default function LoanDetails() {
                                   {formatNAD(payment.amount)}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                  {payment.paid_at ? formatDateSafe(payment.paid_at) : 'Pending'}
+                                  {payment.paid_at ? formatDate(payment.paid_at) : 'Pending'}
                                 </p>
                               </div>
                             </div>

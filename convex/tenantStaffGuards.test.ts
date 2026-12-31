@@ -1,0 +1,954 @@
+/**
+ * Staff may only act on records that belong to their own lender (convex-test harness).
+ *
+ * Being staff is not enough: every staff mutation that takes a record ID must resolve the
+ * lender that owns the record and check the caller against it. Each mutation below is run
+ * as staff of another lender (must be FORBIDDEN and leave the database untouched), as
+ * same-lender staff (must still work), and against rows that predate `institutionId`.
+ *
+ * Run: npm run test:convex
+ */
+import { convexTest, type TestConvex } from 'convex-test';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { api } from './_generated/api';
+import type { Id, TableNames } from './_generated/dataModel';
+import schema from './schema';
+
+const modules = import.meta.glob('./**/*.*s');
+
+type T = TestConvex<typeof schema>;
+type Caller = ReturnType<T['withIdentity']>;
+type LoanStatus = 'submitted' | 'under_review' | 'approved' | 'active';
+
+const as = (t: T, userId: Id<'users'>): Caller =>
+  t.withIdentity({ subject: `${userId}|testsession` });
+
+// Mutations schedule audit, event and notification writes. Fake timers keep those from
+// running after a test ends; the assertions below read the queue itself.
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+interface World {
+  lenderA: Id<'institutions'>;
+  lenderB: Id<'institutions'>;
+  /** Staff of lender A, which owns every seeded record. Admin, so admin-only calls work too. */
+  staffA: Id<'users'>;
+  /** Staff of lender B, who must never reach lender A's records. */
+  staffB: Id<'users'>;
+  /** A staff account created before accounts were bound to a lender. */
+  unboundStaff: Id<'users'>;
+  borrower: Id<'users'>;
+}
+
+async function seedWorld(t: T): Promise<World> {
+  return t.run(async (ctx) => {
+    const now = Date.now();
+    const lender = (code: string) =>
+      ctx.db.insert('institutions', {
+        name: code,
+        shortCode: code,
+        type: 'lender',
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      });
+    const user = async (role: 'client' | 'admin', institutionId?: Id<'institutions'>) => {
+      const userId = await ctx.db.insert('users', {});
+      await ctx.db.insert('profiles', {
+        userId,
+        email: `${userId}@example.test`,
+        kycStatus: 'verified',
+        createdAt: now,
+        updatedAt: now,
+      });
+      await ctx.db.insert('userRoles', { userId, role, institutionId, createdAt: now });
+      return userId;
+    };
+    const lenderA = await lender('LENDERA');
+    const lenderB = await lender('LENDERB');
+    return {
+      lenderA,
+      lenderB,
+      staffA: await user('admin', lenderA),
+      staffB: await user('admin', lenderB),
+      unboundStaff: await user('admin'),
+      borrower: await user('client', lenderA),
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Record builders. Everything belongs to lender A.
+// ---------------------------------------------------------------------------
+
+const seedLoan = (t: T, w: World, status: LoanStatus) =>
+  t.run(async (ctx) => {
+    const now = Date.now();
+    return ctx.db.insert('loans', {
+      userId: w.borrower,
+      institutionId: w.lenderA,
+      principal: 5000,
+      interestRate: 24,
+      termMonths: 3,
+      status,
+      outstandingBalance: 5000,
+      totalPaid: 0,
+      creditScore: 720,
+      debtToIncomeRatio: 0.2,
+      recommendation: 'approve',
+      monthlyIncome: 15000,
+      monthlyExpenses: 3000,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+async function seedDisbursement(
+  t: T,
+  w: World,
+  status: 'pending' | 'completed',
+  loanStatus: LoanStatus = 'approved'
+) {
+  const loanId = await seedLoan(t, w, loanStatus);
+  return t.run(async (ctx) =>
+    ctx.db.insert('disbursements', {
+      loanId,
+      userId: w.borrower,
+      institutionId: w.lenderA,
+      amount: 5000,
+      method: 'bank_transfer',
+      status,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+async function seedPayment(t: T, w: World, status: 'pending' | 'completed') {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) =>
+    ctx.db.insert('paymentTransactions', {
+      loanId,
+      userId: w.borrower,
+      institutionId: w.lenderA,
+      amount: 500,
+      principalPaid: 500,
+      method: 'bank_transfer',
+      status,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+async function seedScheduleRow(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) =>
+    ctx.db.insert('paymentSchedules', {
+      loanId,
+      institutionId: w.lenderA,
+      installmentNumber: 1,
+      dueDate: Date.now(),
+      principalDue: 1600,
+      interestDue: 100,
+      totalDue: 1700,
+      status: 'scheduled',
+      createdAt: Date.now(),
+    })
+  );
+}
+
+async function seedApproval(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'under_review');
+  return t.run(async (ctx) =>
+    ctx.db.insert('approvalRequests', {
+      entityType: 'loan',
+      entityId: loanId,
+      requestType: 'loan_application',
+      status: 'pending',
+      requestedBy: w.borrower,
+      institutionId: w.lenderA,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+async function seedPromise(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) =>
+    ctx.db.insert('promiseToPay', {
+      loanId,
+      userId: w.borrower,
+      institutionId: w.lenderA,
+      amount: 500,
+      promiseDate: Date.now(),
+      status: 'pending',
+      createdBy: w.staffA,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+async function seedReminder(t: T, w: World) {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) =>
+    ctx.db.insert('overdueReminders', {
+      loanId,
+      userId: w.borrower,
+      institutionId: w.lenderA,
+      channel: 'sms',
+      daysOverdue: 5,
+      amount: 500,
+      status: 'pending',
+      createdAt: Date.now(),
+    })
+  );
+}
+
+async function seedMandate(t: T, w: World, status: 'active' | 'suspended') {
+  const loanId = await seedLoan(t, w, 'active');
+  return t.run(async (ctx) =>
+    ctx.db.insert('mandates', {
+      mandateRef: 'MDT-TEST-1',
+      mandateType: 'debit_order',
+      status,
+      debtorUserId: w.borrower,
+      creditorEntityType: 'institution',
+      creditorEntityId: w.lenderA,
+      loanId,
+      institutionId: w.lenderA,
+      amount: 500,
+      currency: 'NAD',
+      frequency: 'monthly',
+      collectionDay: 25,
+      executionCount: 0,
+      effectiveFrom: Date.now(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+const seedBankTransaction = (t: T, institutionId: Id<'institutions'>) =>
+  t.run(async (ctx) =>
+    ctx.db.insert('bankTransactions', {
+      institutionId,
+      externalId: 'BANK-1',
+      transactionDate: '2026-12-01',
+      amount: 500,
+      status: 'unmatched',
+      createdAt: Date.now(),
+    })
+  );
+
+// ---------------------------------------------------------------------------
+// Database snapshots
+// ---------------------------------------------------------------------------
+
+/** Every row in every table, plus the scheduler queue (audit, events, notifications). */
+async function snapshot(t: T) {
+  return t.run(async (ctx) => {
+    const rows: Record<string, unknown[]> = {};
+    for (const table of Object.keys(schema.tables) as TableNames[]) {
+      const found = await ctx.db.query(table).collect();
+      if (found.length) rows[table] = found;
+    }
+    rows._scheduled_functions = await ctx.db.system.query('_scheduled_functions').collect();
+    return rows;
+  });
+}
+
+const TENANT_TABLES = [
+  'loans',
+  'disbursements',
+  'paymentTransactions',
+  'paymentSchedules',
+  'approvalRequests',
+  'promiseToPay',
+  'overdueReminders',
+  'mandates',
+  'bankTransactions',
+] as const;
+
+/** Turn the seeded records into rows from before `institutionId` was stamped on write. */
+const unstampRecords = (t: T) =>
+  t.run(async (ctx) => {
+    for (const table of TENANT_TABLES) {
+      for (const row of await ctx.db.query(table).collect()) {
+        await ctx.db.patch(row._id, { institutionId: undefined });
+      }
+    }
+  });
+
+const unbindUser = (t: T, userId: Id<'users'>) =>
+  t.run(async (ctx) => {
+    const role = await ctx.db
+      .query('userRoles')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .first();
+    await ctx.db.patch(role!._id, { institutionId: undefined });
+  });
+
+const FORBIDDEN = { data: { code: 'FORBIDDEN' } };
+
+/** The call is refused and neither a row nor a scheduled job is left behind. */
+async function expectRefusedUntouched(t: T, call: () => Promise<unknown>) {
+  const before = await snapshot(t);
+  await expect(call()).rejects.toMatchObject(FORBIDDEN);
+  expect(await snapshot(t)).toEqual(before);
+}
+
+/** The call succeeds and really does something, so a refusal above is not vacuous. */
+async function expectWrites(t: T, call: () => Promise<unknown>) {
+  const before = await snapshot(t);
+  await call();
+  expect(await snapshot(t)).not.toEqual(before);
+}
+
+// ---------------------------------------------------------------------------
+// Mutations
+// ---------------------------------------------------------------------------
+
+interface MutationCase {
+  name: string;
+  /** Seed lender A's record and return the call under test. */
+  arrange: (t: T, w: World) => Promise<(caller: Caller) => Promise<unknown>>;
+  /** Ledger event a successful call must enqueue, for the calls that move money. */
+  ledgerEvent?: string;
+  /** Not linked to a loan, so an unstamped row says nothing about its lender. */
+  noLoan?: true;
+}
+
+const mutations: MutationCase[] = [
+  // disbursements.ts
+  {
+    name: 'disbursements.initiateDisbursement',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'approved');
+      return (c) =>
+        c.mutation(api.disbursements.initiateDisbursement, {
+          loanId,
+          amount: 5000,
+          method: 'bank_transfer',
+        });
+    },
+  },
+  {
+    name: 'disbursements.processDisbursement',
+    arrange: async (t, w) => {
+      const disbursementId = await seedDisbursement(t, w, 'pending');
+      return (c) => c.mutation(api.disbursements.processDisbursement, { disbursementId });
+    },
+  },
+  {
+    name: 'disbursements.completeDisbursement',
+    ledgerEvent: 'DISBURSEMENT',
+    arrange: async (t, w) => {
+      const disbursementId = await seedDisbursement(t, w, 'pending');
+      return (c) => c.mutation(api.disbursements.completeDisbursement, { disbursementId });
+    },
+  },
+  {
+    name: 'disbursements.failDisbursement',
+    arrange: async (t, w) => {
+      const disbursementId = await seedDisbursement(t, w, 'pending');
+      return (c) =>
+        c.mutation(api.disbursements.failDisbursement, { disbursementId, reason: 'Bounced' });
+    },
+  },
+  {
+    name: 'disbursements.reverseDisbursement',
+    ledgerEvent: 'IPS_REVERSE',
+    arrange: async (t, w) => {
+      const disbursementId = await seedDisbursement(t, w, 'completed', 'active');
+      return (c) =>
+        c.mutation(api.disbursements.reverseDisbursement, { disbursementId, reason: 'Recalled' });
+    },
+  },
+
+  // payments.ts
+  {
+    name: 'payments.completePayment',
+    ledgerEvent: 'REPAYMENT',
+    arrange: async (t, w) => {
+      const paymentId = await seedPayment(t, w, 'pending');
+      return (c) => c.mutation(api.payments.completePayment, { paymentId });
+    },
+  },
+  {
+    name: 'payments.failPayment',
+    arrange: async (t, w) => {
+      const paymentId = await seedPayment(t, w, 'pending');
+      return (c) => c.mutation(api.payments.failPayment, { paymentId });
+    },
+  },
+  {
+    name: 'payments.reversePayment',
+    ledgerEvent: 'REPAYMENT_REVERSAL',
+    arrange: async (t, w) => {
+      const paymentId = await seedPayment(t, w, 'completed');
+      return (c) => c.mutation(api.payments.reversePayment, { paymentId });
+    },
+  },
+  {
+    name: 'payments.createPaymentSchedule',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) =>
+        c.mutation(api.payments.createPaymentSchedule, {
+          loanId,
+          schedule: [
+            {
+              installmentNumber: 1,
+              dueDate: Date.now(),
+              principalDue: 1600,
+              interestDue: 100,
+              totalDue: 1700,
+            },
+          ],
+        });
+    },
+  },
+  {
+    name: 'payments.markSchedulePaid',
+    arrange: async (t, w) => {
+      const scheduleId = await seedScheduleRow(t, w);
+      return (c) => c.mutation(api.payments.markSchedulePaid, { scheduleId, paidAmount: 100 });
+    },
+  },
+
+  // loans.ts
+  {
+    name: 'loans.moveToReview',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'submitted');
+      return (c) => c.mutation(api.loans.moveToReview, { loanId });
+    },
+  },
+  {
+    name: 'loans.approveLoan',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'under_review');
+      return (c) => c.mutation(api.loans.approveLoan, { loanId });
+    },
+  },
+  {
+    name: 'loans.rejectLoan',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'under_review');
+      return (c) => c.mutation(api.loans.rejectLoan, { loanId, reason: 'Affordability' });
+    },
+  },
+  {
+    name: 'loans.batchUpdateLoanStatus',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'submitted');
+      return (c) =>
+        c.mutation(api.loans.batchUpdateLoanStatus, {
+          loanIds: [loanId],
+          newStatus: 'under_review',
+        });
+    },
+  },
+
+  // approvalWorkflow.ts
+  ...(['approve', 'reject', 'escalate', 'withdraw'] as const).map(
+    (action): MutationCase => ({
+      name: `approvalWorkflow.processApprovalRequest (${action})`,
+      arrange: async (t, w) => {
+        const requestId = await seedApproval(t, w);
+        return (c) =>
+          c.mutation(api.approvalWorkflow.processApprovalRequest, { requestId, action });
+      },
+    })
+  ),
+
+  // collections.ts
+  {
+    name: 'collections.recordInteraction',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) =>
+        c.mutation(api.collections.recordInteraction, {
+          loanId,
+          activityType: 'note',
+          activityStatus: 'completed',
+        });
+    },
+  },
+  {
+    name: 'collections.createPromiseToPay',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) =>
+        c.mutation(api.collections.createPromiseToPay, {
+          loanId,
+          promiseDate: Date.now(),
+          promiseAmount: 500,
+        });
+    },
+  },
+  {
+    name: 'collections.markPromiseFulfilled',
+    arrange: async (t, w) => {
+      const ptpId = await seedPromise(t, w);
+      return (c) => c.mutation(api.collections.markPromiseFulfilled, { ptpId });
+    },
+  },
+  {
+    name: 'collections.markReminderSent',
+    arrange: async (t, w) => {
+      const reminderId = await seedReminder(t, w);
+      return (c) => c.mutation(api.collections.markReminderSent, { reminderId });
+    },
+  },
+
+  // reconciliation.ts
+  {
+    name: 'reconciliation.matchTransaction',
+    arrange: async (t, w) => {
+      const paymentId = await seedPayment(t, w, 'completed');
+      const transactionId = await seedBankTransaction(t, w.lenderA);
+      return (c) =>
+        c.mutation(api.reconciliation.matchTransaction, {
+          transactionId,
+          paymentId,
+          matchConfidence: 100,
+        });
+    },
+  },
+  {
+    name: 'reconciliation.disputeTransaction',
+    noLoan: true,
+    arrange: async (t, w) => {
+      const transactionId = await seedBankTransaction(t, w.lenderA);
+      return (c) =>
+        c.mutation(api.reconciliation.disputeTransaction, { transactionId, reason: 'Unknown' });
+    },
+  },
+  {
+    name: 'reconciliation.excludeTransaction',
+    noLoan: true,
+    arrange: async (t, w) => {
+      const transactionId = await seedBankTransaction(t, w.lenderA);
+      return (c) =>
+        c.mutation(api.reconciliation.excludeTransaction, { transactionId, reason: 'Bank fee' });
+    },
+  },
+
+  // loanProcessing.ts
+  {
+    name: 'loanProcessing.retryLoanProcessing',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'submitted');
+      return (c) => c.mutation(api.loanProcessing.retryLoanProcessing, { loanId });
+    },
+  },
+
+  // ontology/mandates.ts
+  {
+    name: 'mandates.suspendMandate',
+    arrange: async (t, w) => {
+      const mandateId = await seedMandate(t, w, 'active');
+      return (c) => c.mutation(api.ontology.mandates.suspendMandate, { mandateId });
+    },
+  },
+  {
+    name: 'mandates.reactivateMandate',
+    arrange: async (t, w) => {
+      const mandateId = await seedMandate(t, w, 'suspended');
+      return (c) => c.mutation(api.ontology.mandates.reactivateMandate, { mandateId });
+    },
+  },
+];
+
+describe.each(mutations.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+  const { arrange, ledgerEvent, noLoan } = c;
+
+  test('refuses staff of another lender and writes nothing', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+
+    await expectRefusedUntouched(t, () => call(as(t, w.staffB)));
+  });
+
+  test('works for staff of the same lender', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+
+    await expectWrites(t, () => call(as(t, w.staffA)));
+
+    const outbox = await t.run(async (ctx) => ctx.db.query('tigerBeetleOutbox').collect());
+    expect(outbox.map((row) => row.eventType)).toEqual(ledgerEvent ? [ledgerEvent] : []);
+  });
+
+  test('still works for a staff account that is not bound to a lender yet', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+
+    await expectWrites(t, () => call(as(t, w.unboundStaff)));
+  });
+
+  test('rows without a lender: its own staff keep working', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+    await unstampRecords(t);
+    await unbindUser(t, w.borrower);
+
+    await expectWrites(t, () => call(as(t, w.staffA)));
+  });
+
+  if (noLoan) return;
+  test('rows without a lender: the borrower’s lender still keeps others out', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+    await unstampRecords(t);
+
+    await expectRefusedUntouched(t, () => call(as(t, w.staffB)));
+  });
+});
+
+describe('choosing the lender that owns a record', () => {
+  test('the loan decides when a payment carries another lender’s stamp', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const paymentId = await seedPayment(t, w, 'pending');
+    await t.run(async (ctx) => ctx.db.patch(paymentId, { institutionId: w.lenderB }));
+
+    await expectRefusedUntouched(t, () =>
+      as(t, w.staffB).mutation(api.payments.completePayment, { paymentId })
+    );
+    await expectWrites(t, () =>
+      as(t, w.staffA).mutation(api.payments.completePayment, { paymentId })
+    );
+  });
+
+  test('staff cannot approve their own loan at another lender', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const loanId = await seedLoan(t, w, 'under_review');
+    await t.run(async (ctx) => ctx.db.patch(loanId, { userId: w.staffB }));
+
+    await expectRefusedUntouched(t, () =>
+      as(t, w.staffB).mutation(api.loans.approveLoan, { loanId })
+    );
+  });
+
+  test('a match needs both the bank transaction and the payment to be the caller’s', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const [foreignPayment, ownPayment] = [
+      await seedPayment(t, w, 'completed'),
+      await seedPayment(t, w, 'completed'),
+    ];
+    await t.run(async (ctx) => {
+      const { loanId } = (await ctx.db.get(ownPayment))!;
+      await ctx.db.patch(loanId, { institutionId: w.lenderB });
+    });
+    const foreignTransaction = await seedBankTransaction(t, w.lenderA);
+    const ownTransaction = await seedBankTransaction(t, w.lenderB);
+    const match = (transactionId: Id<'bankTransactions'>, paymentId: Id<'paymentTransactions'>) =>
+      as(t, w.staffB).mutation(api.reconciliation.matchTransaction, {
+        transactionId,
+        paymentId,
+        matchConfidence: 100,
+      });
+
+    await expectRefusedUntouched(t, () => match(ownTransaction, foreignPayment));
+    await expectRefusedUntouched(t, () => match(foreignTransaction, ownPayment));
+    await expectWrites(t, () => match(ownTransaction, ownPayment));
+  });
+
+  test('one loan of another lender stops the whole batch', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const foreign = await seedLoan(t, w, 'submitted');
+    const own = await seedLoan(t, w, 'submitted');
+    await t.run(async (ctx) => ctx.db.patch(own, { institutionId: w.lenderB }));
+
+    await expectRefusedUntouched(t, () =>
+      as(t, w.staffB).mutation(api.loans.batchUpdateLoanStatus, {
+        loanIds: [own, foreign],
+        newStatus: 'under_review',
+      })
+    );
+  });
+
+  test('the lender is checked before the status, so nothing about the record leaks', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const paymentId = await seedPayment(t, w, 'completed');
+    const disbursementId = await seedDisbursement(t, w, 'completed', 'active');
+    const staffB = as(t, w.staffB);
+
+    await expect(
+      staffB.mutation(api.payments.completePayment, { paymentId })
+    ).rejects.toMatchObject(FORBIDDEN);
+    await expect(
+      staffB.mutation(api.disbursements.processDisbursement, { disbursementId })
+    ).rejects.toMatchObject(FORBIDDEN);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Reads by record ID
+// ---------------------------------------------------------------------------
+
+interface QueryCase {
+  name: string;
+  arrange: (t: T, w: World) => Promise<(caller: Caller) => Promise<unknown>>;
+}
+
+const queries: QueryCase[] = [
+  {
+    name: 'loans.getLoanWithHistory',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) => c.query(api.loans.getLoanWithHistory, { loanId });
+    },
+  },
+  {
+    name: 'approvalWorkflow.getApprovalRequest',
+    arrange: async (t, w) => {
+      const requestId = await seedApproval(t, w);
+      return (c) => c.query(api.approvalWorkflow.getApprovalRequest, { requestId });
+    },
+  },
+  {
+    name: 'approvalWorkflow.getApprovalsByEntity',
+    arrange: async (t, w) => {
+      const requestId = await seedApproval(t, w);
+      const entityId = await t.run(async (ctx) => (await ctx.db.get(requestId))!.entityId);
+      return (c) => c.query(api.approvalWorkflow.getApprovalsByEntity, { entityId });
+    },
+  },
+  {
+    name: 'approvalWorkflow.getApprovalHistory',
+    arrange: async (t, w) => {
+      const requestId = await seedApproval(t, w);
+      return (c) => c.query(api.approvalWorkflow.getApprovalHistory, { requestId });
+    },
+  },
+  {
+    name: 'collections.listInteractionsByLoan',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) => c.query(api.collections.listInteractionsByLoan, { loanId });
+    },
+  },
+  {
+    name: 'collections.listPromisesToPay (by loan)',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) => c.query(api.collections.listPromisesToPay, { loanId });
+    },
+  },
+  {
+    name: 'collections.listOverdueReminders (by loan)',
+    arrange: async (t, w) => {
+      const loanId = await seedLoan(t, w, 'active');
+      return (c) => c.query(api.collections.listOverdueReminders, { loanId });
+    },
+  },
+  {
+    name: 'reconciliation.getBankTransaction',
+    arrange: async (t, w) => {
+      const transactionId = await seedBankTransaction(t, w.lenderA);
+      return (c) => c.query(api.reconciliation.getBankTransaction, { transactionId });
+    },
+  },
+  ...(['getReconciliationRun', 'getReconciliationStats'] as const).map(
+    (fn): QueryCase => ({
+      name: `reconciliation.${fn} (by run)`,
+      arrange: async (t, w) => {
+        const runId = await t.run(async (ctx) =>
+          ctx.db.insert('reconciliationRuns', {
+            institutionId: w.lenderA,
+            periodStart: '2026-12-01',
+            periodEnd: '2026-12-31',
+            source: 'manual',
+            status: 'pending',
+            matchedCount: 0,
+            unmatchedCount: 0,
+            totalAmount: 0,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          })
+        );
+        return (c) => c.query(api.reconciliation[fn], { runId });
+      },
+    })
+  ),
+  {
+    name: 'mandates.getMandate',
+    arrange: async (t, w) => {
+      const mandateId = await seedMandate(t, w, 'active');
+      return (c) => c.query(api.ontology.mandates.getMandate, { mandateId });
+    },
+  },
+  {
+    name: 'mandates.getMandateByRef',
+    arrange: async (t, w) => {
+      await seedMandate(t, w, 'active');
+      return (c) => c.query(api.ontology.mandates.getMandateByRef, { mandateRef: 'MDT-TEST-1' });
+    },
+  },
+  {
+    name: 'mandates.getMandatesByLoan',
+    arrange: async (t, w) => {
+      const mandateId = await seedMandate(t, w, 'active');
+      const loanId = await t.run(async (ctx) => (await ctx.db.get(mandateId))!.loanId!);
+      return (c) => c.query(api.ontology.mandates.getMandatesByLoan, { loanId });
+    },
+  },
+];
+
+describe.each(queries.map((c) => [c.name, c] as const))('%s', (_name, { arrange }) => {
+  test('refuses staff of another lender', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+
+    await expect(call(as(t, w.staffB))).rejects.toMatchObject(FORBIDDEN);
+  });
+
+  test('works for same-lender staff, unbound staff and rows without a lender', async () => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const call = await arrange(t, w);
+
+    await expect(call(as(t, w.staffA))).resolves.toBeDefined();
+    await expect(call(as(t, w.unboundStaff))).resolves.toBeDefined();
+    await unstampRecords(t);
+    await unbindUser(t, w.borrower);
+    await expect(call(as(t, w.staffA))).resolves.toBeDefined();
+  });
+});
+
+test('a borrower can still read the approval request for their own loan', async () => {
+  const t = convexTest(schema, modules);
+  const w = await seedWorld(t);
+  const requestId = await seedApproval(t, w);
+  // Requests created by the scoring job name an admin as the requester, not the borrower.
+  await t.run(async (ctx) => ctx.db.patch(requestId, { requestedBy: w.staffA }));
+
+  const request = await as(t, w.borrower).query(api.approvalWorkflow.getApprovalRequest, {
+    requestId,
+  });
+  expect(request?._id).toBe(requestId);
+});
+
+// ---------------------------------------------------------------------------
+// Lists follow the TENANCY_ENFORCEMENT switch, like every other staff list
+// ---------------------------------------------------------------------------
+
+describe('staff lists that had no lender scope', () => {
+  const enforceTenancy = (t: T) =>
+    t.run(async (ctx) => {
+      await ctx.db.insert('businessRules', {
+        ruleCode: 'TENANCY_ENFORCEMENT',
+        category: 'platform',
+        displayName: 'Tenancy enforcement',
+        valueType: 'boolean',
+        value: 'true',
+        version: 1,
+        effectiveFrom: Date.now(),
+        createdAt: Date.now(),
+      });
+    });
+
+  const seedFailure = (t: T, loanId: Id<'loans'>) =>
+    t.run(async (ctx) =>
+      ctx.db.insert('loanProcessingFailures', {
+        loanId,
+        stage: 'scoring',
+        status: 'open',
+        attemptCount: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+    );
+
+  type ListCase = { name: string; count: (caller: Caller, limit?: number) => Promise<number> };
+  const limitedLists: ListCase[] = [
+    {
+      name: 'loanProcessing.listProcessingFailures',
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.listProcessingFailures, { limit })).length,
+    },
+    {
+      name: 'loanProcessing.listProcessingFailures (by status)',
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.listProcessingFailures, { status: 'open', limit }))
+          .length,
+    },
+    {
+      name: 'loanProcessing.reconcileInFlightLoansForKycReadiness',
+      count: async (c, limit) =>
+        (await c.query(api.loanProcessing.reconcileInFlightLoansForKycReadiness, { limit }))
+          .scanned,
+    },
+    {
+      name: 'mandates.listMandates',
+      count: async (c, limit) =>
+        (await c.query(api.ontology.mandates.listMandates, { limit })).length,
+    },
+    {
+      name: 'mandates.listMandates (by status)',
+      count: async (c, limit) =>
+        (await c.query(api.ontology.mandates.listMandates, { status: 'active', limit })).length,
+    },
+  ];
+  const lists: ListCase[] = [
+    ...limitedLists,
+    {
+      name: 'mandates.getDueMandates',
+      count: async (c) => (await c.query(api.ontology.mandates.getDueMandates, {})).length,
+    },
+  ];
+
+  test.each(lists.map((l) => [l.name, l] as const))('%s', async (_name, { count }) => {
+    const t = convexTest(schema, modules);
+    const w = await seedWorld(t);
+    const loanId = await seedLoan(t, w, 'submitted');
+    const mandateId = await seedMandate(t, w, 'active');
+    await t.run(async (ctx) => ctx.db.patch(mandateId, { nextExecutionDate: Date.now() - 1 }));
+    await seedFailure(t, loanId);
+
+    // Switch off: unchanged, every lender's rows are listed.
+    expect(await count(as(t, w.staffB))).toBe(1);
+
+    await enforceTenancy(t);
+    expect(await count(as(t, w.staffA))).toBe(1);
+    expect(await count(as(t, w.staffB))).toBe(0);
+  });
+
+  // The limit must count the caller's own rows. Applied first, it lets a busier lender's
+  // newer rows fill the page and hide the caller's.
+  test.each(limitedLists.map((l) => [l.name, l] as const))(
+    "%s: another lender's newer rows do not use up the limit",
+    async (_name, { count }) => {
+      const t = convexTest(schema, modules);
+      const w = await seedWorld(t);
+      const otherLender: World = { ...w, lenderA: w.lenderB, borrower: w.staffB };
+      for (const world of [w, otherLender, otherLender]) {
+        vi.advanceTimersByTime(1000);
+        await seedMandate(t, world, 'active');
+        await seedFailure(t, await seedLoan(t, world, 'submitted'));
+      }
+      await enforceTenancy(t);
+
+      expect(await count(as(t, w.staffA), 1)).toBe(1);
+      expect(await count(as(t, w.staffB), 1)).toBe(1);
+      expect(await count(as(t, w.staffA), 10)).toBe(1);
+      expect(await count(as(t, w.staffB), 10)).toBe(2);
+    }
+  );
+});

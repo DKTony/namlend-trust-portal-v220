@@ -5,20 +5,27 @@
  * Events: mandate.execution.initiated, mandate.execution.completed, mandate.execution.failed
  *
  * Security model:
- *   executeMandateDebit → internalMutation (called by cron or system)
- *   completeExecution   → internalMutation (called after payment succeeds)
- *   failExecution       → internalMutation (called after payment fails)
- *   queries             - staff-only
+ *   executeMandateDebit    → internalMutation (called by cron or system)
+ *   completeExecution      → internalMutation (called after payment succeeds)
+ *   failExecution          → internalMutation (called after payment fails)
+ *   getExecutionsByMandate → staff of the mandate's lender
+ *   getPendingExecutions   → staff, scoped to their lender when TENANCY_ENFORCEMENT is on
  */
 
 import { v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { internalMutation, internalQuery, query } from '../_generated/server';
 import { scheduleAuditLog } from '../lib/audit';
-import { assertStaff } from '../lib/auth';
+import { assertStaff, assertTenantStaff } from '../lib/auth';
 import { emitEvent, generateCorrelationId } from '../lib/eventEmitter';
 import { emitRelationship } from '../lib/relationshipEmitter';
-import { resolveWriteInstitution } from '../lib/tenancy';
+import {
+  applyTenantScope,
+  resolveWriteInstitution,
+  takeVisible,
+  tenantReadScope,
+} from '../lib/tenancy';
+import { mandateInstitution } from './mandates';
 
 // ---------------------------------------------------------------------------
 // Internal mutations (called by cron / system)
@@ -251,6 +258,9 @@ export const getExecutionsByMandate = query({
   },
   handler: async (ctx, { mandateId, limit }) => {
     await assertStaff(ctx);
+    const mandate = await ctx.db.get(mandateId);
+    const institutionId = mandate && (await mandateInstitution(ctx, mandate));
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     return ctx.db
       .query('mandateExecutions')
       .withIndex('by_mandateId', (q) => q.eq('mandateId', mandateId))
@@ -266,15 +276,15 @@ export const getPendingExecutions = query({
   args: {},
   handler: async (ctx) => {
     await assertStaff(ctx);
-    const pending = await ctx.db
-      .query('mandateExecutions')
-      .withIndex('by_status', (q) => q.eq('status', 'pending'))
-      .take(100);
-    const processing = await ctx.db
-      .query('mandateExecutions')
-      .withIndex('by_status', (q) => q.eq('status', 'processing'))
-      .take(100);
-    return [...pending, ...processing];
+    const scope = await tenantReadScope(ctx);
+    const firstVisible = (status: 'pending' | 'processing') => {
+      const rows = ctx.db
+        .query('mandateExecutions')
+        .withIndex('by_status', (q) => q.eq('status', status));
+      if (!scope) return rows.take(100);
+      return takeVisible(rows, 100, (e) => applyTenantScope([e], scope).length > 0);
+    };
+    return [...(await firstVisible('pending')), ...(await firstVisible('processing'))];
   },
 });
 

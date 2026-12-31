@@ -3,14 +3,15 @@
  * Replaces reconciliationService.ts Supabase calls.
  */
 
-import { v } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import { scheduleAuditLog } from './lib/audit';
-import { assertAdmin, assertStaff } from './lib/auth';
+import { assertAdmin, assertStaff, assertTenantStaff } from './lib/auth';
 import { assertCallerFeatureEnabled } from './lib/entitlements';
 import {
   applyTenantScope,
   assertSameTenant,
+  resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
 } from './lib/tenancy';
@@ -48,6 +49,7 @@ export const getBankTransaction = query({
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'tenantReconciliation');
     const txn = await ctx.db.get(transactionId);
+    if (txn?.institutionId) await assertTenantStaff(ctx, txn.institutionId);
     assertSameTenant(await tenantReadScope(ctx), txn?.institutionId);
     return txn;
   },
@@ -129,6 +131,7 @@ export const getReconciliationRun = query({
     await assertCallerFeatureEnabled(ctx, 'tenantReconciliation');
     const run = await ctx.db.get(runId);
     if (!run) return null;
+    if (run.institutionId) await assertTenantStaff(ctx, run.institutionId);
     assertSameTenant(await tenantReadScope(ctx), run.institutionId);
 
     const transactions = await ctx.db
@@ -180,6 +183,12 @@ export const matchTransaction = mutation({
 
     const txn = await ctx.db.get(args.transactionId);
     if (!txn) throw new Error('Bank transaction not found');
+    if (txn.institutionId) await assertTenantStaff(ctx, txn.institutionId);
+    // The payment must be the caller's too, not just the bank transaction.
+    const payment = await ctx.db.get(args.paymentId);
+    if (!payment) throw new ConvexError({ code: 'NOT_FOUND', message: 'Payment not found.' });
+    const institutionId = await resolveRecordInstitution(ctx, payment);
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     if (txn.status === 'matched') {
       throw new Error('Transaction already matched');
     }
@@ -213,6 +222,11 @@ export const disputeTransaction = mutation({
   handler: async (ctx, { transactionId, reason }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'tenantReconciliation');
+    const txn = await ctx.db.get(transactionId);
+    if (!txn) {
+      throw new ConvexError({ code: 'NOT_FOUND', message: 'Bank transaction not found.' });
+    }
+    if (txn.institutionId) await assertTenantStaff(ctx, txn.institutionId);
 
     await ctx.db.patch(transactionId, {
       status: 'disputed',
@@ -240,6 +254,11 @@ export const excludeTransaction = mutation({
   handler: async (ctx, { transactionId, reason }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'tenantReconciliation');
+    const txn = await ctx.db.get(transactionId);
+    if (!txn) {
+      throw new ConvexError({ code: 'NOT_FOUND', message: 'Bank transaction not found.' });
+    }
+    if (txn.institutionId) await assertTenantStaff(ctx, txn.institutionId);
 
     await ctx.db.patch(transactionId, {
       status: 'excluded',
@@ -268,6 +287,8 @@ export const getReconciliationStats = query({
   handler: async (ctx, { runId }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'tenantReconciliation');
+    const run = runId ? await ctx.db.get(runId) : null;
+    if (run?.institutionId) await assertTenantStaff(ctx, run.institutionId);
 
     const transactions = applyTenantScope(
       runId

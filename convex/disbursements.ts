@@ -31,10 +31,10 @@ import {
 import { emitRelationship } from './lib/relationshipEmitter';
 import { getJsonRule } from './lib/ruleEvaluator';
 import {
-  applyTenantScope,
+  listForTenant,
+  listNewestForTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
-  tenantReadScope,
 } from './lib/tenancy';
 import { txStatus } from './schema';
 
@@ -62,20 +62,29 @@ export const adminListDisbursements = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    const scope = await tenantReadScope(ctx);
     const rows = status
-      ? await ctx.db
-          .query('disbursements')
-          .withIndex('by_status', (q) => q.eq('status', status))
-          .order('desc')
-          .take(limit ?? 100)
-      : await ctx.db
-          .query('disbursements')
-          .order('desc')
-          .take(limit ?? 100);
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('disbursements')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('disbursements').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('disbursements')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     return Promise.all(
-      applyTenantScope(rows, scope).map(async (row) => {
+      rows.map(async (row) => {
         const [profile, user, aliases, ipsTransaction] = await Promise.all([
           ctx.db
             .query('profiles')

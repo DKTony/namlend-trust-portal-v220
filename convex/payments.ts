@@ -36,6 +36,8 @@ import { buildRepaymentReversalPayloadFromCents } from './lib/repaymentOutbox';
 import { ensurePaymentSchedule } from './lib/scheduleGeneration';
 import {
   applyTenantScope,
+  listForTenant,
+  listNewestForTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
@@ -81,21 +83,26 @@ export const adminListPayments = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    let results;
-    if (status) {
-      results = await ctx.db
-        .query('paymentTransactions')
-        .withIndex('by_status', (q) => q.eq('status', status))
-        .order('desc')
-        .take(limit ?? 100);
-    } else {
-      results = await ctx.db
-        .query('paymentTransactions')
-        .order('desc')
-        .take(limit ?? 100);
-    }
-
-    results = applyTenantScope(results, await tenantReadScope(ctx));
+    const results = status
+      ? await listForTenant(
+          ctx,
+          ctx.db
+            .query('paymentTransactions')
+            .withIndex('by_status', (q) => q.eq('status', status))
+            .order('desc'),
+          limit ?? 100,
+          (row) => row.institutionId
+        )
+      : await listNewestForTenant(
+          ctx,
+          ctx.db.query('paymentTransactions').order('desc'),
+          limit ?? 100,
+          (institutionId) =>
+            ctx.db
+              .query('paymentTransactions')
+              .withIndex('by_institutionId', (q) => q.eq('institutionId', institutionId))
+              .order('desc')
+        );
 
     // Enrich with profile names for admin display
     const enriched = await Promise.all(

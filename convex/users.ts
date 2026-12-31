@@ -17,12 +17,18 @@ import {
   assertOwnerOrTenantStaff,
   assertOwnerOrTenantStaffForUser,
   assertStaff,
+  assertTenantStaff,
 } from './lib/auth';
 import { kycDocumentTypeValidator } from './lib/documentPolicy';
 import { emitDomainEvent } from './lib/domainEvents';
 import { enrollUser } from './lib/enrollment';
 import { deactivateRelationship, emitRelationship } from './lib/relationshipEmitter';
-import { applyTenantScope, getCallerInstitution, tenantReadScope } from './lib/tenancy';
+import {
+  applyTenantScope,
+  getCallerInstitution,
+  resolveRecordInstitution,
+  tenantReadScope,
+} from './lib/tenancy';
 
 // ---------------------------------------------------------------------------
 // Profile queries
@@ -444,6 +450,8 @@ export const removeRole = mutation({
   },
   handler: async (ctx, { targetUserId, role }) => {
     const adminId = await assertAdmin(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { userId: targetUserId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const existing = await ctx.db
       .query('userRoles')
@@ -480,6 +488,8 @@ export const deactivateUser = mutation({
   },
   handler: async (ctx, { targetUserId, reason }) => {
     await assertAdmin(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { userId: targetUserId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
 
     const profile = await ctx.db
       .query('profiles')
@@ -523,6 +533,8 @@ export const adminUpdateProfile = mutation({
   },
   handler: async (ctx, { targetUserId, fullName, phone }) => {
     await assertStaff(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { userId: targetUserId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const profile = await ctx.db
       .query('profiles')
       .withIndex('by_userId', (q) => q.eq('userId', targetUserId))
@@ -548,6 +560,8 @@ export const getUserRole = query({
   args: { userId: v.id('users') },
   handler: async (ctx, { userId }) => {
     await assertStaff(ctx);
+    const institutionId = await resolveRecordInstitution(ctx, { userId });
+    if (institutionId) await assertTenantStaff(ctx, institutionId);
     const roleDoc = await ctx.db
       .query('userRoles')
       .withIndex('by_userId', (q) => q.eq('userId', userId))

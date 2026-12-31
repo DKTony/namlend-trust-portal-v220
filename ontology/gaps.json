@@ -1,10 +1,10 @@
 {
-  "commitSha": "adc267101c5aee5c5d465c75e4a50abc21a4856a",
-  "extractedAt": "2026-12-31T10:01:07.064Z",
+  "commitSha": "2b2b02c85ad3497d76e99502a0ae806b5f5b62c5",
+  "extractedAt": "2026-12-31T10:10:10.887Z",
   "gaps": [
     {
       "evidenceRefs": [
-        "evidence:e93a098fae7a3b03"
+        "evidence:e4c26b028796fb4f"
       ],
       "id": "GAP-0153FC69A0F7",
       "issue": "./gap-register.md#gap-0153fc69a0f7",
@@ -19,7 +19,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2674011b206d6c76"
+        "evidence:a753e7f7a2adb269"
       ],
       "id": "GAP-039C753A8E3B",
       "issue": "./gap-register.md#gap-039c753a8e3b",
@@ -34,7 +34,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:544a1d7670bbc830"
+        "evidence:272dc8b73e116afc"
       ],
       "id": "GAP-062E3A42BE71",
       "issue": "./gap-register.md#gap-062e3a42be71",
@@ -49,7 +49,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:275ef2e3beffffc6"
+        "evidence:6feaef8682c7c592"
       ],
       "id": "GAP-08A6D72E84E7",
       "issue": "./gap-register.md#gap-08a6d72e84e7",
@@ -64,22 +64,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d92c38e8f593b5a1"
-      ],
-      "id": "GAP-0EEB6CAF8B87",
-      "issue": "./gap-register.md#gap-0eeb6caf8b87",
-      "kind": "TABLE_CONNECTIVITY",
-      "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
-      "owner": "NamLend Engineering",
-      "reviewDate": "2027-03-31",
-      "severity": "medium",
-      "status": "open",
-      "subjectId": "table:complianceReports",
-      "summary": "table:complianceReports has 0 statically resolved readers and 1 writers."
-    },
-    {
-      "evidenceRefs": [
-        "evidence:9638c36b2f161068"
+        "evidence:c44b31ee070dc4cc"
       ],
       "id": "GAP-14040B895A59",
       "issue": "./gap-register.md#gap-14040b895a59",
@@ -94,7 +79,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1b649e0146f34eb1"
+        "evidence:3998f7c72c279373"
       ],
       "id": "GAP-14A7F45E9A75",
       "issue": "./gap-register.md#gap-14a7f45e9a75",
@@ -109,7 +94,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:48cd1c0918029f03"
+        "evidence:763ff8fa97dca167"
       ],
       "id": "GAP-14F4AE331785",
       "issue": "./gap-register.md#gap-14f4ae331785",
@@ -124,7 +109,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e25913dadc525889"
+        "evidence:c45ebe34104f2cfe"
       ],
       "id": "GAP-1592DE439864",
       "issue": "./gap-register.md#gap-1592de439864",
@@ -139,7 +124,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:dcea4bdfe91d8029"
+        "evidence:ea9da03144c7f3e7"
       ],
       "id": "GAP-16D7E87B04AB",
       "issue": "./gap-register.md#gap-16d7e87b04ab",
@@ -154,7 +139,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e4b6df8c639c7bcf"
+        "evidence:7e972ae63a561fc8"
       ],
       "id": "GAP-17FC56BB9F3D",
       "issue": "./gap-register.md#gap-17fc56bb9f3d",
@@ -169,7 +154,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d2d7f3f0abe03df0"
+        "evidence:c3dda4144d3ef938"
       ],
       "id": "GAP-1964130F3CFA",
       "issue": "./gap-register.md#gap-1964130f3cfa",
@@ -184,7 +169,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fd96ffd29668f1e4"
+        "evidence:8200e6606c72dcb9"
       ],
       "id": "GAP-1AC306484B08",
       "issue": "./gap-register.md#gap-1ac306484b08",
@@ -199,7 +184,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4050b93b9ae8298d"
+        "evidence:dba4261b6d31c70a"
       ],
       "id": "GAP-1B00EC98F59D",
       "issue": "./gap-register.md#gap-1b00ec98f59d",
@@ -214,7 +199,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6470527c8ef5c5af"
+        "evidence:7c842bd1f91149f0"
       ],
       "id": "GAP-1D4E2E185541",
       "issue": "./gap-register.md#gap-1d4e2e185541",
@@ -229,7 +214,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:31f665ce936cdfca"
+        "evidence:c55a20d68e88c278"
       ],
       "id": "GAP-1E2A92D5A921",
       "issue": "./gap-register.md#gap-1e2a92d5a921",
@@ -244,7 +229,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8184e2ea076be863"
+        "evidence:e8b9cc052090f22d"
       ],
       "id": "GAP-22965BD4367B",
       "issue": "./gap-register.md#gap-22965bd4367b",
@@ -259,7 +244,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3ffcf4aed1cad4ea"
+        "evidence:5d20bf4667e5529e"
       ],
       "id": "GAP-238E10756E27",
       "issue": "./gap-register.md#gap-238e10756e27",
@@ -274,7 +259,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ce6b8bb5b4c50a3d"
+        "evidence:89b133e437db933c"
       ],
       "id": "GAP-24582697D5BF",
       "issue": "./gap-register.md#gap-24582697d5bf",
@@ -289,7 +274,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ee59d305065b4b7a"
+        "evidence:cd808c3f6d9fff79"
       ],
       "id": "GAP-27E9E39237FD",
       "issue": "./gap-register.md#gap-27e9e39237fd",
@@ -304,7 +289,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b313bf235592836b"
+        "evidence:7fb2c5d1c3d99179"
       ],
       "id": "GAP-2D9C34AE5B16",
       "issue": "./gap-register.md#gap-2d9c34ae5b16",
@@ -319,22 +304,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4145160f0b7ac24a"
-      ],
-      "id": "GAP-2E899E24A27D",
-      "issue": "./gap-register.md#gap-2e899e24a27d",
-      "kind": "TABLE_CONNECTIVITY",
-      "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
-      "owner": "NamLend Engineering",
-      "reviewDate": "2027-03-31",
-      "severity": "medium",
-      "status": "open",
-      "subjectId": "table:ipsApiLogs",
-      "summary": "table:ipsApiLogs has 0 statically resolved readers and 1 writers."
-    },
-    {
-      "evidenceRefs": [
-        "evidence:835a9d213db08afe"
+        "evidence:7aef2be0896caad4"
       ],
       "id": "GAP-3171A1D9F062",
       "issue": "./gap-register.md#gap-3171a1d9f062",
@@ -349,7 +319,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:37181e9c7396b048"
+        "evidence:9cf3814baa4ca9d8"
       ],
       "id": "GAP-327E607A2F40",
       "issue": "./gap-register.md#gap-327e607a2f40",
@@ -364,7 +334,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:530c0b0a60e1a7b7"
+        "evidence:c6a7f6a339322676"
       ],
       "id": "GAP-32A6290D3D61",
       "issue": "./gap-register.md#gap-32a6290d3d61",
@@ -379,7 +349,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:58147f737017f304"
+        "evidence:ff2b6cc3f09891c2"
       ],
       "id": "GAP-39449359F3B3",
       "issue": "./gap-register.md#gap-39449359f3b3",
@@ -394,7 +364,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7e7d347dcb3770f7"
+        "evidence:269ee3cb11a061ad"
       ],
       "id": "GAP-3BE0309E5F41",
       "issue": "./gap-register.md#gap-3be0309e5f41",
@@ -409,7 +379,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:de808457bcaa9b35"
+        "evidence:197abc4c7b7d7bd4"
       ],
       "id": "GAP-4185E989BBBD",
       "issue": "./gap-register.md#gap-4185e989bbbd",
@@ -424,7 +394,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:503db9f66f83d997"
+        "evidence:4b8adeb632ec3309"
       ],
       "id": "GAP-4333C84CCF3F",
       "issue": "./gap-register.md#gap-4333c84ccf3f",
@@ -439,7 +409,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f8258017d4fbdeae"
+        "evidence:562b2de17f42cf21"
       ],
       "id": "GAP-4A458E370CCD",
       "issue": "./gap-register.md#gap-4a458e370ccd",
@@ -454,7 +424,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:df150cedc6e6ec5d"
+        "evidence:15cb41130897cbd6"
       ],
       "id": "GAP-4BBE145E73CF",
       "issue": "./gap-register.md#gap-4bbe145e73cf",
@@ -469,7 +439,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:76dfb6ca07fda3e2"
+        "evidence:19843c36a1479ff8"
       ],
       "id": "GAP-4D9749FB3614",
       "issue": "./gap-register.md#gap-4d9749fb3614",
@@ -484,7 +454,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:567c161d2e42b8d2"
+        "evidence:ba5c52a8eecedff9"
       ],
       "id": "GAP-4DE4D174E8E0",
       "issue": "./gap-register.md#gap-4de4d174e8e0",
@@ -499,7 +469,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fd77cd2124cb4428"
+        "evidence:808b8ed135c624ca"
       ],
       "id": "GAP-4F23C8679F9A",
       "issue": "./gap-register.md#gap-4f23c8679f9a",
@@ -514,7 +484,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:627be531cd62a3bd"
+        "evidence:f0618c4d8fa0670b"
       ],
       "id": "GAP-509E5E4A37C1",
       "issue": "./gap-register.md#gap-509e5e4a37c1",
@@ -529,7 +499,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5951a1dcef5c3e87"
+        "evidence:00beb826e08158b2"
       ],
       "id": "GAP-512E383B3BA8",
       "issue": "./gap-register.md#gap-512e383b3ba8",
@@ -544,7 +514,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:546911264108b816"
+        "evidence:c92e74a3360bf304"
       ],
       "id": "GAP-5513CC12071A",
       "issue": "./gap-register.md#gap-5513cc12071a",
@@ -559,7 +529,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:05daca3b9d707c76"
+        "evidence:d3b8c774639b3530"
       ],
       "id": "GAP-575539C89D81",
       "issue": "./gap-register.md#gap-575539c89d81",
@@ -574,7 +544,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:986e709fa892ce9c"
+        "evidence:7a3721c1ce55f754"
       ],
       "id": "GAP-5A82777A6897",
       "issue": "./gap-register.md#gap-5a82777a6897",
@@ -589,7 +559,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0cd99beb028d7f54"
+        "evidence:666c0449606f4a4c"
       ],
       "id": "GAP-5D05082EAEB4",
       "issue": "./gap-register.md#gap-5d05082eaeb4",
@@ -604,7 +574,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5ddcb0104300e243"
+        "evidence:b08f9aad61421123"
       ],
       "id": "GAP-5ED42AFE4B1E",
       "issue": "./gap-register.md#gap-5ed42afe4b1e",
@@ -619,7 +589,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:63f791f43aa17a6b"
+        "evidence:17de038ef9ab21a6"
       ],
       "id": "GAP-5FF34CA28295",
       "issue": "./gap-register.md#gap-5ff34ca28295",
@@ -634,7 +604,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ab648c033e0b4882"
+        "evidence:1688413e17a31b95"
       ],
       "id": "GAP-63620DA82BF7",
       "issue": "./gap-register.md#gap-63620da82bf7",
@@ -649,7 +619,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7d9192e67307ed63"
+        "evidence:8b644391676a8085"
       ],
       "id": "GAP-643F0A4913E7",
       "issue": "./gap-register.md#gap-643f0a4913e7",
@@ -664,7 +634,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c147a7d9fea425a6"
+        "evidence:df695cc716bef9ad"
       ],
       "id": "GAP-654E339096D9",
       "issue": "./gap-register.md#gap-654e339096d9",
@@ -679,7 +649,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d4b79554e87763fd"
+        "evidence:35f6ff6ab7a2876b"
       ],
       "id": "GAP-672C2C92B901",
       "issue": "./gap-register.md#gap-672c2c92b901",
@@ -694,7 +664,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:169184a147301065"
+        "evidence:3c2c8c3c75a1bc8b"
       ],
       "id": "GAP-6E9968E73AA1",
       "issue": "./gap-register.md#gap-6e9968e73aa1",
@@ -709,7 +679,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:792cec263dac3d85"
+        "evidence:063f6317cc2360a1"
       ],
       "id": "GAP-6F1DD9F2A89D",
       "issue": "./gap-register.md#gap-6f1dd9f2a89d",
@@ -724,7 +694,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b74fed6911c06e5e"
+        "evidence:d6db4a01d4c5dbd6"
       ],
       "id": "GAP-7320B29C86FA",
       "issue": "./gap-register.md#gap-7320b29c86fa",
@@ -739,7 +709,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4d130e76001f957e"
+        "evidence:b7e6d46d8cefda8f"
       ],
       "id": "GAP-73D98AC3584D",
       "issue": "./gap-register.md#gap-73d98ac3584d",
@@ -754,7 +724,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c11fd5c2ced18cc9"
+        "evidence:77e8a517361a8b7d"
       ],
       "id": "GAP-7B575E2B614F",
       "issue": "./gap-register.md#gap-7b575e2b614f",
@@ -769,7 +739,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d0ddfa338a7dfbac"
+        "evidence:1460033a21bfdf6d"
       ],
       "id": "GAP-7C9FA28037F9",
       "issue": "./gap-register.md#gap-7c9fa28037f9",
@@ -784,7 +754,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6f5be92d62cacb0c"
+        "evidence:9edb6a2959a18d49"
       ],
       "id": "GAP-7D0721F9D61D",
       "issue": "./gap-register.md#gap-7d0721f9d61d",
@@ -799,7 +769,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:392a349fe344cd90"
+        "evidence:70c424acbb2eb1a6"
       ],
       "id": "GAP-833C360F8F12",
       "issue": "./gap-register.md#gap-833c360f8f12",
@@ -814,7 +784,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2176bab95388a80f"
+        "evidence:4282a855ccf68a14"
       ],
       "id": "GAP-84CA492122F7",
       "issue": "./gap-register.md#gap-84ca492122f7",
@@ -829,7 +799,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:94a0674973a48b9d"
+        "evidence:2fe610bf1f064b0e"
       ],
       "id": "GAP-8709371ECE82",
       "issue": "./gap-register.md#gap-8709371ece82",
@@ -844,7 +814,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5f140d0fbb5e9c38"
+        "evidence:ab136ecc647b9457"
       ],
       "id": "GAP-8A22DEBFF04F",
       "issue": "./gap-register.md#gap-8a22debff04f",
@@ -859,7 +829,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b2db471956635c58"
+        "evidence:f81be86445f617c7"
       ],
       "id": "GAP-8BFDBA24F880",
       "issue": "./gap-register.md#gap-8bfdba24f880",
@@ -874,7 +844,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ea293e8f6891ca08"
+        "evidence:7ce966d669d51c6c"
       ],
       "id": "GAP-939E37284B06",
       "issue": "./gap-register.md#gap-939e37284b06",
@@ -889,7 +859,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:976b85cdfa4e9ca4"
+        "evidence:738013cdd01388e4"
       ],
       "id": "GAP-947A14594ECA",
       "issue": "./gap-register.md#gap-947a14594eca",
@@ -904,7 +874,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d39d8056dac839f4"
+        "evidence:f7d1e65eb97e1259"
       ],
       "id": "GAP-9CE9EC58D0D4",
       "issue": "./gap-register.md#gap-9ce9ec58d0d4",
@@ -919,7 +889,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6689abd5fe0243e4"
+        "evidence:2c757ad92a3e73dc"
       ],
       "id": "GAP-9DCE59A4B4C5",
       "issue": "./gap-register.md#gap-9dce59a4b4c5",
@@ -934,7 +904,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1e808b5f07d30fc5"
+        "evidence:623d1685977ace67"
       ],
       "id": "GAP-A75E1CD86838",
       "issue": "./gap-register.md#gap-a75e1cd86838",
@@ -949,7 +919,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ae527749944edb76"
+        "evidence:99e9aedfa7f5388f"
       ],
       "id": "GAP-A8CCFF7D4090",
       "issue": "./gap-register.md#gap-a8ccff7d4090",
@@ -964,7 +934,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:73da08589b15fba8"
+        "evidence:8bec1c6b3ee457b2"
       ],
       "id": "GAP-AA1015CAC102",
       "issue": "./gap-register.md#gap-aa1015cac102",
@@ -979,7 +949,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c838ee390c65d9fb"
+        "evidence:42e98a246302897b"
       ],
       "id": "GAP-AD668C77830E",
       "issue": "./gap-register.md#gap-ad668c77830e",
@@ -994,7 +964,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5c86723a992dd0d0"
+        "evidence:b88f7358a5708836"
       ],
       "id": "GAP-AF4636D503EA",
       "issue": "./gap-register.md#gap-af4636d503ea",
@@ -1009,7 +979,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1b67468a595b9e9a"
+        "evidence:9aa8b80f17a096af"
       ],
       "id": "GAP-B122BFAD3CBD",
       "issue": "./gap-register.md#gap-b122bfad3cbd",
@@ -1024,7 +994,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f246f5ccd6be7a12"
+        "evidence:c7f5e217e94fcc9e"
       ],
       "id": "GAP-B43C9B7D2C4C",
       "issue": "./gap-register.md#gap-b43c9b7d2c4c",
@@ -1039,7 +1009,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5c6b6fe2e46173f8"
+        "evidence:6d06ab69f35cfd77"
       ],
       "id": "GAP-B4DF123AACE9",
       "issue": "./gap-register.md#gap-b4df123aace9",
@@ -1054,7 +1024,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:485ba37ec2b12a8f"
+        "evidence:abf026bd0486dd3a"
       ],
       "id": "GAP-B84ECDA9DE68",
       "issue": "./gap-register.md#gap-b84ecda9de68",
@@ -1069,7 +1039,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2369f738d1b1f90f"
+        "evidence:49ea1ef464ac9cd5"
       ],
       "id": "GAP-B9D9B6372F9B",
       "issue": "./gap-register.md#gap-b9d9b6372f9b",
@@ -1084,7 +1054,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:caf90bd2c4d81be5"
+        "evidence:9137e33c2b2ad72d"
       ],
       "id": "GAP-BA07C015D2C3",
       "issue": "./gap-register.md#gap-ba07c015d2c3",
@@ -1099,7 +1069,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f1b6394710e9b5e8"
+        "evidence:962e05d9bf5a49aa"
       ],
       "id": "GAP-BE3C89DD7FE9",
       "issue": "./gap-register.md#gap-be3c89dd7fe9",
@@ -1114,7 +1084,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:01dee5a3e82f361f"
+        "evidence:5520dfb512b6c627"
       ],
       "id": "GAP-BE718391872B",
       "issue": "./gap-register.md#gap-be718391872b",
@@ -1129,7 +1099,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0d74c770bad4f96d"
+        "evidence:f80e8920365bb24a"
       ],
       "id": "GAP-BF201BD7AD8E",
       "issue": "./gap-register.md#gap-bf201bd7ad8e",
@@ -1144,7 +1114,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e6189d00a82ccbb2"
+        "evidence:9ad65ff54816b77b"
       ],
       "id": "GAP-C3841134CDA6",
       "issue": "./gap-register.md#gap-c3841134cda6",
@@ -1159,7 +1129,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:fbddde1cfff2005a"
+        "evidence:fbedaad48edc76b3"
       ],
       "id": "GAP-CA6D193417AB",
       "issue": "./gap-register.md#gap-ca6d193417ab",
@@ -1174,7 +1144,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5ccef4a0d9f591ac"
+        "evidence:5be242cc3c003403"
       ],
       "id": "GAP-CCBAC3FD1BBD",
       "issue": "./gap-register.md#gap-ccbac3fd1bbd",
@@ -1189,7 +1159,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2c9a386bdbeef4d3"
+        "evidence:c8513133b65c2e02"
       ],
       "id": "GAP-D1CF003240B8",
       "issue": "./gap-register.md#gap-d1cf003240b8",
@@ -1204,7 +1174,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:51978738f206ab94"
+        "evidence:532c8de62caa3b39"
       ],
       "id": "GAP-D4F6639562B9",
       "issue": "./gap-register.md#gap-d4f6639562b9",
@@ -1219,7 +1189,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:50525bd605ac6fce"
+        "evidence:224a209130bf6809"
       ],
       "id": "GAP-D71C1DE53B0C",
       "issue": "./gap-register.md#gap-d71c1de53b0c",
@@ -1234,7 +1204,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6eb82a1d60b8f38b"
+        "evidence:55d547f8de7c675d"
       ],
       "id": "GAP-DB7A52A6FEE9",
       "issue": "./gap-register.md#gap-db7a52a6fee9",
@@ -1249,7 +1219,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5273e577319bc993"
+        "evidence:bcd9b44134b47409"
       ],
       "id": "GAP-E4BAF2AD052C",
       "issue": "./gap-register.md#gap-e4baf2ad052c",
@@ -1264,7 +1234,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f9053116528c3e62"
+        "evidence:e7f1f265a383dcc4"
       ],
       "id": "GAP-E5094CAFD862",
       "issue": "./gap-register.md#gap-e5094cafd862",
@@ -1279,7 +1249,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:4705a1e1246ec8f5"
+        "evidence:256294770c4d7314"
       ],
       "id": "GAP-E6407C27B0A0",
       "issue": "./gap-register.md#gap-e6407c27b0a0",
@@ -1294,7 +1264,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ec51ee83c3bcb09a"
+        "evidence:7c98fa97ea29ace5"
       ],
       "id": "GAP-E78676534A3D",
       "issue": "./gap-register.md#gap-e78676534a3d",
@@ -1309,22 +1279,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:e5468817241451c1"
-      ],
-      "id": "GAP-E8EA4EBF9E5B",
-      "issue": "./gap-register.md#gap-e8ea4ebf9e5b",
-      "kind": "TABLE_CONNECTIVITY",
-      "nextAction": "Improve static data-flow resolution or document why the table is intentionally read-only/write-only.",
-      "owner": "NamLend Engineering",
-      "reviewDate": "2027-03-31",
-      "severity": "medium",
-      "status": "open",
-      "subjectId": "table:ipsAlerts",
-      "summary": "table:ipsAlerts has 0 statically resolved readers and 6 writers."
-    },
-    {
-      "evidenceRefs": [
-        "evidence:638a71b6f275091a"
+        "evidence:a1a3a780485950ff"
       ],
       "id": "GAP-ECCA22B9BF5C",
       "issue": "./gap-register.md#gap-ecca22b9bf5c",
@@ -1339,7 +1294,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:917067f4ab8b594f"
+        "evidence:a0cd731a19b6f35b"
       ],
       "id": "GAP-ED6C6DBA601B",
       "issue": "./gap-register.md#gap-ed6c6dba601b",
@@ -1354,7 +1309,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:96f5a26b6ee02b3a"
+        "evidence:6d8730aaa9b6fead"
       ],
       "id": "GAP-F233CCF8F300",
       "issue": "./gap-register.md#gap-f233ccf8f300",
@@ -1369,7 +1324,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:ba129fc94c8b844f"
+        "evidence:a1a73add8a76fbdb"
       ],
       "id": "GAP-F565DE673FC4",
       "issue": "./gap-register.md#gap-f565de673fc4",
@@ -1384,7 +1339,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3e5b3eecfd0ff06f"
+        "evidence:f6ce9a644f9d3ba6"
       ],
       "id": "GAP-F7EC381624D4",
       "issue": "./gap-register.md#gap-f7ec381624d4",
@@ -1399,7 +1354,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c966e4173f0aa460"
+        "evidence:88b6582196c6ca30"
       ],
       "id": "GAP-F87A7F4D9DAF",
       "issue": "./gap-register.md#gap-f87a7f4d9daf",
@@ -1414,7 +1369,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1985905ffaa2b8e4"
+        "evidence:79cd67a2ddfe1da9"
       ],
       "id": "GAP-FA5356EE9894",
       "issue": "./gap-register.md#gap-fa5356ee9894",
@@ -1444,7 +1399,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:01a28b12a6813eb9"
+        "evidence:a75f79975450f00d"
       ],
       "id": "GAP-TEST-SKIP-016584717742",
       "issue": "./gap-register.md#gap-test-skip-016584717742",
@@ -1459,7 +1414,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:2048ee21e9dfdc2d"
+        "evidence:18cba7f384086687"
       ],
       "id": "GAP-TEST-SKIP-0AB13266E74B",
       "issue": "./gap-register.md#gap-test-skip-0ab13266e74b",
@@ -1474,7 +1429,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:684db4a363e297de"
+        "evidence:3dff6b2e44006919"
       ],
       "id": "GAP-TEST-SKIP-0C4650D6E88D",
       "issue": "./gap-register.md#gap-test-skip-0c4650d6e88d",
@@ -1489,7 +1444,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3b8d82f15eb62368"
+        "evidence:bc5ef0cc53660636"
       ],
       "id": "GAP-TEST-SKIP-0E05D081D7B9",
       "issue": "./gap-register.md#gap-test-skip-0e05d081d7b9",
@@ -1504,7 +1459,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6ec872409a3c404a"
+        "evidence:9c8b8641a6af8b94"
       ],
       "id": "GAP-TEST-SKIP-1030E0B6067F",
       "issue": "./gap-register.md#gap-test-skip-1030e0b6067f",
@@ -1519,7 +1474,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6612b117829b1432"
+        "evidence:e477dc2f2304f93d"
       ],
       "id": "GAP-TEST-SKIP-11B2B5A24EDD",
       "issue": "./gap-register.md#gap-test-skip-11b2b5a24edd",
@@ -1534,7 +1489,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:a0548e7832cc7612"
+        "evidence:85b9674f818d9d90"
       ],
       "id": "GAP-TEST-SKIP-135335D56AAA",
       "issue": "./gap-register.md#gap-test-skip-135335d56aaa",
@@ -1549,7 +1504,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f4fb3a68de5b93a2"
+        "evidence:cede9400cca1a146"
       ],
       "id": "GAP-TEST-SKIP-14E0BC715785",
       "issue": "./gap-register.md#gap-test-skip-14e0bc715785",
@@ -1564,7 +1519,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1525750534824cef"
+        "evidence:c46e3276c767e3f0"
       ],
       "id": "GAP-TEST-SKIP-17B4FB8E1043",
       "issue": "./gap-register.md#gap-test-skip-17b4fb8e1043",
@@ -1579,7 +1534,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:757c8af845a2561b"
+        "evidence:5d462805a792126d"
       ],
       "id": "GAP-TEST-SKIP-18153F20C1FA",
       "issue": "./gap-register.md#gap-test-skip-18153f20c1fa",
@@ -1594,7 +1549,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f986c78002cd04f0"
+        "evidence:0a5858146f7bab18"
       ],
       "id": "GAP-TEST-SKIP-1A3353D88CF3",
       "issue": "./gap-register.md#gap-test-skip-1a3353d88cf3",
@@ -1609,7 +1564,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:605177b6f32c9e4d"
+        "evidence:8741bbcc0f028014"
       ],
       "id": "GAP-TEST-SKIP-1B985C7BF34B",
       "issue": "./gap-register.md#gap-test-skip-1b985c7bf34b",
@@ -1624,7 +1579,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5080323f379487c2"
+        "evidence:851ace392db40b8f"
       ],
       "id": "GAP-TEST-SKIP-1DA3ED8ACED2",
       "issue": "./gap-register.md#gap-test-skip-1da3ed8aced2",
@@ -1639,7 +1594,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8d1a2190bf390e45"
+        "evidence:a4eb21bd4b1f3b01"
       ],
       "id": "GAP-TEST-SKIP-1F91982DD5A5",
       "issue": "./gap-register.md#gap-test-skip-1f91982dd5a5",
@@ -1654,7 +1609,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b1496d10437f26fb"
+        "evidence:45b7291ab119b6d3"
       ],
       "id": "GAP-TEST-SKIP-260208BCB066",
       "issue": "./gap-register.md#gap-test-skip-260208bcb066",
@@ -1669,7 +1624,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6c46ed6a26003757"
+        "evidence:6907dc25adff3945"
       ],
       "id": "GAP-TEST-SKIP-273C5A8DF1A8",
       "issue": "./gap-register.md#gap-test-skip-273c5a8df1a8",
@@ -1684,7 +1639,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:db78eda5873b9b4a"
+        "evidence:b111518963e5e880"
       ],
       "id": "GAP-TEST-SKIP-28E0579B749B",
       "issue": "./gap-register.md#gap-test-skip-28e0579b749b",
@@ -1699,7 +1654,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:33de1aa7b05ade91"
+        "evidence:156c3664aec201c9"
       ],
       "id": "GAP-TEST-SKIP-30BCAF6B1CBC",
       "issue": "./gap-register.md#gap-test-skip-30bcaf6b1cbc",
@@ -1714,7 +1669,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:9c20c9792d97437b"
+        "evidence:d5ae16f1dc20bae0"
       ],
       "id": "GAP-TEST-SKIP-329CB62DAB03",
       "issue": "./gap-register.md#gap-test-skip-329cb62dab03",
@@ -1729,7 +1684,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:35edd1dd433c52f1"
+        "evidence:3d60b8b20ca210f7"
       ],
       "id": "GAP-TEST-SKIP-331493CB0B90",
       "issue": "./gap-register.md#gap-test-skip-331493cb0b90",
@@ -1744,7 +1699,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f946a8ce84946593"
+        "evidence:10d72fa39e3d3c26"
       ],
       "id": "GAP-TEST-SKIP-36E46058896B",
       "issue": "./gap-register.md#gap-test-skip-36e46058896b",
@@ -1759,7 +1714,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:973f476ace853166"
+        "evidence:899741f0a62c100d"
       ],
       "id": "GAP-TEST-SKIP-3E4492CF1400",
       "issue": "./gap-register.md#gap-test-skip-3e4492cf1400",
@@ -1774,7 +1729,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:05166c4d69cc2049"
+        "evidence:56394dee8e8542eb"
       ],
       "id": "GAP-TEST-SKIP-44C1DC77E008",
       "issue": "./gap-register.md#gap-test-skip-44c1dc77e008",
@@ -1789,7 +1744,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6bba1c63bdd24b3a"
+        "evidence:a75bd9f7055b9118"
       ],
       "id": "GAP-TEST-SKIP-4AC271411657",
       "issue": "./gap-register.md#gap-test-skip-4ac271411657",
@@ -1804,7 +1759,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f8cc1f077827bbb4"
+        "evidence:fe0f2daa28334ad1"
       ],
       "id": "GAP-TEST-SKIP-4FE350A1F082",
       "issue": "./gap-register.md#gap-test-skip-4fe350a1f082",
@@ -1819,7 +1774,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:72bcc40dfe14e1be"
+        "evidence:6894883731954e92"
       ],
       "id": "GAP-TEST-SKIP-50906E245BCC",
       "issue": "./gap-register.md#gap-test-skip-50906e245bcc",
@@ -1834,7 +1789,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d6a02f4c3591009b"
+        "evidence:6bff7e6b59140207"
       ],
       "id": "GAP-TEST-SKIP-592207B673A6",
       "issue": "./gap-register.md#gap-test-skip-592207b673a6",
@@ -1849,7 +1804,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7ccb9aa55c499682"
+        "evidence:e3803833208d4472"
       ],
       "id": "GAP-TEST-SKIP-5DA5AA0CB931",
       "issue": "./gap-register.md#gap-test-skip-5da5aa0cb931",
@@ -1864,7 +1819,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:1d89e4fdc066d46d"
+        "evidence:2439bf9fb1d402f6"
       ],
       "id": "GAP-TEST-SKIP-61BF2CC58555",
       "issue": "./gap-register.md#gap-test-skip-61bf2cc58555",
@@ -1879,7 +1834,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:3c6ac27d3207212b"
+        "evidence:6a0a27e7647801af"
       ],
       "id": "GAP-TEST-SKIP-644B6B9CBA2C",
       "issue": "./gap-register.md#gap-test-skip-644b6b9cba2c",
@@ -1894,7 +1849,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d1177981600b48a7"
+        "evidence:b35ae8fdbd850b03"
       ],
       "id": "GAP-TEST-SKIP-65745748479E",
       "issue": "./gap-register.md#gap-test-skip-65745748479e",
@@ -1909,7 +1864,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f1267d4eb9fe3dfd"
+        "evidence:780b392bac8f6947"
       ],
       "id": "GAP-TEST-SKIP-66ECE02E5B35",
       "issue": "./gap-register.md#gap-test-skip-66ece02e5b35",
@@ -1924,7 +1879,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:d9cbee98fcd4c398"
+        "evidence:8aa147250516bbcb"
       ],
       "id": "GAP-TEST-SKIP-7CDBC3BA8C34",
       "issue": "./gap-register.md#gap-test-skip-7cdbc3ba8c34",
@@ -1939,7 +1894,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5f59d35427b83313"
+        "evidence:611f0f846a26b6b5"
       ],
       "id": "GAP-TEST-SKIP-809A16F9F73B",
       "issue": "./gap-register.md#gap-test-skip-809a16f9f73b",
@@ -1954,7 +1909,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:6938a3255737d684"
+        "evidence:245e05009429161f"
       ],
       "id": "GAP-TEST-SKIP-8BBAEA62C90D",
       "issue": "./gap-register.md#gap-test-skip-8bbaea62c90d",
@@ -1969,7 +1924,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:0e11f732193764ba"
+        "evidence:505ca25724a7691b"
       ],
       "id": "GAP-TEST-SKIP-957EA5B9B8D6",
       "issue": "./gap-register.md#gap-test-skip-957ea5b9b8d6",
@@ -1984,7 +1939,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:7aa75858960864cc"
+        "evidence:adefc21efd0f192a"
       ],
       "id": "GAP-TEST-SKIP-9C5CBA1D2839",
       "issue": "./gap-register.md#gap-test-skip-9c5cba1d2839",
@@ -1999,7 +1954,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:f346b53266eb5932"
+        "evidence:09439437e4d968af"
       ],
       "id": "GAP-TEST-SKIP-A441A42ACAE4",
       "issue": "./gap-register.md#gap-test-skip-a441a42acae4",
@@ -2014,7 +1969,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:5e56f7dca448f1a4"
+        "evidence:d11e1d40b4362fc0"
       ],
       "id": "GAP-TEST-SKIP-A44C9F48242A",
       "issue": "./gap-register.md#gap-test-skip-a44c9f48242a",
@@ -2029,7 +1984,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:c8d6d6969c69d1bb"
+        "evidence:a102e3bd32c75007"
       ],
       "id": "GAP-TEST-SKIP-AFD5DE5CF407",
       "issue": "./gap-register.md#gap-test-skip-afd5de5cf407",
@@ -2044,7 +1999,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8a0c6df3fa0b9b00"
+        "evidence:06afdacb5699adc3"
       ],
       "id": "GAP-TEST-SKIP-B9868B950879",
       "issue": "./gap-register.md#gap-test-skip-b9868b950879",
@@ -2059,7 +2014,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:73be3ab336085cd0"
+        "evidence:46a4c58a299092eb"
       ],
       "id": "GAP-TEST-SKIP-B9E0E6189678",
       "issue": "./gap-register.md#gap-test-skip-b9e0e6189678",
@@ -2074,7 +2029,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:b9fdc53ecc9c3618"
+        "evidence:7b7ca298c7625e9d"
       ],
       "id": "GAP-TEST-SKIP-BCDD1600A486",
       "issue": "./gap-register.md#gap-test-skip-bcdd1600a486",
@@ -2089,7 +2044,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:46fdc94eeb3aeaa8"
+        "evidence:beffe6af191601a3"
       ],
       "id": "GAP-TEST-SKIP-C3C27E369DAD",
       "issue": "./gap-register.md#gap-test-skip-c3c27e369dad",
@@ -2104,7 +2059,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8b13d6ea1db67342"
+        "evidence:f09de730b7e578b3"
       ],
       "id": "GAP-TEST-SKIP-C4D9734CF8C7",
       "issue": "./gap-register.md#gap-test-skip-c4d9734cf8c7",
@@ -2119,7 +2074,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:9ec120073540f9be"
+        "evidence:a604503e6a6b0c13"
       ],
       "id": "GAP-TEST-SKIP-D6F38F31475E",
       "issue": "./gap-register.md#gap-test-skip-d6f38f31475e",
@@ -2134,7 +2089,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:9904545b255f7b31"
+        "evidence:cbd5b392c2039b79"
       ],
       "id": "GAP-TEST-SKIP-DE991873782B",
       "issue": "./gap-register.md#gap-test-skip-de991873782b",
@@ -2149,7 +2104,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:8db01f4b0eee58ba"
+        "evidence:a1fda6fd5c526f79"
       ],
       "id": "GAP-TEST-SKIP-E213A3F64664",
       "issue": "./gap-register.md#gap-test-skip-e213a3f64664",
@@ -2164,7 +2119,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:17a5f535a6252187"
+        "evidence:0b92b02b160e53c8"
       ],
       "id": "GAP-TEST-SKIP-E598AC46FAFC",
       "issue": "./gap-register.md#gap-test-skip-e598ac46fafc",
@@ -2179,7 +2134,7 @@
     },
     {
       "evidenceRefs": [
-        "evidence:cb42d74409709fa4"
+        "evidence:c28d9852d5db14ce"
       ],
       "id": "GAP-TEST-SKIP-FAB9EFD5A386",
       "issue": "./gap-register.md#gap-test-skip-fab9efd5a386",

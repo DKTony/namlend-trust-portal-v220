@@ -104,12 +104,24 @@ async function institutionForUser(
   return roleDoc?.institutionId ?? null;
 }
 
+/** The lender a client or staff member belongs to: their role row's, else their profile's. */
+async function lenderOfUser(ctx: AnyCtx, userId: Id<'users'>): Promise<Id<'institutions'> | null> {
+  const bound = await institutionForUser(ctx, userId);
+  if (bound) return bound;
+  const profile = await ctx.db
+    .query('profiles')
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .first();
+  return profile?.institutionId ?? null;
+}
+
 /**
  * The lender that owns an existing record, for object-level staff checks: pass the result
  * to `assertTenantStaff`. The loan decides, because everything that hangs off it moves that
  * loan's money. Records from before `institutionId` was stamped on write fall back to the
- * borrower's tenant (the same order `resolveWriteInstitution` stamps by), and only then to
- * the record's own stamp, which can be wrong: on an unstamped loan it was copied from
+ * borrower's tenant (the same order `resolveWriteInstitution` stamps by). A record about a
+ * person rather than a loan (a message, a ticket, a consent) goes by that person's lender.
+ * The record's own stamp comes last, because it can be wrong: it may have been copied from
  * whoever wrote the record.
  *
  * Returns `null` when nothing identifies the lender. Callers then rely on their role check
@@ -117,12 +129,13 @@ async function institutionForUser(
  */
 export async function resolveRecordInstitution(
   ctx: AnyCtx,
-  record: { loanId?: Id<'loans'>; institutionId?: Id<'institutions'> }
+  record: { loanId?: Id<'loans'>; userId?: Id<'users'>; institutionId?: Id<'institutions'> }
 ): Promise<Id<'institutions'> | null> {
   const loan = record.loanId ? await ctx.db.get(record.loanId) : null;
   if (loan?.institutionId) return loan.institutionId;
-  const borrowerTenant = loan ? await institutionForUser(ctx, loan.userId) : null;
-  return borrowerTenant ?? record.institutionId ?? null;
+  const personId = loan?.userId ?? record.userId;
+  const personLender = personId ? await lenderOfUser(ctx, personId) : null;
+  return personLender ?? record.institutionId ?? null;
 }
 
 /**
@@ -215,6 +228,48 @@ export async function takeVisible<T>(
     if (visible.length >= limit) break;
   }
   return visible;
+}
+
+type Lender = Id<'institutions'> | null | undefined;
+type ListRows<T> = AsyncIterable<T> & { take(n: number): Promise<T[]> };
+
+/**
+ * Rows for a staff list: the first `limit` (every row when omitted) belonging to the caller's
+ * lender, in the order `rows` gives them. Plain `take`/`collect` until TENANCY_ENFORCEMENT is
+ * on, and rows whose lender is unknown stay visible.
+ */
+export async function listForTenant<T>(
+  ctx: AnyCtx,
+  rows: ListRows<T> & { collect(): Promise<T[]> },
+  limit: number | undefined,
+  lenderOf: (row: T) => Lender | Promise<Lender>
+): Promise<T[]> {
+  const scope = await tenantReadScope(ctx);
+  if (!scope) return limit === undefined ? rows.collect() : rows.take(limit);
+  return takeVisible(rows, limit ?? Infinity, async (row) => {
+    const lender = await lenderOf(row);
+    return !lender || lender === scope;
+  });
+}
+
+/**
+ * `listForTenant` for the newest rows of a table with a `by_institutionId` index, without
+ * reading through other lenders' rows. `newestOf` gives one lender's rows, newest first; rows
+ * with no lender are read the same way and merged in.
+ */
+export async function listNewestForTenant<T extends { _creationTime: number }>(
+  ctx: AnyCtx,
+  rows: ListRows<T>,
+  limit: number,
+  newestOf: (institutionId: Id<'institutions'> | undefined) => ListRows<T>
+): Promise<T[]> {
+  const scope = await tenantReadScope(ctx);
+  if (!scope) return rows.take(limit);
+  const [own, unstamped] = await Promise.all([
+    newestOf(scope).take(limit),
+    newestOf(undefined).take(limit),
+  ]);
+  return [...own, ...unstamped].sort((a, b) => b._creationTime - a._creationTime).slice(0, limit);
 }
 
 /**

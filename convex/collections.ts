@@ -18,6 +18,7 @@ import { assertCallerClientFeatureEnabled, assertCallerFeatureEnabled } from './
 import { deactivateRelationship, emitRelationship } from './lib/relationshipEmitter';
 import {
   applyTenantScope,
+  listForTenant,
   resolveRecordInstitution,
   resolveWriteInstitution,
   tenantReadScope,
@@ -63,23 +64,21 @@ export const getCollectionsQueue = query({
     // sticky (never cron-flipped to 'overdue'), so past-due partially paid
     // installments are pulled in explicitly with their remaining amount owed.
     const now = Date.now();
+    const schedulesWithStatus = (status: 'overdue' | 'partially_paid') =>
+      listForTenant(
+        ctx,
+        ctx.db
+          .query('paymentSchedules')
+          .withIndex('by_status', (q) => q.eq('status', status))
+          .order('asc'),
+        limit ?? 100,
+        (row) => row.institutionId
+      );
     const [overdueRaw, partiallyPaidRaw] = await Promise.all([
-      ctx.db
-        .query('paymentSchedules')
-        .withIndex('by_status', (q) => q.eq('status', 'overdue'))
-        .order('asc')
-        .take(limit ?? 100),
-      ctx.db
-        .query('paymentSchedules')
-        .withIndex('by_status', (q) => q.eq('status', 'partially_paid'))
-        .order('asc')
-        .take(limit ?? 100),
+      schedulesWithStatus('overdue'),
+      schedulesWithStatus('partially_paid'),
     ]);
-    const scope = await tenantReadScope(ctx);
-    const overdue = applyTenantScope(
-      [...overdueRaw, ...partiallyPaidRaw.filter((s) => s.dueDate < now)],
-      scope
-    );
+    const overdue = [...overdueRaw, ...partiallyPaidRaw.filter((s) => s.dueDate < now)];
 
     const MS_PER_DAY = 86_400_000;
 
@@ -491,14 +490,13 @@ export const listRescheduleRequests = query({
   handler: async (ctx, { status }) => {
     await assertStaff(ctx);
     await assertCallerFeatureEnabled(ctx, 'collections');
-    const rows = applyTenantScope(
+    const rows = await listForTenant(
+      ctx,
       status
-        ? await ctx.db
-            .query('rescheduleRequests')
-            .withIndex('by_status', (q) => q.eq('status', status))
-            .collect()
-        : await ctx.db.query('rescheduleRequests').order('desc').take(200),
-      await tenantReadScope(ctx)
+        ? ctx.db.query('rescheduleRequests').withIndex('by_status', (q) => q.eq('status', status))
+        : ctx.db.query('rescheduleRequests').order('desc'),
+      status ? undefined : 200,
+      (row) => row.institutionId
     );
     // Enrich with client name + loan context for the admin review panel.
     return Promise.all(

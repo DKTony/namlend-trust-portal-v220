@@ -9,7 +9,7 @@ import type { DataModel, Id } from './_generated/dataModel';
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { scheduleAuditEntry } from './lib/audit';
 import { assertAuthenticated, assertStaff } from './lib/auth';
-import { resolveWriteInstitution } from './lib/tenancy';
+import { listForTenant, resolveRecordInstitution, resolveWriteInstitution } from './lib/tenancy';
 
 type MutCtx = GenericMutationCtx<DataModel>;
 
@@ -138,10 +138,12 @@ export const adminGetNotificationQueue = query({
   },
   handler: async (ctx, { status, limit }) => {
     await assertStaff(ctx);
-    let results = await ctx.db
-      .query('notificationQueue')
-      .order('desc')
-      .take(limit ?? 100);
+    let results = await listForTenant(
+      ctx,
+      ctx.db.query('notificationQueue').order('desc'),
+      limit ?? 100,
+      (item) => resolveRecordInstitution(ctx, { userId: item.userId })
+    );
     if (status) {
       results = results.filter((q) => q.status === status);
     }
